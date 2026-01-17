@@ -99,7 +99,76 @@ exports.createStudent = async (req, res) => {
 // @access  Private/Admin
 exports.getAllStudents = async (req, res) => {
   try {
-    const students = await Student.find()
+    const { search, classId, department, year, semester } = req.query;
+
+    const query = {};
+
+    // Determine if search term is numeric (for strictly numeric fields)
+    const isNumericSearch = search && !isNaN(search);
+
+    // Search functionality
+    if (search) {
+      const searchRegex = new RegExp(search, "i");
+
+      // If search is numeric, include numeric fields in the $or array
+      // Otherwise, only search string fields
+      const searchConditions = [
+        { "userId.name": searchRegex },
+        { "userId.email": searchRegex },
+        { rollNumber: searchRegex }
+      ];
+
+      // Note: If you have other numeric fields to search, add conditional checks here.
+      // But typically name/email/rollNumber covers most needs. 
+      // Mongoose might cast string regex to fail on number fields if not careful, 
+      // but 'rollNumber' is a String in the model usually. 
+      // Let's assume userId is populated, so we need to filter on populated fields.
+      // Filtering on populated fields in Mongoose requires a slightly different approach 
+      // or using aggregate.
+      // However, a simple approach for 'userId.name' with find() requires using 
+      // aggregate or filtering in memory if we really want to search populated docs efficiently without aggregate.
+      // BUT for simplicity in this codebase which uses standard .find(),
+      // searching on populated fields like 'userId.name' isn't directly possible 
+      // inside the top-level query unless we use aggregate lookup.
+
+      // ALTERNATIVE STRATEGY:
+      // Since we need to filter by name/email (which are on User), we have two options:
+      // 1. Aggregate.
+      // 2. Find matching Users first, then find Students with those userIds.
+
+      // Let's go with Approach 2: Find Users first if search is present.
+    }
+
+    // --- REVISED APPROACH FOR MANAGEABLE COMPLEXITY ---
+    // 1. Build Student filters (direct fields)
+    // 2. Build User filters (if search involves name/email)
+
+    let studentQuery = {};
+
+    if (classId) studentQuery.class = classId;
+    if (department) studentQuery.department = department;
+    if (year) studentQuery.year = year;
+    if (semester) studentQuery.semester = semester;
+
+    if (search) {
+      const searchRegex = new RegExp(search, "i");
+
+      // Find users matching name or email
+      const users = await User.find({
+        $or: [{ name: searchRegex }, { email: searchRegex }]
+      }).select('_id');
+
+      const userIds = users.map(u => u._id);
+
+      // Add to student query: 
+      // Match EITHER (userId in found users) OR (rollNumber matches regex)
+      studentQuery.$or = [
+        { userId: { $in: userIds } },
+        { rollNumber: searchRegex }
+      ];
+    }
+
+    const students = await Student.find(studentQuery)
       .populate("userId", "name email phone isActive")
       .populate("class");
 

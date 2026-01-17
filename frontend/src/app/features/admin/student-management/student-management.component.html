@@ -24,7 +24,7 @@
       <div class="row g-3">
         <div class="col-md-4">
           <label class="form-label">Search</label>
-          <input type="text" class="form-control" [(ngModel)]="searchText" (ngModelChange)="applyFilters()"
+          <input type="text" class="form-control" [(ngModel)]="searchText" (ngModelChange)="onSearch()"
             placeholder="Search by name, email, or roll number..." />
         </div>
         <div class="col-md-2">

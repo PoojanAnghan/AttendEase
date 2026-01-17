@@ -9,11 +9,11 @@ import { environment } from '../../../environments/environment';
 export class AdminService {
   private apiUrl = `${environment.apiUrl}/admin`;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   // Students
-  getAllStudents(): Observable<any> {
-    return this.http.get(`${this.apiUrl}/students`);
+  getAllStudents(params?: any): Observable<any> {
+    return this.http.get(`${this.apiUrl}/students`, { params });
   }
 
   createStudent(data: any): Observable<any> {
@@ -74,7 +74,7 @@ export class AdminService {
 
   // Teacher Assignments
   getAllTeacherAssignments(teacherId?: string): Observable<any> {
-    const url = teacherId 
+    const url = teacherId
       ? `${this.apiUrl}/teacher-assignments?teacherId=${teacherId}`
       : `${this.apiUrl}/teacher-assignments`;
     return this.http.get(url);
