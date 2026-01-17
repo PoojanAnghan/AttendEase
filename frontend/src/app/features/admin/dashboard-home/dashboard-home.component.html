@@ -89,14 +89,8 @@
             </h1>
             <p class="text-muted">Overall Attendance Rate</p>
             <div class="progress" style="height: 25px">
-              <div
-              class="progress-bar bg-success"
-              role="progressbar"
-              [style.width.%]="stats.attendancePercentage"
-              [attr.aria-valuenow]="stats.attendancePercentage"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              >
+              <div class="progress-bar bg-success" role="progressbar" [style.width.%]="stats.attendancePercentage"
+                [attr.aria-valuenow]="stats.attendancePercentage" aria-valuemin="0" aria-valuemax="100">
                 {{ stats.attendancePercentage }}%
               </div>
             </div>
@@ -120,31 +114,22 @@
               </button>
             </div>
             <div class="col-md-3">
-              <a
-              routerLink="/admin/teachers"
-              class="btn btn-outline-success w-100 py-3"
-              >
+              <button class="btn btn-outline-success w-100 py-3" (click)="openAddTeacherModal()">
                 <i class="bi bi-person-badge fs-4 d-block mb-2"></i>
                 Add Teacher
-              </a>
+              </button>
             </div>
             <div class="col-md-3">
-              <a
-              routerLink="/admin/classes"
-              class="btn btn-outline-warning w-100 py-3"
-              >
+              <button class="btn btn-outline-warning w-100 py-3" (click)="openAddClassModal()">
                 <i class="bi bi-building fs-4 d-block mb-2"></i>
                 Add Class
-              </a>
+              </button>
             </div>
             <div class="col-md-3">
-              <a
-              routerLink="/admin/subjects"
-              class="btn btn-outline-info w-100 py-3"
-              >
+              <button class="btn btn-outline-info w-100 py-3" (click)="openAddSubjectModal()">
                 <i class="bi bi-book fs-4 d-block mb-2"></i>
                 Add Subject
-              </a>
+              </button>
             </div>
           </div>
         </div>
@@ -152,4 +137,7 @@
     </div>
   </div>
   <app-student-form #studentFormModal></app-student-form>
+  <app-teacher-form #teacherFormModal></app-teacher-form>
+  <app-class-form #classFormModal></app-class-form>
+  <app-subject-form #subjectFormModal></app-subject-form>
 </div>

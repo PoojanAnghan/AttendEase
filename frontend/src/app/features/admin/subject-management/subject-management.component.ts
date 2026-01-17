@@ -1,38 +1,35 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
+import { SubjectFormComponent } from '../../../shared/components/subject-form/subject-form.component';
 
 @Component({
   selector: 'app-subject-management',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, SubjectFormComponent],
   templateUrl: './subject-management.component.html',
   styleUrls: ['./subject-management.component.css']
 })
 export class SubjectManagementComponent implements OnInit {
+  @ViewChild('subjectFormModal') subjectFormModal!: SubjectFormComponent;
+
   subjects: any[] = [];
   filteredSubjects: any[] = [];
   classes: any[] = [];
   loading = true;
-  showModal = false;
+  // showModal = false;
   showBulkUpdateModal = false;
-  isEdit = false;
-  currentSubjectId = '';
+  // isEdit = false;
+  // currentSubjectId = '';
   searchText = '';
   filterDepartment = '';
   selectedSubjects: Set<string> = new Set();
   selectAll = false;
-  showClassDropdown = false;
+  // showClassDropdown = false;
   showBulkClassDropdown = false;
 
-  subjectForm = {
-    code: '',
-    name: '',
-    department: '',
-    classes: [] as string[],
-    credits: 3
-  };
+  // subjectForm removed
 
   bulkUpdateForm = {
     department: '',
@@ -40,7 +37,7 @@ export class SubjectManagementComponent implements OnInit {
     credits: null as number | null
   };
 
-  constructor(private adminService: AdminService) {}
+  constructor(private adminService: AdminService) { }
 
   ngOnInit(): void {
     this.loadData();
@@ -77,13 +74,13 @@ export class SubjectManagementComponent implements OnInit {
 
   applyFilters(): void {
     this.filteredSubjects = this.subjects.filter(subject => {
-      const matchesSearch = !this.searchText || 
+      const matchesSearch = !this.searchText ||
         subject.name?.toLowerCase().includes(this.searchText.toLowerCase()) ||
         subject.code?.toLowerCase().includes(this.searchText.toLowerCase());
-      
-      const matchesDepartment = !this.filterDepartment || 
+
+      const matchesDepartment = !this.filterDepartment ||
         subject.department === this.filterDepartment;
-      
+
       return matchesSearch && matchesDepartment;
     });
   }
@@ -93,10 +90,24 @@ export class SubjectManagementComponent implements OnInit {
     return [...new Set(departments)];
   }
 
+  // toggleClassSelection removed (moved to child)
+  // isClassSelected removed
+  // getSelectedClassNames removed (moved to child for form, kept if needed for table display?) 
+
+  // Checking if getSelectedClassNames is used for table display... no, table iterates classes.
+  // Wait, `getSelectedClassNames` in component was used for the form dropdown text.
+  // `getSelectedClassNames` takes an `isBulk` arg. If used for bulk update form, we need to keep `isBulk` part or separate it.
+
+  // Let's check `bulkUpdateForm` usage. `bulkUpdateSubjects` uses `bulkUpdateForm`.
+  // The original methods handled both subjectForm and bulkUpdateForm.
+  // We need to keep the logic for `bulkUpdateForm` if we are not moving bulk update to shared component (which we are not).
+
   toggleClassSelection(classId: string, isBulk: boolean = false): void {
-    const classesArray = isBulk ? this.bulkUpdateForm.classes : this.subjectForm.classes;
+    const classesArray = this.bulkUpdateForm.classes; // Only for bulk now
+    if (!isBulk) return; // subjectForm handled by child
+
     const index = classesArray.indexOf(classId);
-    
+
     if (index > -1) {
       classesArray.splice(index, 1);
     } else {
@@ -105,12 +116,13 @@ export class SubjectManagementComponent implements OnInit {
   }
 
   isClassSelected(classId: string, isBulk: boolean = false): boolean {
-    const classesArray = isBulk ? this.bulkUpdateForm.classes : this.subjectForm.classes;
-    return classesArray.includes(classId);
+    if (!isBulk) return false;
+    return this.bulkUpdateForm.classes.includes(classId);
   }
 
   getSelectedClassNames(isBulk: boolean = false): string {
-    const classesArray = isBulk ? this.bulkUpdateForm.classes : this.subjectForm.classes;
+    if (!isBulk) return '';
+    const classesArray = this.bulkUpdateForm.classes;
     if (classesArray.length === 0) return 'Select Classes';
     if (classesArray.length === 1) {
       const cls = this.classes.find(c => c._id === classesArray[0]);
@@ -141,11 +153,11 @@ export class SubjectManagementComponent implements OnInit {
       alert('Please select subjects to delete');
       return;
     }
-    
+
     if (confirm(`Delete ${this.selectedSubjects.size} selected subject(s)?`)) {
       let deletedCount = 0;
       const totalToDelete = this.selectedSubjects.size;
-      
+
       Array.from(this.selectedSubjects).forEach(id => {
         this.adminService.deleteSubject(id).subscribe({
           next: () => {
@@ -171,53 +183,16 @@ export class SubjectManagementComponent implements OnInit {
   }
 
   openAddModal(): void {
-    this.isEdit = false;
-    this.resetForm();
-    this.showModal = true;
+    this.subjectFormModal.open();
   }
 
   openEditModal(subject: any): void {
-    this.isEdit = true;
-    this.currentSubjectId = subject._id;
-    this.subjectForm = {
-      code: subject.code || '',
-      name: subject.name || '',
-      department: subject.department || '',
-      classes: subject.classes?.map((c: any) => c._id || c) || [],
-      credits: subject.credits || 3
-    };
-    this.showModal = true;
+    this.subjectFormModal.open(subject);
   }
 
-  resetForm(): void {
-    this.subjectForm = {
-      code: '',
-      name: '',
-      department: '',
-      classes: [],
-      credits: 3
-    };
-  }
+  // resetForm removed
 
-  saveSubject(): void {
-    if (this.isEdit) {
-      this.adminService.updateSubject(this.currentSubjectId, this.subjectForm).subscribe({
-        next: () => {
-          this.showModal = false;
-          this.loadData();
-        },
-        error: (err) => console.error(err)
-      });
-    } else {
-      this.adminService.createSubject(this.subjectForm).subscribe({
-        next: () => {
-          this.showModal = false;
-          this.loadData();
-        },
-        error: (err) => console.error(err)
-      });
-    }
-  }
+  // saveSubject removed
 
   deleteSubject(id: string): void {
     if (confirm('Delete this subject?')) {
@@ -257,7 +232,7 @@ export class SubjectManagementComponent implements OnInit {
     if (confirm(`Update ${this.selectedSubjects.size} selected subject(s)?`)) {
       let updatedCount = 0;
       const totalToUpdate = this.selectedSubjects.size;
-      
+
       Array.from(this.selectedSubjects).forEach(id => {
         this.adminService.updateSubject(id, updateData).subscribe({
           next: () => {

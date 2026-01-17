@@ -1,0 +1,65 @@
+<!-- Add/Edit Class Modal -->
+<div class="modal fade" [class.show]="showModal" [style.display]="showModal ? 'block' : 'none'">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">{{ isEdit ? 'Edit' : 'Add' }} Class</h5>
+                <button type="button" class="btn-close" (click)="close()"></button>
+            </div>
+            <div class="modal-body">
+                <form>
+                    <div class="mb-3">
+                        <label class="form-label">Class Name</label>
+                        <input type="text" class="form-control" [(ngModel)]="classForm.name" name="name"
+                            placeholder="e.g. FY-CS-A">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Department</label>
+                        <select class="form-select" [(ngModel)]="classForm.department" name="department">
+                            <option value="">Select Department</option>
+                            <option value="Computer Science">Computer Science</option>
+                            <option value="Information Technology">Information Technology</option>
+                            <option value="Electronics">Electronics</option>
+                            <option value="Mechanical">Mechanical</option>
+                            <option value="Civil">Civil</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Year</label>
+                            <select class="form-select" [(ngModel)]="classForm.year" name="year">
+                                <option [value]="1">1st Year</option>
+                                <option [value]="2">2nd Year</option>
+                                <option [value]="3">3rd Year</option>
+                                <option [value]="4">4th Year</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Semester</label>
+                            <select class="form-select" [(ngModel)]="classForm.semester" name="semester">
+                                <option *ngFor="let i of [1,2,3,4,5,6,7,8]" [value]="i">Sem {{i}}</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Division</label>
+                        <input type="text" class="form-control" [(ngModel)]="classForm.division" name="division"
+                            placeholder="e.g. A, B, C">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Academic Year</label>
+                        <input type="text" class="form-control" [(ngModel)]="classForm.academicYear" name="academicYear"
+                            placeholder="e.g. 2025-2026">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
+                <button type="button" class="btn btn-primary" (click)="saveClass()">
+                    {{ isEdit ? 'Update' : 'Save' }} Class
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal-backdrop fade" [class.show]="showModal" *ngIf="showModal"></div>

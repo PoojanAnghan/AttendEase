@@ -2,22 +2,14 @@
   <div class="d-flex justify-content-between align-items-center mb-4">
     <h2 class="fw-bold">Subject Management</h2>
     <div>
-      <button
-        class="btn btn-warning me-2"
-        (click)="openBulkUpdateModal()"
-        *ngIf="selectedSubjects.size > 0"
-      >
+      <button class="btn btn-warning me-2" (click)="openBulkUpdateModal()" *ngIf="selectedSubjects.size > 0">
         <i class="bi bi-pencil-square me-2"></i>Update Selected ({{
-          selectedSubjects.size
+        selectedSubjects.size
         }})
       </button>
-      <button
-        class="btn btn-danger me-2"
-        (click)="deleteSelected()"
-        *ngIf="selectedSubjects.size > 0"
-      >
+      <button class="btn btn-danger me-2" (click)="deleteSelected()" *ngIf="selectedSubjects.size > 0">
         <i class="bi bi-trash me-2"></i>Delete Selected ({{
-          selectedSubjects.size
+        selectedSubjects.size
         }})
       </button>
       <button class="btn btn-info text-white" (click)="openAddModal()">
@@ -32,21 +24,12 @@
       <div class="row g-3">
         <div class="col-md-6">
           <label class="form-label">Search</label>
-          <input
-            type="text"
-            class="form-control"
-            [(ngModel)]="searchText"
-            (ngModelChange)="applyFilters()"
-            placeholder="Search by name or code..."
-          />
+          <input type="text" class="form-control" [(ngModel)]="searchText" (ngModelChange)="applyFilters()"
+            placeholder="Search by name or code..." />
         </div>
         <div class="col-md-4">
           <label class="form-label">Filter by Department</label>
-          <select
-            class="form-select"
-            [(ngModel)]="filterDepartment"
-            (ngModelChange)="applyFilters()"
-          >
+          <select class="form-select" [(ngModel)]="filterDepartment" (ngModelChange)="applyFilters()">
             <option value="">All Departments</option>
             <option *ngFor="let dept of getDepartments()" [value]="dept">
               {{ dept }}
@@ -54,10 +37,7 @@
           </select>
         </div>
         <div class="col-md-2 d-flex align-items-end">
-          <button
-            class="btn btn-secondary w-100"
-            (click)="searchText = ''; filterDepartment = ''; applyFilters()"
-          >
+          <button class="btn btn-secondary w-100" (click)="searchText = ''; filterDepartment = ''; applyFilters()">
             <i class="bi bi-x-circle me-1"></i>Clear
           </button>
         </div>
@@ -76,11 +56,7 @@
           <thead>
             <tr>
               <th style="width: 40px">
-                <input
-                  type="checkbox"
-                  [(ngModel)]="selectAll"
-                  (change)="toggleSelectAll()"
-                />
+                <input type="checkbox" [(ngModel)]="selectAll" (change)="toggleSelectAll()" />
               </th>
               <th>Code</th>
               <th>Name</th>
@@ -93,11 +69,8 @@
           <tbody>
             <tr *ngFor="let subject of filteredSubjects">
               <td>
-                <input
-                  type="checkbox"
-                  [checked]="selectedSubjects.has(subject._id)"
-                  (change)="toggleSelection(subject._id)"
-                />
+                <input type="checkbox" [checked]="selectedSubjects.has(subject._id)"
+                  (change)="toggleSelection(subject._id)" />
               </td>
               <td>
                 <strong>{{ subject.code }}</strong>
@@ -105,30 +78,17 @@
               <td>{{ subject.name }}</td>
               <td>{{ subject.department }}</td>
               <td>
-                <span
-                  *ngFor="let cls of subject.classes"
-                  class="badge bg-primary me-1 mb-1"
-                >
+                <span *ngFor="let cls of subject.classes" class="badge bg-primary me-1 mb-1">
                   {{ cls?.className || cls?.name || "N/A" }}
                 </span>
-                <span
-                  *ngIf="!subject.classes || subject.classes.length === 0"
-                  class="text-muted"
-                  >No classes</span
-                >
+                <span *ngIf="!subject.classes || subject.classes.length === 0" class="text-muted">No classes</span>
               </td>
               <td>{{ subject.credits }}</td>
               <td>
-                <button
-                  class="btn btn-sm btn-primary me-1"
-                  (click)="openEditModal(subject)"
-                >
+                <button class="btn btn-sm btn-primary me-1" (click)="openEditModal(subject)">
                   <i class="bi bi-pencil"></i>
                 </button>
-                <button
-                  class="btn btn-sm btn-danger"
-                  (click)="deleteSubject(subject._id)"
-                >
+                <button class="btn btn-sm btn-danger" (click)="deleteSubject(subject._id)">
                   <i class="bi bi-trash"></i>
                 </button>
               </td>
@@ -136,9 +96,9 @@
             <tr *ngIf="filteredSubjects.length === 0">
               <td colspan="7" class="text-center text-muted">
                 {{
-                  searchText || filterDepartment
-                    ? "No subjects found matching criteria"
-                    : "No subjects found"
+                searchText || filterDepartment
+                ? "No subjects found matching criteria"
+                : "No subjects found"
                 }}
               </td>
             </tr>
@@ -148,155 +108,17 @@
     </div>
   </div>
 
-  <!-- Add/Edit Modal -->
-  <div
-    class="modal fade"
-    [class.show]="showModal"
-    [style.display]="showModal ? 'block' : 'none'"
-  >
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title">{{ isEdit ? "Edit" : "Add" }} Subject</h5>
-          <button
-            type="button"
-            class="btn-close"
-            (click)="showModal = false"
-          ></button>
-        </div>
-        <div class="modal-body">
-          <form>
-            <div class="mb-3">
-              <label class="form-label">Subject Code</label>
-              <input
-                type="text"
-                class="form-control"
-                [(ngModel)]="subjectForm.code"
-                name="code"
-                required
-              />
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Subject Name</label>
-              <input
-                type="text"
-                class="form-control"
-                [(ngModel)]="subjectForm.name"
-                name="name"
-                required
-              />
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Department</label>
-              <input
-                type="text"
-                class="form-control"
-                [(ngModel)]="subjectForm.department"
-                name="department"
-                required
-              />
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Classes</label>
-              <div class="dropdown w-100">
-                <button
-                  class="btn btn-outline-secondary dropdown-toggle w-100 text-start"
-                  type="button"
-                  (click)="showClassDropdown = !showClassDropdown"
-                >
-                  {{ getSelectedClassNames(false) }}
-                </button>
-                <div
-                  class="dropdown-menu w-100 p-2"
-                  [class.show]="showClassDropdown"
-                  style="max-height: 250px; overflow-y: auto"
-                >
-                  <div
-                    *ngFor="let cls of classes"
-                    class="form-check dropdown-item"
-                  >
-                    <input
-                      class="form-check-input"
-                      type="checkbox"
-                      [id]="'class-' + cls._id"
-                      [checked]="isClassSelected(cls._id, false)"
-                      (change)="toggleClassSelection(cls._id, false)"
-                    />
-                    <label
-                      class="form-check-label w-100"
-                      [for]="'class-' + cls._id"
-                    >
-                      {{ cls.className || cls.name }}
-                    </label>
-                  </div>
-                  <div
-                    *ngIf="classes.length === 0"
-                    class="text-muted text-center p-2"
-                  >
-                    No classes available
-                  </div>
-                </div>
-              </div>
-              <small class="form-text text-muted">
-                {{ subjectForm.classes.length }} class(es) selected
-              </small>
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Credits</label>
-              <input
-                type="number"
-                class="form-control"
-                [(ngModel)]="subjectForm.credits"
-                name="credits"
-                min="1"
-                max="10"
-                required
-              />
-            </div>
-          </form>
-        </div>
-        <div class="modal-footer">
-          <button
-            type="button"
-            class="btn btn-secondary"
-            (click)="showModal = false"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            class="btn btn-info text-white"
-            (click)="saveSubject()"
-          >
-            {{ isEdit ? "Update" : "Save" }} Subject
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div
-    class="modal-backdrop fade"
-    [class.show]="showModal"
-    *ngIf="showModal"
-  ></div>
+  <app-subject-form #subjectFormModal (save)="loadData()"></app-subject-form>
 
   <!-- Bulk Update Modal -->
-  <div
-    class="modal fade"
-    [class.show]="showBulkUpdateModal"
-    [style.display]="showBulkUpdateModal ? 'block' : 'none'"
-  >
+  <div class="modal fade" [class.show]="showBulkUpdateModal" [style.display]="showBulkUpdateModal ? 'block' : 'none'">
     <div class="modal-dialog">
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title">
             Bulk Update {{ selectedSubjects.size }} Subject(s)
           </h5>
-          <button
-            type="button"
-            class="btn-close"
-            (click)="showBulkUpdateModal = false"
-          ></button>
+          <button type="button" class="btn-close" (click)="showBulkUpdateModal = false"></button>
         </div>
         <div class="modal-body">
           <p class="text-muted">
@@ -306,51 +128,26 @@
           <form>
             <div class="mb-3">
               <label class="form-label">Department</label>
-              <input
-                type="text"
-                class="form-control"
-                [(ngModel)]="bulkUpdateForm.department"
-                name="bulkDepartment"
-                placeholder="Leave empty to keep current"
-              />
+              <input type="text" class="form-control" [(ngModel)]="bulkUpdateForm.department" name="bulkDepartment"
+                placeholder="Leave empty to keep current" />
             </div>
             <div class="mb-3">
               <label class="form-label">Classes</label>
               <div class="dropdown w-100">
-                <button
-                  class="btn btn-outline-secondary dropdown-toggle w-100 text-start"
-                  type="button"
-                  (click)="showBulkClassDropdown = !showBulkClassDropdown"
-                >
+                <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start" type="button"
+                  (click)="showBulkClassDropdown = !showBulkClassDropdown">
                   {{ getSelectedClassNames(true) }}
                 </button>
-                <div
-                  class="dropdown-menu w-100 p-2"
-                  [class.show]="showBulkClassDropdown"
-                  style="max-height: 250px; overflow-y: auto"
-                >
-                  <div
-                    *ngFor="let cls of classes"
-                    class="form-check dropdown-item"
-                  >
-                    <input
-                      class="form-check-input"
-                      type="checkbox"
-                      [id]="'bulk-class-' + cls._id"
-                      [checked]="isClassSelected(cls._id, true)"
-                      (change)="toggleClassSelection(cls._id, true)"
-                    />
-                    <label
-                      class="form-check-label w-100"
-                      [for]="'bulk-class-' + cls._id"
-                    >
+                <div class="dropdown-menu w-100 p-2" [class.show]="showBulkClassDropdown"
+                  style="max-height: 250px; overflow-y: auto">
+                  <div *ngFor="let cls of classes" class="form-check dropdown-item">
+                    <input class="form-check-input" type="checkbox" [id]="'bulk-class-' + cls._id"
+                      [checked]="isClassSelected(cls._id, true)" (change)="toggleClassSelection(cls._id, true)" />
+                    <label class="form-check-label w-100" [for]="'bulk-class-' + cls._id">
                       {{ cls.className || cls.name }}
                     </label>
                   </div>
-                  <div
-                    *ngIf="classes.length === 0"
-                    class="text-muted text-center p-2"
-                  >
+                  <div *ngIf="classes.length === 0" class="text-muted text-center p-2">
                     No classes available
                   </div>
                 </div>
@@ -362,40 +159,21 @@
             </div>
             <div class="mb-3">
               <label class="form-label">Credits</label>
-              <input
-                type="number"
-                class="form-control"
-                [(ngModel)]="bulkUpdateForm.credits"
-                name="bulkCredits"
-                placeholder="Leave empty to keep current"
-                min="1"
-                max="10"
-              />
+              <input type="number" class="form-control" [(ngModel)]="bulkUpdateForm.credits" name="bulkCredits"
+                placeholder="Leave empty to keep current" min="1" max="10" />
             </div>
           </form>
         </div>
         <div class="modal-footer">
-          <button
-            type="button"
-            class="btn btn-secondary"
-            (click)="showBulkUpdateModal = false"
-          >
+          <button type="button" class="btn btn-secondary" (click)="showBulkUpdateModal = false">
             Cancel
           </button>
-          <button
-            type="button"
-            class="btn btn-warning"
-            (click)="bulkUpdateSubjects()"
-          >
+          <button type="button" class="btn btn-warning" (click)="bulkUpdateSubjects()">
             <i class="bi bi-pencil-square me-1"></i> Update All Selected
           </button>
         </div>
       </div>
     </div>
   </div>
-  <div
-    class="modal-backdrop fade"
-    [class.show]="showBulkUpdateModal"
-    *ngIf="showBulkUpdateModal"
-  ></div>
+  <div class="modal-backdrop fade" [class.show]="showBulkUpdateModal" *ngIf="showBulkUpdateModal"></div>
 </div>
