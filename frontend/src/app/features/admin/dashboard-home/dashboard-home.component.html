@@ -90,12 +90,12 @@
             <p class="text-muted">Overall Attendance Rate</p>
             <div class="progress" style="height: 25px">
               <div
-                class="progress-bar bg-success"
-                role="progressbar"
-                [style.width.%]="stats.attendancePercentage"
-                [attr.aria-valuenow]="stats.attendancePercentage"
-                aria-valuemin="0"
-                aria-valuemax="100"
+              class="progress-bar bg-success"
+              role="progressbar"
+              [style.width.%]="stats.attendancePercentage"
+              [attr.aria-valuenow]="stats.attendancePercentage"
+              aria-valuemin="0"
+              aria-valuemax="100"
               >
                 {{ stats.attendancePercentage }}%
               </div>
@@ -114,18 +114,15 @@
         <div class="card-body">
           <div class="row g-3">
             <div class="col-md-3">
-              <a
-                routerLink="/admin/students"
-                class="btn btn-outline-primary w-100 py-3"
-              >
+              <button class="btn btn-outline-primary w-100 py-3" (click)="openAddStudentModal()">
                 <i class="bi bi-person-plus fs-4 d-block mb-2"></i>
                 Add Student
-              </a>
+              </button>
             </div>
             <div class="col-md-3">
               <a
-                routerLink="/admin/teachers"
-                class="btn btn-outline-success w-100 py-3"
+              routerLink="/admin/teachers"
+              class="btn btn-outline-success w-100 py-3"
               >
                 <i class="bi bi-person-badge fs-4 d-block mb-2"></i>
                 Add Teacher
@@ -133,8 +130,8 @@
             </div>
             <div class="col-md-3">
               <a
-                routerLink="/admin/classes"
-                class="btn btn-outline-warning w-100 py-3"
+              routerLink="/admin/classes"
+              class="btn btn-outline-warning w-100 py-3"
               >
                 <i class="bi bi-building fs-4 d-block mb-2"></i>
                 Add Class
@@ -142,8 +139,8 @@
             </div>
             <div class="col-md-3">
               <a
-                routerLink="/admin/subjects"
-                class="btn btn-outline-info w-100 py-3"
+              routerLink="/admin/subjects"
+              class="btn btn-outline-info w-100 py-3"
               >
                 <i class="bi bi-book fs-4 d-block mb-2"></i>
                 Add Subject
@@ -154,4 +151,5 @@
       </div>
     </div>
   </div>
+  <app-student-form #studentFormModal></app-student-form>
 </div>

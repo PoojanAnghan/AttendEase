@@ -1,15 +1,19 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
 import { AdminService } from '../../../core/services/admin.service';
+import { StudentFormComponent } from '../../../shared/components/student-form/student-form.component';
 
 @Component({
   selector: 'app-dashboard-home',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterModule, StudentFormComponent],
   templateUrl: './dashboard-home.component.html',
   styleUrls: ['./dashboard-home.component.css']
 })
 export class DashboardHomeComponent implements OnInit {
+  @ViewChild('studentFormModal') studentFormModal!: StudentFormComponent;
+
   stats = {
     totalStudents: 0,
     totalTeachers: 0,
@@ -19,10 +23,14 @@ export class DashboardHomeComponent implements OnInit {
   };
   loading = true;
 
-  constructor(private adminService: AdminService) {}
+  constructor(private adminService: AdminService) { }
 
   ngOnInit(): void {
     this.loadDashboardData();
+  }
+
+  openAddStudentModal(): void {
+    this.studentFormModal.open();
   }
 
   loadDashboardData(): void {
