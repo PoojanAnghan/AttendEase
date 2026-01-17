@@ -118,10 +118,22 @@ exports.getAllStudents = async (req, res) => {
 // @access  Private/Admin
 exports.updateStudent = async (req, res) => {
   try {
-    const student = await Student.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true,
-    }).populate("userId class");
+    const {
+      name,
+      email,
+      phone,
+      classId,
+      rollNumber,
+      division,
+      department,
+      year,
+      semester,
+      dateOfBirth,
+      address,
+      parentContact,
+    } = req.body;
+
+    let student = await Student.findById(req.params.id);
 
     if (!student) {
       return res
@@ -129,9 +141,66 @@ exports.updateStudent = async (req, res) => {
         .json({ success: false, message: "Student not found" });
     }
 
+    // Update User related fields
+    if (name || email || phone) {
+      const userUpdate = {};
+      if (name) userUpdate.name = name;
+      if (email) userUpdate.email = email;
+      if (phone) userUpdate.phone = phone;
+
+      await User.findByIdAndUpdate(student.userId, userUpdate, {
+        new: true,
+        runValidators: true,
+      });
+    }
+
+    // Update Student fields
+    // fields that are direct updates
+    if (rollNumber) student.rollNumber = rollNumber;
+    if (dateOfBirth) student.dateOfBirth = dateOfBirth;
+    if (address) student.address = address;
+    if (parentContact) student.parentContact = parentContact;
+
+    // Handle Class Change and Denormalized Fields
+    // If classId is provided and different from current, OR if it's the same but we want to ensure consistency
+    // We prioritize consistency.
+    const newClassId = classId || req.body.class; // Handle potential naming differences
+
+    if (newClassId && newClassId.toString() !== student.class.toString()) {
+      const classObj = await Class.findById(newClassId);
+      if (!classObj) {
+        return res
+          .status(404)
+          .json({ success: false, message: "Class not found" });
+      }
+
+      student.class = classObj._id;
+      student.department = classObj.department;
+      student.year = classObj.year;
+      student.semester = classObj.semester;
+      student.division = classObj.division;
+
+      // If we change class, we might need to reset division if the new class has a fixed division, 
+      // but usually the class object determines the division.
+      // If the frontend also sent 'division' or others, the classObj values should likely take precedence 
+      // for department/year/semester to ensure consistency with the class.
+    } else {
+      // If class didn't change, but other fields like division were manually sent
+      if (division) student.division = division;
+      if (department) student.department = department; // allow manual override if class not changing? Better to trust class.
+      if (year) student.year = year;
+      if (semester) student.semester = semester;
+    }
+
+    await student.save();
+
+    const updatedStudent = await Student.findById(student._id)
+      .populate("userId", "name email phone isActive")
+      .populate("class");
+
     res.status(200).json({
       success: true,
-      student,
+      student: updatedStudent,
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -322,14 +391,19 @@ exports.deleteTeacher = async (req, res) => {
 // @route   POST /api/admin/classes
 // @access  Private/Admin
 exports.createClass = async (req, res) => {
+  console.log('Request Received from admin to create a class.')
   try {
+    console.log('Trying to add class')
     const classData = await Class.create(req.body);
+    console.log(req.body)
 
     res.status(201).json({
       success: true,
       class: classData,
     });
   } catch (error) {
+    console.log('Server Error 500')
+    console.log(error)
     res.status(500).json({ success: false, message: error.message });
   }
 };
