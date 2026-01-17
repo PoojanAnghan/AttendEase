@@ -1,0 +1,486 @@
+<div class="fade-in">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold">Teacher Management</h2>
+    <div>
+      <button
+        class="btn btn-danger me-2"
+        (click)="deleteSelected()"
+        *ngIf="selectedTeachers.size > 0"
+      >
+        <i class="bi bi-trash me-2"></i>Delete Selected ({{
+          selectedTeachers.size
+        }})
+      </button>
+      <button class="btn btn-success" (click)="openAddModal()">
+        <i class="bi bi-plus-circle me-2"></i>Add Teacher
+      </button>
+    </div>
+  </div>
+
+  <!-- Search and Filter -->
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Search</label>
+          <input
+            type="text"
+            class="form-control"
+            [(ngModel)]="searchText"
+            (ngModelChange)="applyFilters()"
+            placeholder="Search by name, email, or employee ID..."
+          />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Filter by Department</label>
+          <select
+            class="form-select"
+            [(ngModel)]="filterDepartment"
+            (ngModelChange)="applyFilters()"
+          >
+            <option value="">All Departments</option>
+            <option *ngFor="let dept of getDepartments()" [value]="dept">
+              {{ dept }}
+            </option>
+          </select>
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+          <button
+            class="btn btn-secondary w-100"
+            (click)="searchText = ''; filterDepartment = ''; applyFilters()"
+          >
+            <i class="bi bi-x-circle me-1"></i>Clear
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary"></div>
+  </div>
+
+  <div *ngIf="!loading" class="card">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead>
+            <tr>
+              <th style="width: 40px">
+                <input
+                  type="checkbox"
+                  [(ngModel)]="selectAll"
+                  (change)="toggleSelectAll()"
+                />
+              </th>
+              <th>Employee ID</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Password</th>
+              <th>Department</th>
+              <th>Qualification</th>
+              <th>Assignments</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let teacher of filteredTeachers">
+              <td>
+                <input
+                  type="checkbox"
+                  [checked]="selectedTeachers.has(teacher._id)"
+                  (change)="toggleSelection(teacher._id)"
+                />
+              </td>
+              <td>
+                <strong>{{ teacher.employeeId }}</strong>
+              </td>
+              <td>{{ teacher.userId?.name }}</td>
+              <td>{{ teacher.userId?.email }}</td>
+              <td>
+                <span class="badge bg-secondary">{{
+                  teacher.plainPassword || "••••••"
+                }}</span>
+              </td>
+              <td>{{ teacher.department }}</td>
+              <td>{{ teacher.qualification }}</td>
+              <td>
+                <div *ngIf="getTeacherAssignments(teacher._id).length > 0">
+                  <small
+                    *ngFor="let assign of getTeacherAssignments(teacher._id)"
+                    class="d-block text-muted"
+                  >
+                    {{ assign.subjectId?.name }} ({{
+                      assign.classId?.className
+                    }}
+                    - Yr{{ assign.year }} Sem{{ assign.semester }})
+                  </small>
+                </div>
+                <button
+                  class="btn btn-sm btn-outline-primary mt-1"
+                  (click)="openAssignmentModal(teacher)"
+                >
+                  <i class="bi bi-plus"></i> Assign
+                </button>
+              </td>
+              <td>
+                <button
+                  class="btn btn-sm btn-primary me-1"
+                  (click)="openEditModal(teacher)"
+                >
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button
+                  class="btn btn-sm btn-danger"
+                  (click)="deleteTeacher(teacher._id)"
+                >
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="filteredTeachers.length === 0">
+              <td colspan="8" class="text-center text-muted">
+                {{
+                  searchText || filterDepartment
+                    ? "No teachers found matching criteria"
+                    : "No teachers found"
+                }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Teacher Modal -->
+  <div
+    class="modal fade"
+    [class.show]="showModal"
+    [style.display]="showModal ? 'block' : 'none'"
+  >
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">{{ isEdit ? "Edit" : "Add" }} Teacher</h5>
+          <button
+            type="button"
+            class="btn-close"
+            (click)="showModal = false"
+          ></button>
+        </div>
+        <div class="modal-body">
+          <form>
+            <div class="mb-3">
+              <label class="form-label"
+                >Name <span class="text-danger">*</span></label
+              >
+              <input
+                type="text"
+                class="form-control"
+                [(ngModel)]="teacherForm.name"
+                name="name"
+                required
+                placeholder="Enter teacher's full name"
+              />
+            </div>
+            <div class="mb-3">
+              <label class="form-label"
+                >Email <span class="text-danger">*</span></label
+              >
+              <input
+                type="email"
+                class="form-control"
+                [(ngModel)]="teacherForm.email"
+                name="email"
+                required
+                placeholder="Enter email address"
+              />
+            </div>
+            <div class="mb-3">
+              <label class="form-label"
+                >Employee ID
+                <small class="text-muted"
+                  >(Auto-generated if empty)</small
+                ></label
+              >
+              <input
+                type="text"
+                class="form-control"
+                [(ngModel)]="teacherForm.employeeId"
+                name="employeeId"
+                placeholder="Auto: TCH0001, TCH0002..."
+                [readonly]="isEdit"
+                [class.bg-light]="isEdit"
+              />
+              <small class="form-text text-muted"
+                >Auto-generated for new teachers</small
+              >
+            </div>
+            <div class="mb-3">
+              <label class="form-label"
+                >Password
+                <small class="text-muted"
+                  >(Auto-generated if empty)</small
+                ></label
+              >
+              <input
+                type="text"
+                class="form-control"
+                [(ngModel)]="teacherForm.password"
+                name="password"
+                placeholder="Auto: tch0001123..."
+                [readonly]="isEdit"
+                [class.bg-light]="isEdit"
+              />
+              <small class="form-text text-muted">{{
+                isEdit
+                  ? "Cannot change password here"
+                  : "Auto-generated: (employeeid)123"
+              }}</small>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Phone</label>
+              <input
+                type="text"
+                class="form-control"
+                [(ngModel)]="teacherForm.phone"
+                name="phone"
+              />
+            </div>
+            <div class="mb-3">
+              <label class="form-label"
+                >Department <span class="text-danger">*</span></label
+              >
+              <input
+                type="text"
+                class="form-control"
+                [(ngModel)]="teacherForm.department"
+                name="department"
+                required
+                placeholder="e.g., Computer Science, Mathematics"
+              />
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Qualification</label>
+              <input
+                type="text"
+                class="form-control"
+                [(ngModel)]="teacherForm.qualification"
+                name="qualification"
+              />
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Specialization</label>
+              <input
+                type="text"
+                class="form-control"
+                [(ngModel)]="teacherForm.specialization"
+                name="specialization"
+              />
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="showModal = false"
+          >
+            Cancel
+          </button>
+          <button type="button" class="btn btn-success" (click)="saveTeacher()">
+            {{ isEdit ? "Update" : "Save" }} Teacher
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div
+    class="modal-backdrop fade"
+    [class.show]="showModal"
+    *ngIf="showModal"
+  ></div>
+
+  <!-- Assignment Modal -->
+  <div
+    class="modal fade"
+    [class.show]="showAssignmentModal"
+    [style.display]="showAssignmentModal ? 'block' : 'none'"
+  >
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">
+            Assign Subject to {{ currentTeacher?.userId?.name }}
+          </h5>
+          <button
+            type="button"
+            class="btn-close"
+            (click)="showAssignmentModal = false"
+          ></button>
+        </div>
+        <div class="modal-body">
+          <!-- Existing Assignments -->
+          <div class="mb-4" *ngIf="currentTeacher">
+            <h6>Current Assignments:</h6>
+            <div
+              *ngIf="getTeacherAssignments(currentTeacher._id).length === 0"
+              class="text-muted"
+            >
+              No assignments yet
+            </div>
+            <div
+              *ngFor="let assign of getTeacherAssignments(currentTeacher._id)"
+              class="border rounded p-2 mb-2 d-flex justify-content-between align-items-center"
+            >
+              <div>
+                <strong>{{ assign.subjectId?.name }}</strong> in
+                <span class="badge bg-primary">{{
+                  assign.classId?.className
+                }}</span>
+                - Year {{ assign.year }}, Semester {{ assign.semester }}
+                <small class="text-muted d-block"
+                  >Academic Year: {{ assign.academicYear }}</small
+                >
+              </div>
+              <button
+                class="btn btn-sm btn-danger"
+                (click)="deleteAssignment(assign._id)"
+              >
+                <i class="bi bi-trash"></i>
+              </button>
+            </div>
+          </div>
+
+          <hr />
+
+          <!-- Add New Assignment Form -->
+          <h6>Add New Assignment:</h6>
+          <form>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Subject</label>
+                <select
+                  class="form-select"
+                  [(ngModel)]="assignmentForm.subjectId"
+                  name="subjectId"
+                  (ngModelChange)="onSubjectChange()"
+                  required
+                >
+                  <option value="">Select Subject</option>
+                  <option
+                    *ngFor="let subject of subjects"
+                    [value]="subject._id"
+                  >
+                    {{ subject.name }} ({{ subject.code }})
+                  </option>
+                </select>
+                <small
+                  class="form-text text-muted"
+                  *ngIf="assignmentForm.subjectId"
+                >
+                  Classes filtered based on this subject
+                </small>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Class</label>
+                <select
+                  class="form-select"
+                  [(ngModel)]="assignmentForm.classId"
+                  name="classId"
+                  required
+                  [disabled]="!assignmentForm.subjectId"
+                >
+                  <option value="">
+                    {{
+                      assignmentForm.subjectId
+                        ? "Select Class"
+                        : "Select Subject First"
+                    }}
+                  </option>
+                  <option
+                    *ngFor="let cls of filteredClassesForSubject"
+                    [value]="cls._id"
+                  >
+                    {{ cls.className || cls.name }}
+                  </option>
+                </select>
+                <small
+                  class="form-text text-muted"
+                  *ngIf="
+                    filteredClassesForSubject.length > 0 &&
+                    assignmentForm.subjectId
+                  "
+                >
+                  {{ filteredClassesForSubject.length }} class(es) available for
+                  this subject
+                </small>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-md-4 mb-3">
+                <label class="form-label">Year</label>
+                <select
+                  class="form-select"
+                  [(ngModel)]="assignmentForm.year"
+                  name="year"
+                  required
+                >
+                  <option [value]="1">1st Year</option>
+                  <option [value]="2">2nd Year</option>
+                  <option [value]="3">3rd Year</option>
+                  <option [value]="4">4th Year</option>
+                </select>
+              </div>
+              <div class="col-md-4 mb-3">
+                <label class="form-label">Semester</label>
+                <select
+                  class="form-select"
+                  [(ngModel)]="assignmentForm.semester"
+                  name="semester"
+                  required
+                >
+                  <option [value]="1">Semester 1</option>
+                  <option [value]="2">Semester 2</option>
+                </select>
+              </div>
+              <div class="col-md-4 mb-3">
+                <label class="form-label">Academic Year</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  [(ngModel)]="assignmentForm.academicYear"
+                  name="academicYear"
+                  placeholder="2025-2026"
+                  required
+                />
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="showAssignmentModal = false; resetAssignmentForm()"
+          >
+            Close
+          </button>
+          <button
+            type="button"
+            class="btn btn-success"
+            (click)="saveAssignment()"
+          >
+            <i class="bi bi-plus-circle me-1"></i> Add Assignment
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div
+    class="modal-backdrop fade"
+    [class.show]="showAssignmentModal"
+    *ngIf="showAssignmentModal"
+  ></div>
+</div>

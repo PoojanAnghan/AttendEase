@@ -1,0 +1,34 @@
+.wrapper {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar {
+  width: 260px;
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100vh;
+  overflow-y: auto;
+  z-index: 1000;
+}
+
+.main-content {
+  flex: 1;
+  margin-left: 260px;
+  background-color: #f8f9fc;
+}
+
+.content-wrapper {
+  min-height: calc(100vh - 73px);
+}
+
+@media (max-width: 768px) {
+  .sidebar {
+    margin-left: -260px;
+  }
+  
+  .main-content {
+    margin-left: 0;
+  }
+}

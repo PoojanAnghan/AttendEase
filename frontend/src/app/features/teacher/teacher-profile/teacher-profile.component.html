@@ -1,0 +1,155 @@
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+          <h4 class="mb-0">
+            <i class="bi bi-person-circle me-2"></i>My Profile
+          </h4>
+        </div>
+        <div class="card-body">
+          <div *ngIf="loading" class="text-center py-5">
+            <div class="spinner-border text-primary"></div>
+          </div>
+
+          <div *ngIf="!loading && profile">
+            <!-- View Mode -->
+            <div *ngIf="!isEditing">
+              <div class="text-center mb-4">
+                <div class="avatar-circle bg-primary text-white mb-3">
+                  <h1 class="mb-0">
+                    {{ profile.name?.charAt(0)?.toUpperCase() }}
+                  </h1>
+                </div>
+                <h3>{{ profile.name }}</h3>
+                <p class="text-muted">{{ profile.teacherId }}</p>
+              </div>
+
+              <div class="row mb-3">
+                <div class="col-md-6">
+                  <label class="fw-bold text-muted small">Email</label>
+                  <p>{{ profile.email }}</p>
+                </div>
+                <div class="col-md-6">
+                  <label class="fw-bold text-muted small">Phone</label>
+                  <p>{{ profile.phone || "Not provided" }}</p>
+                </div>
+              </div>
+
+              <div class="row mb-3">
+                <div class="col-md-6">
+                  <label class="fw-bold text-muted small">Department</label>
+                  <p>{{ profile.department || "Not assigned" }}</p>
+                </div>
+                <div class="col-md-6">
+                  <label class="fw-bold text-muted small">Qualification</label>
+                  <p>{{ profile.qualification || "Not provided" }}</p>
+                </div>
+              </div>
+
+              <div class="row mb-3">
+                <div class="col-md-6">
+                  <label class="fw-bold text-muted small">Password</label>
+                  <p>{{ profile.plainPassword || "••••••••" }}</p>
+                </div>
+                <div class="col-md-6">
+                  <label class="fw-bold text-muted small">Status</label>
+                  <p>
+                    <span
+                      class="badge"
+                      [class.bg-success]="profile.isActive"
+                      [class.bg-danger]="!profile.isActive"
+                    >
+                      {{ profile.isActive ? "Active" : "Inactive" }}
+                    </span>
+                  </p>
+                </div>
+              </div>
+
+              <div class="text-center mt-4">
+                <button class="btn btn-primary" (click)="toggleEdit()">
+                  <i class="bi bi-pencil me-2"></i>Edit Profile
+                </button>
+              </div>
+            </div>
+
+            <!-- Edit Mode -->
+            <div *ngIf="isEditing">
+              <form (ngSubmit)="saveProfile()">
+                <div class="row mb-3">
+                  <div class="col-md-6">
+                    <label class="form-label">Name</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      [(ngModel)]="editForm.name"
+                      name="name"
+                      required
+                    />
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Email</label>
+                    <input
+                      type="email"
+                      class="form-control"
+                      [(ngModel)]="editForm.email"
+                      name="email"
+                      required
+                      readonly
+                    />
+                  </div>
+                </div>
+
+                <div class="row mb-3">
+                  <div class="col-md-6">
+                    <label class="form-label">Phone</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      [(ngModel)]="editForm.phone"
+                      name="phone"
+                    />
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Department</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      [(ngModel)]="editForm.department"
+                      name="department"
+                    />
+                  </div>
+                </div>
+
+                <div class="row mb-3">
+                  <div class="col-md-6">
+                    <label class="form-label">Qualification</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      [(ngModel)]="editForm.qualification"
+                      name="qualification"
+                    />
+                  </div>
+                </div>
+
+                <div class="text-center mt-4">
+                  <button
+                    type="button"
+                    class="btn btn-secondary me-2"
+                    (click)="toggleEdit()"
+                  >
+                    <i class="bi bi-x-circle me-1"></i>Cancel
+                  </button>
+                  <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle me-1"></i>Save Changes
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

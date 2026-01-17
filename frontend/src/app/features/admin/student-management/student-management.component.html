@@ -1,0 +1,425 @@
+<div class="fade-in">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold">Student Management</h2>
+    <div>
+      <button
+        class="btn btn-warning me-2"
+        (click)="openBulkUpdateModal()"
+        *ngIf="selectedStudents.size > 0"
+      >
+        <i class="bi bi-arrow-repeat me-2"></i>Update Semester ({{
+          selectedStudents.size
+        }})
+      </button>
+      <button
+        class="btn btn-danger me-2"
+        (click)="deleteSelected()"
+        *ngIf="selectedStudents.size > 0"
+      >
+        <i class="bi bi-trash me-2"></i>Delete Selected ({{
+          selectedStudents.size
+        }})
+      </button>
+      <button class="btn btn-primary" (click)="openAddModal()">
+        <i class="bi bi-plus-circle me-2"></i>Add Student
+      </button>
+    </div>
+  </div>
+
+  <!-- Search and Filters -->
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label">Search</label>
+          <input
+            type="text"
+            class="form-control"
+            [(ngModel)]="searchText"
+            (ngModelChange)="applyFilters()"
+            placeholder="Search by name, email, or roll number..."
+          />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Class</label>
+          <select
+            class="form-select"
+            [(ngModel)]="filterClass"
+            (ngModelChange)="applyFilters()"
+          >
+            <option value="">All</option>
+            <option *ngFor="let cls of classes" [value]="cls._id">
+              {{ cls.name }}
+            </option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Department</label>
+          <select
+            class="form-select"
+            [(ngModel)]="filterDepartment"
+            (ngModelChange)="applyFilters()"
+          >
+            <option value="">All</option>
+            <option *ngFor="let dept of getDepartments()" [value]="dept">
+              {{ dept }}
+            </option>
+          </select>
+        </div>
+        <div class="col-md-1">
+          <label class="form-label">Year</label>
+          <select
+            class="form-select"
+            [(ngModel)]="filterYear"
+            (ngModelChange)="applyFilters()"
+          >
+            <option value="">All</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+          </select>
+        </div>
+        <div class="col-md-1">
+          <label class="form-label">Sem</label>
+          <select
+            class="form-select"
+            [(ngModel)]="filterSemester"
+            (ngModelChange)="applyFilters()"
+          >
+            <option value="">All</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+          </select>
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+          <button
+            class="btn btn-secondary w-100"
+            (click)="
+              searchText = '';
+              filterClass = '';
+              filterDepartment = '';
+              filterYear = '';
+              filterSemester = '';
+              applyFilters()
+            "
+          >
+            <i class="bi bi-x-circle me-1"></i>Clear
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary"></div>
+  </div>
+
+  <div *ngIf="!loading" class="card">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead>
+            <tr>
+              <th>Roll No.</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Password</th>
+              <th>Class</th>
+              <th>Yr/Sem</th>
+              <th>Division</th>
+              <th>Department</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let student of students">
+              <td>
+                <strong>{{ student.rollNumber }}</strong>
+              </td>
+              <td>{{ student.userId?.name }}</td>
+              <td>{{ student.userId?.email }}</td>
+              <td>
+                <span class="badge bg-secondary">{{
+                  student.plainPassword || "••••••"
+                }}</span>
+              </td>
+              <td>{{ student.class?.name }}</td>
+              <td>{{ student.year }}/{{ student.semester }}</td>
+              <td>{{ student.division }}</td>
+              <td>{{ student.department }}</td>
+              <td>
+                <button
+                  class="btn btn-sm btn-primary me-1"
+                  (click)="openEditModal(student)"
+                >
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button
+                  class="btn btn-sm btn-danger"
+                  (click)="deleteStudent(student._id)"
+                >
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="filteredStudents.length === 0">
+              <td colspan="10" class="text-center text-muted">
+                {{
+                  searchText ||
+                  filterClass ||
+                  filterDepartment ||
+                  filterYear ||
+                  filterSemester
+                    ? "No students found matching criteria"
+                    : "No students found"
+                }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Student Modal -->
+  <div
+    class="modal fade"
+    [class.show]="showModal"
+    [style.display]="showModal ? 'block' : 'none'"
+  >
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">{{ isEdit ? "Edit" : "Add" }} Student</h5>
+          <button
+            type="button"
+            class="btn-close"
+            (click)="showModal = false"
+          ></button>
+        </div>
+        <div class="modal-body">
+          <form>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Name</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  [(ngModel)]="studentForm.name"
+                  name="name"
+                />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Email</label>
+                <input
+                  type="email"
+                  class="form-control"
+                  [(ngModel)]="studentForm.email"
+                  name="email"
+                />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label"
+                  >Password
+                  <small class="text-muted"
+                    >(Auto-generated if empty)</small
+                  ></label
+                >
+                <input
+                  type="text"
+                  class="form-control"
+                  [(ngModel)]="studentForm.password"
+                  name="password"
+                  placeholder="Auto: rollnumber123"
+                  [readonly]="isEdit"
+                  [class.bg-light]="isEdit"
+                />
+                <small class="form-text text-muted">{{
+                  isEdit
+                    ? "Cannot change password here"
+                    : "Leave empty to auto-generate"
+                }}</small>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Phone</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  [(ngModel)]="studentForm.phone"
+                  name="phone"
+                />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label"
+                  >Roll Number
+                  <small class="text-muted"
+                    >(Auto-generated if empty)</small
+                  ></label
+                >
+                <input
+                  type="text"
+                  class="form-control"
+                  [(ngModel)]="studentForm.rollNumber"
+                  name="rollNumber"
+                  placeholder="Auto: STU0001, STU0002..."
+                  [readonly]="isEdit"
+                  [class.bg-light]="isEdit"
+                />
+                <small class="form-text text-muted">{{
+                  isEdit
+                    ? "Cannot change roll number"
+                    : "Leave empty to auto-generate"
+                }}</small>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Class</label>
+                <select
+                  class="form-select"
+                  [(ngModel)]="studentForm.classId"
+                  name="classId"
+                  required
+                >
+                  <option value="">Select Class</option>
+                  <option *ngFor="let class of classes" [value]="class._id">
+                    {{ class.className || class.name }}
+                  </option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Division</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  [(ngModel)]="studentForm.division"
+                  name="division"
+                />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Department</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  [(ngModel)]="studentForm.department"
+                  name="department"
+                />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Year</label>
+                <input
+                  type="number"
+                  class="form-control"
+                  [(ngModel)]="studentForm.year"
+                  name="year"
+                />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Semester</label>
+                <input
+                  type="number"
+                  class="form-control"
+                  [(ngModel)]="studentForm.semester"
+                  name="semester"
+                />
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="showModal = false"
+          >
+            Cancel
+          </button>
+          <button type="button" class="btn btn-primary" (click)="saveStudent()">
+            {{ isEdit ? "Update" : "Save" }} Student
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div
+    class="modal-backdrop fade"
+    [class.show]="showModal"
+    *ngIf="showModal"
+  ></div>
+
+  <!-- Bulk Update Semester Modal -->
+  <div
+    class="modal fade"
+    [class.show]="showBulkUpdateModal"
+    [style.display]="showBulkUpdateModal ? 'block' : 'none'"
+  >
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header bg-warning">
+          <h5 class="modal-title">
+            <i class="bi bi-arrow-repeat me-2"></i>Update Semester for
+            {{ selectedStudents.size }} Student(s)
+          </h5>
+          <button
+            type="button"
+            class="btn-close"
+            (click)="showBulkUpdateModal = false"
+          ></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-info">
+            <i class="bi bi-info-circle me-2"></i>
+            This will update the year and semester for all selected students.
+          </div>
+          <form>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Year</label>
+                <select
+                  class="form-select"
+                  [(ngModel)]="bulkUpdateForm.year"
+                  name="year"
+                >
+                  <option [value]="1">First Year (FY)</option>
+                  <option [value]="2">Second Year (SY)</option>
+                  <option [value]="3">Third Year (TY)</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Semester</label>
+                <select
+                  class="form-select"
+                  [(ngModel)]="bulkUpdateForm.semester"
+                  name="semester"
+                >
+                  <option [value]="1">Semester 1</option>
+                  <option [value]="2">Semester 2</option>
+                </select>
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="showBulkUpdateModal = false"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="btn btn-warning"
+            (click)="bulkUpdateSemester()"
+          >
+            <i class="bi bi-check-circle me-2"></i>Update
+            {{ selectedStudents.size }} Student(s)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div
+    class="modal-backdrop fade"
+    [class.show]="showBulkUpdateModal"
+    *ngIf="showBulkUpdateModal"
+  ></div>
+</div>

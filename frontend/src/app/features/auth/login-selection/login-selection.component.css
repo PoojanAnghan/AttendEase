@@ -1,0 +1,74 @@
+.selection-container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 20px;
+}
+
+.selection-wrapper {
+  max-width: 1200px;
+  width: 100%;
+}
+
+.login-option-card {
+  background: white;
+  border-radius: 15px;
+  padding: 40px 30px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  height: 100%;
+}
+
+.login-option-card:hover {
+  transform: translateY(-10px);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+}
+
+.icon-wrapper {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 3rem;
+  margin: 0 auto;
+}
+
+.login-option-card h4 {
+  color: #333;
+  margin-bottom: 10px;
+}
+
+.login-option-card p {
+  font-size: 0.95rem;
+  margin-bottom: 0;
+}
+
+.login-option-card button {
+  width: 100%;
+  padding: 12px;
+  font-weight: 600;
+  border: none;
+  transition: all 0.3s ease;
+  pointer-events: none; /* Prevent button from intercepting clicks */
+}
+
+.login-option-card:hover button {
+  transform: scale(1.05);
+}
+
+.login-option-card:active {
+  transform: translateY(-8px);
+}
+
+@media (max-width: 768px) {
+  .login-option-card {
+    margin-bottom: 20px;
+  }
+}

@@ -1,0 +1,122 @@
+import { Routes } from '@angular/router';
+import { authGuard } from './core/guards/auth.guard';
+import { roleGuard } from './core/guards/role.guard';
+
+export const routes: Routes = [
+  {
+    path: '',
+    loadComponent: () => import('./features/auth/login-selection/login-selection.component').then(m => m.LoginSelectionComponent)
+  },
+  {
+    path: 'login',
+    redirectTo: '/',
+    pathMatch: 'full'
+  },
+  {
+    path: 'login/admin',
+    loadComponent: () => import('./features/auth/admin-login/admin-login.component').then(m => m.AdminLoginComponent)
+  },
+  {
+    path: 'login/faculty',
+    loadComponent: () => import('./features/auth/faculty-login/faculty-login.component').then(m => m.FacultyLoginComponent)
+  },
+  {
+    path: 'login/student',
+    loadComponent: () => import('./features/auth/student-login/student-login.component').then(m => m.StudentLoginComponent)
+  },
+  {
+    path: 'signup',
+    loadComponent: () => import('./features/auth/signup/signup.component').then(m => m.SignupComponent)
+  },
+  {
+    path: 'admin',
+    canActivate: [authGuard, roleGuard],
+    data: { role: 'admin' },
+    loadComponent: () => import('./features/admin/admin-dashboard/admin-dashboard.component').then(m => m.AdminDashboardComponent),
+    children: [
+      {
+        path: '',
+        redirectTo: 'dashboard',
+        pathMatch: 'full'
+      },
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./features/admin/dashboard-home/dashboard-home.component').then(m => m.DashboardHomeComponent)
+      },
+      {
+        path: 'students',
+        loadComponent: () => import('./features/admin/student-management/student-management.component').then(m => m.StudentManagementComponent)
+      },
+      {
+        path: 'teachers',
+        loadComponent: () => import('./features/admin/teacher-management/teacher-management.component').then(m => m.TeacherManagementComponent)
+      },
+      {
+        path: 'classes',
+        loadComponent: () => import('./features/admin/class-management/class-management.component').then(m => m.ClassManagementComponent)
+      },
+      {
+        path: 'subjects',
+        loadComponent: () => import('./features/admin/subject-management/subject-management.component').then(m => m.SubjectManagementComponent)
+      }
+    ]
+  },
+  {
+    path: 'teacher',
+    canActivate: [authGuard, roleGuard],
+    data: { role: 'teacher' },
+    loadComponent: () => import('./features/teacher/teacher-dashboard/teacher-dashboard.component').then(m => m.TeacherDashboardComponent),
+    children: [
+      {
+        path: '',
+        redirectTo: 'dashboard',
+        pathMatch: 'full'
+      },
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./features/teacher/teacher-home/teacher-home.component').then(m => m.TeacherHomeComponent)
+      },
+      {
+        path: 'profile',
+        loadComponent: () => import('./features/teacher/teacher-profile/teacher-profile.component').then(m => m.TeacherProfileComponent)
+      },
+      {
+        path: 'attendance',
+        loadComponent: () => import('./features/teacher/mark-attendance/mark-attendance.component').then(m => m.MarkAttendanceComponent)
+      },
+      {
+        path: 'filled-attendance',
+        loadComponent: () => import('./features/teacher/filled-attendance/filled-attendance.component').then(m => m.FilledAttendanceComponent)
+      }
+    ]
+  },
+  {
+    path: 'student',
+    canActivate: [authGuard, roleGuard],
+    data: { role: 'student' },
+    loadComponent: () => import('./features/student/student-dashboard/student-dashboard.component').then(m => m.StudentDashboardComponent),
+    children: [
+      {
+        path: '',
+        redirectTo: 'dashboard',
+        pathMatch: 'full'
+      },
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./features/student/student-home/student-home.component').then(m => m.StudentHomeComponent)
+      },
+      {
+        path: 'profile',
+        loadComponent: () => import('./features/student/student-profile/student-profile.component').then(m => m.StudentProfileComponent)
+      },
+      {
+        path: 'attendance',
+        loadComponent: () => import('./features/student/view-attendance/view-attendance.component').then(m => m.ViewAttendanceComponent)
+      }
+    ]
+  },
+  {
+    path: '**',
+    redirectTo: '/login'
+  }
+];

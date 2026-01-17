@@ -1,0 +1,157 @@
+<div class="fade-in">
+  <h2 class="mb-4 fw-bold">Admin Dashboard</h2>
+
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  </div>
+
+  <div *ngIf="!loading" class="row g-4">
+    <!-- Total Students Card -->
+    <div class="col-xl-3 col-md-6">
+      <div class="card dashboard-card info">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <div class="text-muted small mb-1">Total Students</div>
+              <div class="h2 fw-bold mb-0">{{ stats.totalStudents }}</div>
+            </div>
+            <div class="text-info">
+              <i class="bi bi-people fs-1"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Total Teachers Card -->
+    <div class="col-xl-3 col-md-6">
+      <div class="card dashboard-card success">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <div class="text-muted small mb-1">Total Teachers</div>
+              <div class="h2 fw-bold mb-0">{{ stats.totalTeachers }}</div>
+            </div>
+            <div class="text-success">
+              <i class="bi bi-person-badge fs-1"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Total Classes Card -->
+    <div class="col-xl-3 col-md-6">
+      <div class="card dashboard-card warning">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <div class="text-muted small mb-1">Total Classes</div>
+              <div class="h2 fw-bold mb-0">{{ stats.totalClasses }}</div>
+            </div>
+            <div class="text-warning">
+              <i class="bi bi-building fs-1"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Total Subjects Card -->
+    <div class="col-xl-3 col-md-6">
+      <div class="card dashboard-card">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <div class="text-muted small mb-1">Total Subjects</div>
+              <div class="h2 fw-bold mb-0">{{ stats.totalSubjects }}</div>
+            </div>
+            <div class="text-primary">
+              <i class="bi bi-book fs-1"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Attendance Overview Card -->
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header bg-white">
+          <h5 class="mb-0 fw-bold">Attendance Overview</h5>
+        </div>
+        <div class="card-body">
+          <div class="text-center py-4">
+            <h1 class="display-3 fw-bold text-primary">
+              {{ stats.attendancePercentage }}%
+            </h1>
+            <p class="text-muted">Overall Attendance Rate</p>
+            <div class="progress" style="height: 25px">
+              <div
+                class="progress-bar bg-success"
+                role="progressbar"
+                [style.width.%]="stats.attendancePercentage"
+                [attr.aria-valuenow]="stats.attendancePercentage"
+                aria-valuemin="0"
+                aria-valuemax="100"
+              >
+                {{ stats.attendancePercentage }}%
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header bg-white">
+          <h5 class="mb-0 fw-bold">Quick Actions</h5>
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-3">
+              <a
+                routerLink="/admin/students"
+                class="btn btn-outline-primary w-100 py-3"
+              >
+                <i class="bi bi-person-plus fs-4 d-block mb-2"></i>
+                Add Student
+              </a>
+            </div>
+            <div class="col-md-3">
+              <a
+                routerLink="/admin/teachers"
+                class="btn btn-outline-success w-100 py-3"
+              >
+                <i class="bi bi-person-badge fs-4 d-block mb-2"></i>
+                Add Teacher
+              </a>
+            </div>
+            <div class="col-md-3">
+              <a
+                routerLink="/admin/classes"
+                class="btn btn-outline-warning w-100 py-3"
+              >
+                <i class="bi bi-building fs-4 d-block mb-2"></i>
+                Add Class
+              </a>
+            </div>
+            <div class="col-md-3">
+              <a
+                routerLink="/admin/subjects"
+                class="btn btn-outline-info w-100 py-3"
+              >
+                <i class="bi bi-book fs-4 d-block mb-2"></i>
+                Add Subject
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
