@@ -99,3 +99,14 @@ ng version
 - **Backend (API):** [http://localhost:5001](http://localhost:5001)
 
 Your AttendEase project is now running!
+
+## 5. Default Login Credentials (from `npm run seed`)
+
+Use these credentials to log in and view the seeded data:
+
+| Role | Email | Password |
+|------|-------|----------|
+| **Admin** | `admin@gmail.com` | `Password@admin` |
+| **Teacher** (BCA) | `bca.teacher@gmail.com` | `Password@teacher` |
+| **Teacher** (BBA) | `bba.teacher@gmail.com` | `Password@teacher` |
+| **Student** (BCA) | `bcastudent1a@gmail.com` | `Password@bcastudent1` |
