@@ -1,16 +1,19 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
+import { TeacherFormComponent } from '../../../shared/components/teacher-form/teacher-form.component';
 
 @Component({
   selector: 'app-teacher-management',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TeacherFormComponent],
   templateUrl: './teacher-management.component.html',
   styleUrls: ['./teacher-management.component.css']
 })
 export class TeacherManagementComponent implements OnInit {
+  @ViewChild('teacherFormModal') teacherFormModal!: TeacherFormComponent;
+
   teachers: any[] = [];
   filteredTeachers: any[] = [];
   classes: any[] = [];
@@ -18,26 +21,17 @@ export class TeacherManagementComponent implements OnInit {
   subjects: any[] = [];
   assignments: any[] = [];
   loading = true;
-  showModal = false;
+  // showModal = false;
   showAssignmentModal = false;
-  isEdit = false;
-  currentTeacherId = '';
+  // isEdit = false;
+  // currentTeacherId = '';
   currentTeacher: any = null;
   searchText = '';
   filterDepartment = '';
   selectedTeachers: Set<string> = new Set();
   selectAll = false;
-  
-  teacherForm = {
-    name: '',
-    email: '',
-    password: '',
-    phone: '',
-    employeeId: '',
-    department: '',
-    qualification: '',
-    specialization: ''
-  };
+
+  // teacherForm removed
 
   assignmentForm = {
     teacherId: '',
@@ -48,7 +42,7 @@ export class TeacherManagementComponent implements OnInit {
     academicYear: '2025-2026'
   };
 
-  constructor(private adminService: AdminService) {}
+  constructor(private adminService: AdminService) { }
 
   ngOnInit(): void {
     this.loadData();
@@ -143,7 +137,7 @@ export class TeacherManagementComponent implements OnInit {
         this.filteredClassesForSubject = this.classes.filter(
           c => subjectClassIds.includes(c._id)
         );
-        
+
         // Auto-select the class if only one is available
         if (this.filteredClassesForSubject.length === 1) {
           this.assignmentForm.classId = this.filteredClassesForSubject[0]._id;
@@ -164,14 +158,14 @@ export class TeacherManagementComponent implements OnInit {
 
   applyFilters(): void {
     this.filteredTeachers = this.teachers.filter(teacher => {
-      const matchesSearch = !this.searchText || 
+      const matchesSearch = !this.searchText ||
         teacher.userId?.name?.toLowerCase().includes(this.searchText.toLowerCase()) ||
         teacher.userId?.email?.toLowerCase().includes(this.searchText.toLowerCase()) ||
         teacher.employeeId?.toLowerCase().includes(this.searchText.toLowerCase());
-      
-      const matchesDepartment = !this.filterDepartment || 
+
+      const matchesDepartment = !this.filterDepartment ||
         teacher.department === this.filterDepartment;
-      
+
       return matchesSearch && matchesDepartment;
     });
   }
@@ -208,11 +202,11 @@ export class TeacherManagementComponent implements OnInit {
       alert('Please select teachers to delete');
       return;
     }
-    
+
     if (confirm(`Delete ${this.selectedTeachers.size} selected teacher(s)?`)) {
       let deletedCount = 0;
       const totalToDelete = this.selectedTeachers.size;
-      
+
       Array.from(this.selectedTeachers).forEach(id => {
         this.adminService.deleteTeacher(id).subscribe({
           next: () => {
@@ -238,77 +232,16 @@ export class TeacherManagementComponent implements OnInit {
   }
 
   openAddModal(): void {
-    this.isEdit = false;
-    this.resetForm();
-    this.showModal = true;
+    this.teacherFormModal.open();
   }
 
   openEditModal(teacher: any): void {
-    this.isEdit = true;
-    this.currentTeacherId = teacher._id;
-    this.teacherForm = {
-      name: teacher.userId?.name || '',
-      email: teacher.userId?.email || '',
-      password: teacher.plainPassword || '',
-      phone: teacher.userId?.phone || '',
-      employeeId: teacher.employeeId || '',
-      department: teacher.department || '',
-      qualification: teacher.qualification || '',
-      specialization: teacher.specialization || ''
-    };
-    this.showModal = true;
+    this.teacherFormModal.open(teacher);
   }
 
-  resetForm(): void {
-    this.teacherForm = {
-      name: '',
-      email: '',
-      password: '',
-      phone: '',
-      employeeId: '',
-      department: '',
-      qualification: '',
-      specialization: ''
-    };
-  }
+  // resetForm removed
 
-  saveTeacher(): void {
-    if (!this.teacherForm.name || !this.teacherForm.email) {
-      alert('Please fill in Name and Email fields');
-      return;
-    }
-
-    if (!this.isEdit && !this.teacherForm.department) {
-      alert('Please select a department');
-      return;
-    }
-
-    if (this.isEdit) {
-      this.adminService.updateTeacher(this.currentTeacherId, this.teacherForm).subscribe({
-        next: () => {
-          this.showModal = false;
-          this.loadTeachers();
-          alert('Teacher updated successfully!');
-        },
-        error: (err) => {
-          console.error('Error updating teacher:', err);
-          alert(err.error?.message || 'Error updating teacher');
-        }
-      });
-    } else {
-      this.adminService.createTeacher(this.teacherForm).subscribe({
-        next: () => {
-          this.showModal = false;
-          this.loadTeachers();
-          alert('Teacher created successfully!');
-        },
-        error: (err) => {
-          console.error('Error creating teacher:', err);
-          alert(err.error?.message || 'Error creating teacher');
-        }
-      });
-    }
-  }
+  // saveTeacher removed
 
   deleteTeacher(id: string): void {
     if (confirm('Delete this teacher?')) {

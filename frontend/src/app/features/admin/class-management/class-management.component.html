@@ -2,22 +2,14 @@
   <div class="d-flex justify-content-between align-items-center mb-4">
     <h2 class="fw-bold">Class Management</h2>
     <div>
-      <button
-        class="btn btn-primary me-2"
-        (click)="openBulkUpdateModal()"
-        *ngIf="selectedClasses.size > 0"
-      >
+      <button class="btn btn-primary me-2" (click)="openBulkUpdateModal()" *ngIf="selectedClasses.size > 0">
         <i class="bi bi-pencil-square me-2"></i>Update Selected ({{
-          selectedClasses.size
+        selectedClasses.size
         }})
       </button>
-      <button
-        class="btn btn-danger me-2"
-        (click)="deleteSelected()"
-        *ngIf="selectedClasses.size > 0"
-      >
+      <button class="btn btn-danger me-2" (click)="deleteSelected()" *ngIf="selectedClasses.size > 0">
         <i class="bi bi-trash me-2"></i>Delete Selected ({{
-          selectedClasses.size
+        selectedClasses.size
         }})
       </button>
       <button class="btn btn-warning" (click)="openAddModal()">
@@ -32,21 +24,12 @@
       <div class="row g-3">
         <div class="col-md-6">
           <label class="form-label">Search</label>
-          <input
-            type="text"
-            class="form-control"
-            [(ngModel)]="searchText"
-            (ngModelChange)="applyFilters()"
-            placeholder="Search by name or department..."
-          />
+          <input type="text" class="form-control" [(ngModel)]="searchText" (ngModelChange)="applyFilters()"
+            placeholder="Search by name or department..." />
         </div>
         <div class="col-md-3">
           <label class="form-label">Filter by Year</label>
-          <select
-            class="form-select"
-            [(ngModel)]="filterYear"
-            (ngModelChange)="applyFilters()"
-          >
+          <select class="form-select" [(ngModel)]="filterYear" (ngModelChange)="applyFilters()">
             <option value="">All Years</option>
             <option *ngFor="let year of getYears()" [value]="year">
               Year {{ year }}
@@ -54,10 +37,7 @@
           </select>
         </div>
         <div class="col-md-3 d-flex align-items-end">
-          <button
-            class="btn btn-secondary w-100"
-            (click)="searchText = ''; filterYear = ''; applyFilters()"
-          >
+          <button class="btn btn-secondary w-100" (click)="searchText = ''; filterYear = ''; applyFilters()">
             <i class="bi bi-x-circle me-1"></i>Clear
           </button>
         </div>
@@ -72,26 +52,15 @@
   <!-- Cards Grid View -->
   <div *ngIf="!loading" class="row g-4">
     <div class="col-md-4" *ngFor="let class of filteredClasses">
-      <div
-        class="card h-100 class-card"
-        [class.selected]="selectedClasses.has(class._id)"
-      >
+      <div class="card h-100 class-card" [class.selected]="selectedClasses.has(class._id)">
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-start mb-2">
             <div class="form-check">
-              <input
-                type="checkbox"
-                class="form-check-input"
-                [checked]="selectedClasses.has(class._id)"
-                (change)="toggleSelection(class._id); $event.stopPropagation()"
-              />
+              <input type="checkbox" class="form-check-input" [checked]="selectedClasses.has(class._id)"
+                (change)="toggleSelection(class._id); $event.stopPropagation()" />
             </div>
             <div class="dropdown">
-              <button
-                class="btn btn-sm btn-link text-dark"
-                type="button"
-                data-bs-toggle="dropdown"
-              >
+              <button class="btn btn-sm btn-link text-dark" type="button" data-bs-toggle="dropdown">
                 <i class="bi bi-three-dots-vertical"></i>
               </button>
               <ul class="dropdown-menu">
@@ -101,10 +70,7 @@
                   </a>
                 </li>
                 <li>
-                  <a
-                    class="dropdown-item text-danger"
-                    (click)="deleteClass(class._id)"
-                  >
+                  <a class="dropdown-item text-danger" (click)="deleteClass(class._id)">
                     <i class="bi bi-trash me-2"></i>Delete
                   </a>
                 </li>
@@ -114,7 +80,7 @@
 
           <div class="class-box" (click)="viewClassStudents(class)">
             <h5 class="card-title fw-bold mb-3">
-              <i class="bi bi-book me-2"></i>{{ class.className || class.name }}
+              <i class="bi bi-book me-2"></i>{{ class.name || class.className }}
             </h5>
             <div class="class-info">
               <p class="mb-2">
@@ -150,142 +116,26 @@
         <i class="bi bi-inbox" style="font-size: 3rem"></i>
         <p class="mt-3">
           {{
-            searchText || filterYear
-              ? "No classes found matching criteria"
-              : "No classes found"
+          searchText || filterYear
+          ? "No classes found matching criteria"
+          : "No classes found"
           }}
         </p>
       </div>
     </div>
   </div>
 
-  <!-- Add/Edit Modal -->
-  <div
-    class="modal fade"
-    [class.show]="showModal"
-    [style.display]="showModal ? 'block' : 'none'"
-  >
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title">{{ isEdit ? "Edit" : "Add" }} Class</h5>
-          <button
-            type="button"
-            class="btn-close"
-            (click)="showModal = false"
-          ></button>
-        </div>
-        <div class="modal-body">
-          <form>
-            <div class="mb-3">
-              <label class="form-label">Class Name</label>
-              <input
-                type="text"
-                class="form-control"
-                [(ngModel)]="classForm.className"
-                name="className"
-                required
-              />
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Department</label>
-              <input
-                type="text"
-                class="form-control"
-                [(ngModel)]="classForm.department"
-                name="department"
-                required
-              />
-            </div>
-            <div class="row">
-              <div class="col-md-6 mb-3">
-                <label class="form-label">Year</label>
-                <select
-                  class="form-select"
-                  [(ngModel)]="classForm.year"
-                  name="year"
-                  required
-                >
-                  <option [value]="1">1st Year</option>
-                  <option [value]="2">2nd Year</option>
-                  <option [value]="3">3rd Year</option>
-                  <option [value]="4">4th Year</option>
-                </select>
-              </div>
-              <div class="col-md-6 mb-3">
-                <label class="form-label">Semester</label>
-                <select
-                  class="form-select"
-                  [(ngModel)]="classForm.semester"
-                  name="semester"
-                  required
-                >
-                  <option [value]="1">Semester 1</option>
-                  <option [value]="2">Semester 2</option>
-                </select>
-              </div>
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Division</label>
-              <input
-                type="text"
-                class="form-control"
-                [(ngModel)]="classForm.division"
-                name="division"
-                required
-              />
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Academic Year</label>
-              <input
-                type="text"
-                class="form-control"
-                [(ngModel)]="classForm.academicYear"
-                name="academicYear"
-                placeholder="2025-2026"
-                required
-              />
-            </div>
-          </form>
-        </div>
-        <div class="modal-footer">
-          <button
-            type="button"
-            class="btn btn-secondary"
-            (click)="showModal = false"
-          >
-            Cancel
-          </button>
-          <button type="button" class="btn btn-warning" (click)="saveClass()">
-            {{ isEdit ? "Update" : "Save" }} Class
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div
-    class="modal-backdrop fade"
-    [class.show]="showModal"
-    *ngIf="showModal"
-  ></div>
+  <app-class-form #classFormModal (save)="loadClasses()"></app-class-form>
 
   <!-- Bulk Update Modal -->
-  <div
-    class="modal fade"
-    [class.show]="showBulkUpdateModal"
-    [style.display]="showBulkUpdateModal ? 'block' : 'none'"
-  >
+  <div class="modal fade" [class.show]="showBulkUpdateModal" [style.display]="showBulkUpdateModal ? 'block' : 'none'">
     <div class="modal-dialog">
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title">
             Bulk Update {{ selectedClasses.size }} Class(es)
           </h5>
-          <button
-            type="button"
-            class="btn-close"
-            (click)="showBulkUpdateModal = false"
-          ></button>
+          <button type="button" class="btn-close" (click)="showBulkUpdateModal = false"></button>
         </div>
         <div class="modal-body">
           <p class="text-muted">
@@ -295,22 +145,13 @@
           <form>
             <div class="mb-3">
               <label class="form-label">Department</label>
-              <input
-                type="text"
-                class="form-control"
-                [(ngModel)]="bulkUpdateForm.department"
-                name="bulkDepartment"
-                placeholder="Leave empty to keep current"
-              />
+              <input type="text" class="form-control" [(ngModel)]="bulkUpdateForm.department" name="bulkDepartment"
+                placeholder="Leave empty to keep current" />
             </div>
             <div class="row">
               <div class="col-md-6 mb-3">
                 <label class="form-label">Year</label>
-                <select
-                  class="form-select"
-                  [(ngModel)]="bulkUpdateForm.year"
-                  name="bulkYear"
-                >
+                <select class="form-select" [(ngModel)]="bulkUpdateForm.year" name="bulkYear">
                   <option [value]="null">Keep current year</option>
                   <option [value]="1">1st Year</option>
                   <option [value]="2">2nd Year</option>
@@ -320,11 +161,7 @@
               </div>
               <div class="col-md-6 mb-3">
                 <label class="form-label">Semester</label>
-                <select
-                  class="form-select"
-                  [(ngModel)]="bulkUpdateForm.semester"
-                  name="bulkSemester"
-                >
+                <select class="form-select" [(ngModel)]="bulkUpdateForm.semester" name="bulkSemester">
                   <option [value]="null">Keep current semester</option>
                   <option [value]="1">Semester 1</option>
                   <option [value]="2">Semester 2</option>
@@ -333,47 +170,26 @@
             </div>
             <div class="mb-3">
               <label class="form-label">Academic Year</label>
-              <input
-                type="text"
-                class="form-control"
-                [(ngModel)]="bulkUpdateForm.academicYear"
-                name="bulkAcademicYear"
-                placeholder="e.g., 2025-2026 (leave empty to keep current)"
-              />
+              <input type="text" class="form-control" [(ngModel)]="bulkUpdateForm.academicYear" name="bulkAcademicYear"
+                placeholder="e.g., 2025-2026 (leave empty to keep current)" />
             </div>
           </form>
         </div>
         <div class="modal-footer">
-          <button
-            type="button"
-            class="btn btn-secondary"
-            (click)="showBulkUpdateModal = false"
-          >
+          <button type="button" class="btn btn-secondary" (click)="showBulkUpdateModal = false">
             Cancel
           </button>
-          <button
-            type="button"
-            class="btn btn-primary"
-            (click)="bulkUpdateClasses()"
-          >
+          <button type="button" class="btn btn-primary" (click)="bulkUpdateClasses()">
             <i class="bi bi-pencil-square me-1"></i> Update All Selected
           </button>
         </div>
       </div>
     </div>
   </div>
-  <div
-    class="modal-backdrop fade"
-    [class.show]="showBulkUpdateModal"
-    *ngIf="showBulkUpdateModal"
-  ></div>
+  <div class="modal-backdrop fade" [class.show]="showBulkUpdateModal" *ngIf="showBulkUpdateModal"></div>
 
   <!-- Students in Class Modal -->
-  <div
-    class="modal fade"
-    [class.show]="showStudentsModal"
-    [style.display]="showStudentsModal ? 'block' : 'none'"
-  >
+  <div class="modal fade" [class.show]="showStudentsModal" [style.display]="showStudentsModal ? 'block' : 'none'">
     <div class="modal-dialog modal-lg">
       <div class="modal-content">
         <div class="modal-header">
@@ -381,11 +197,7 @@
             <i class="bi bi-people-fill me-2"></i>Students in
             {{ currentClass?.className || currentClass?.name }}
           </h5>
-          <button
-            type="button"
-            class="btn-close"
-            (click)="showStudentsModal = false"
-          ></button>
+          <button type="button" class="btn-close" (click)="showStudentsModal = false"></button>
         </div>
         <div class="modal-body">
           <div class="mb-3">
@@ -407,16 +219,13 @@
                   <strong>Total Students:</strong>
                   <span class="badge bg-primary">{{
                     classStudents.length
-                  }}</span>
+                    }}</span>
                 </p>
               </div>
             </div>
           </div>
           <hr />
-          <div
-            *ngIf="classStudents.length === 0"
-            class="text-center text-muted py-4"
-          >
+          <div *ngIf="classStudents.length === 0" class="text-center text-muted py-4">
             <i class="bi bi-inbox" style="font-size: 2rem"></i>
             <p class="mt-2">No students enrolled in this class</p>
           </div>
@@ -444,20 +253,12 @@
           </div>
         </div>
         <div class="modal-footer">
-          <button
-            type="button"
-            class="btn btn-secondary"
-            (click)="showStudentsModal = false"
-          >
+          <button type="button" class="btn btn-secondary" (click)="showStudentsModal = false">
             Close
           </button>
         </div>
       </div>
     </div>
   </div>
-  <div
-    class="modal-backdrop fade"
-    [class.show]="showStudentsModal"
-    *ngIf="showStudentsModal"
-  ></div>
+  <div class="modal-backdrop fade" [class.show]="showStudentsModal" *ngIf="showStudentsModal"></div>
 </div>

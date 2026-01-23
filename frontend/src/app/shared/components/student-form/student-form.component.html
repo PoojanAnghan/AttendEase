@@ -1,0 +1,89 @@
+<!-- Add Student Modal -->
+<div class="modal fade" [class.show]="showModal" [style.display]="showModal ? 'block' : 'none'">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">{{ isEdit ? "Edit" : "Add" }} Student</h5>
+                <button type="button" class="btn-close" (click)="close()"></button>
+            </div>
+            <div class="modal-body">
+                <form>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Name</label>
+                            <input type="text" class="form-control" [(ngModel)]="studentForm.name" name="name" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" [(ngModel)]="studentForm.email" name="email" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Password
+                                <small class="text-muted">(Auto-generated if empty)</small></label>
+                            <input type="text" class="form-control" [(ngModel)]="studentForm.password" name="password"
+                                placeholder="Auto: rollnumber123" [readonly]="isEdit" [class.bg-light]="isEdit" />
+                            <small class="form-text text-muted">{{
+                                isEdit
+                                ? "Cannot change password here"
+                                : "Leave empty to auto-generate"
+                                }}</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Phone</label>
+                            <input type="text" class="form-control" [(ngModel)]="studentForm.phone" name="phone" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Roll Number
+                                <small class="text-muted">(Auto-generated if empty)</small></label>
+                            <input type="text" class="form-control" [(ngModel)]="studentForm.rollNumber"
+                                name="rollNumber" placeholder="Auto: STU0001, STU0002..." [readonly]="isEdit"
+                                [class.bg-light]="isEdit" />
+                            <small class="form-text text-muted">{{
+                                isEdit
+                                ? "Cannot change roll number"
+                                : "Leave empty to auto-generate"
+                                }}</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Class</label>
+                            <select class="form-select" [(ngModel)]="studentForm.classId" name="classId" required>
+                                <option value="">Select Class</option>
+                                <option *ngFor="let class of classes" [value]="class._id">
+                                    {{ class.className || class.name }}
+                                </option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Division</label>
+                            <input type="text" class="form-control" [(ngModel)]="studentForm.division"
+                                name="division" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Department</label>
+                            <input type="text" class="form-control" [(ngModel)]="studentForm.department"
+                                name="department" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Year</label>
+                            <input type="number" class="form-control" [(ngModel)]="studentForm.year" name="year" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Semester</label>
+                            <input type="number" class="form-control" [(ngModel)]="studentForm.semester"
+                                name="semester" />
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" (click)="close()">
+                    Cancel
+                </button>
+                <button type="button" class="btn btn-primary" (click)="saveStudent()">
+                    {{ isEdit ? "Update" : "Save" }} Student
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal-backdrop fade" [class.show]="showModal" *ngIf="showModal"></div>

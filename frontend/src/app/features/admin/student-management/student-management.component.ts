@@ -1,24 +1,29 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
+import { ActivatedRoute } from '@angular/router';
+import { StudentFormComponent } from '../../../shared/components/student-form/student-form.component';
+import { Subject, Subscription } from 'rxjs';
+import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
 @Component({
   selector: 'app-student-management',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, StudentFormComponent],
   templateUrl: './student-management.component.html',
   styleUrls: ['./student-management.component.css']
 })
-export class StudentManagementComponent implements OnInit {
+export class StudentManagementComponent implements OnInit, OnDestroy {
+  @ViewChild('studentFormModal') studentFormModal!: StudentFormComponent;
+
   students: any[] = [];
+  // filteredStudents is now just a reference to students for template compatibility, 
+  // or we can remove it if we update template. Let's keep it sync for now.
   filteredStudents: any[] = [];
   classes: any[] = [];
   loading = true;
-  showModal = false;
   showBulkUpdateModal = false;
-  isEdit = false;
-  currentStudentId = '';
   searchText = '';
   filterClass = '';
   filterDepartment = '';
@@ -26,81 +31,85 @@ export class StudentManagementComponent implements OnInit {
   filterSemester = '';
   selectedStudents: Set<string> = new Set();
   selectAll = false;
-  
+
   bulkUpdateForm = {
     year: 1,
     semester: 1
   };
-  
-  studentForm = {
-    name: '',
-    email: '',
-    password: '',
-    phone: '',
-    rollNumber: '',
-    classId: '',
-    division: '',
-    department: '',
-    year: 1,
-    semester: 1,
-    dateOfBirth: '',
-    address: '',
-    parentContact: ''
-  };
 
-  constructor(private adminService: AdminService) {}
+  private searchSubject = new Subject<string>();
+  private searchSubscription!: Subscription;
+
+  constructor(private adminService: AdminService) { }
 
   ngOnInit(): void {
+    // Debounce search
+    this.searchSubscription = this.searchSubject.pipe(
+      debounceTime(500),
+      distinctUntilChanged()
+    ).subscribe(() => {
+      this.loadData();
+    });
+
+    this.loadClasses();
     this.loadData();
+  }
+
+  ngOnDestroy(): void {
+    if (this.searchSubscription) {
+      this.searchSubscription.unsubscribe();
+    }
+  }
+
+  onSearch(): void {
+    this.searchSubject.next(this.searchText);
+  }
+
+  loadClasses(): void {
+    this.adminService.getAllClasses().subscribe({
+      next: (classes) => {
+        this.classes = classes.classes || [];
+      }
+    });
   }
 
   loadData(): void {
     this.loading = true;
-    let studentsLoaded = false;
-    let classesLoaded = false;
 
-    this.adminService.getAllStudents().subscribe({
-      next: (students) => {
-        this.students = students.students || [];
-        this.filteredStudents = [...this.students];
-        studentsLoaded = true;
-        if (classesLoaded) {
-          this.loading = false;
-          this.applyFilters();
-        }
-      }
-    });
+    const params: any = {};
+    if (this.searchText) params.search = this.searchText;
+    if (this.filterClass) params.classId = this.filterClass;
+    if (this.filterDepartment) params.department = this.filterDepartment;
+    if (this.filterYear) params.year = this.filterYear;
+    if (this.filterSemester) params.semester = this.filterSemester;
 
-    this.adminService.getAllClasses().subscribe({
-      next: (classes) => {
-        this.classes = classes.classes || [];
-        classesLoaded = true;
-        if (studentsLoaded) {
-          this.loading = false;
-          this.applyFilters();
-        }
+    this.adminService.getAllStudents(params).subscribe({
+      next: (response) => {
+        this.students = response.students || [];
+        this.filteredStudents = this.students; // Sync for template
+        this.loading = false;
+
+        // Reset selection if data changes significantly? 
+        // For now, keep selection logic simple (might select invisible items if we don't clear).
+        // It's safer to clear selection on filter change to avoid acting on unseen data.
+        this.selectedStudents.clear();
+        this.selectAll = false;
+      },
+      error: (err) => {
+        console.error('Error loading students', err);
+        this.loading = false;
       }
     });
   }
 
+  // Renamed to match the fact that it triggers a reload now
   applyFilters(): void {
-    this.filteredStudents = this.students.filter(student => {
-      const matchesSearch = !this.searchText || 
-        student.userId?.name?.toLowerCase().includes(this.searchText.toLowerCase()) ||
-        student.userId?.email?.toLowerCase().includes(this.searchText.toLowerCase()) ||
-        student.rollNumber?.toLowerCase().includes(this.searchText.toLowerCase());
-      
-      const matchesClass = !this.filterClass || student.class?._id === this.filterClass;
-      const matchesDepartment = !this.filterDepartment || student.department === this.filterDepartment;
-      const matchesYear = !this.filterYear || student.year === parseInt(this.filterYear);
-      const matchesSemester = !this.filterSemester || student.semester === parseInt(this.filterSemester);
-      
-      return matchesSearch && matchesClass && matchesDepartment && matchesYear && matchesSemester;
-    });
+    this.loadData();
   }
 
   getDepartments(): string[] {
-    const departments = this.students.map(s => s.department).filter(Boolean);
+    // Use classes to get all available departments, ensuring dropdown options remain even when filtering
+    const departments = this.classes.map(c => c.department).filter(Boolean);
     return [...new Set(departments)];
   }
 
@@ -131,11 +140,11 @@ export class StudentManagementComponent implements OnInit {
       alert('Please select students to delete');
       return;
     }
-    
+
     if (confirm(`Delete ${this.selectedStudents.size} selected student(s)?`)) {
       let deletedCount = 0;
       const totalToDelete = this.selectedStudents.size;
-      
+
       Array.from(this.selectedStudents).forEach(id => {
         this.adminService.deleteStudent(id).subscribe({
           next: () => {
@@ -199,86 +208,23 @@ export class StudentManagementComponent implements OnInit {
   }
 
   openAddModal(): void {
-    this.isEdit = false;
-    this.resetForm();
-    this.showModal = true;
+    // this.isEdit = false;
+    // this.resetForm();
+    // this.showModal = true;
+    this.studentFormModal.open();
   }
 
   openEditModal(student: any): void {
-    this.isEdit = true;
-    this.currentStudentId = student._id;
-    this.studentForm = {
-      name: student.userId?.name || '',
-      email: student.userId?.email || '',
-      password: student.plainPassword || '',
-      phone: student.userId?.phone || '',
-      rollNumber: student.rollNumber || '',
-      classId: student.class?._id || '',
-      division: student.division || '',
-      department: student.department || '',
-      year: student.year || 1,
-      semester: student.semester || 1,
-      dateOfBirth: student.dateOfBirth ? student.dateOfBirth.split('T')[0] : '',
-      address: student.address || '',
-      parentContact: student.parentContact || ''
-    };
-    this.showModal = true;
+    // this.isEdit = true;
+    // this.currentStudentId = student._id;
+    // ...
+    // this.showModal = true;
+    this.studentFormModal.open(student);
   }
 
-  resetForm(): void {
-    this.studentForm = {
-      name: '',
-      email: '',
-      password: '',
-      phone: '',
-      rollNumber: '',
-      classId: '',
-      division: '',
-      department: '',
-      year: 1,
-      semester: 1,
-      dateOfBirth: '',
-      address: '',
-      parentContact: ''
-    };
-  }
+  // resetForm removed
 
-  saveStudent(): void {
-    // Validate required fields
-    if (!this.studentForm.name || !this.studentForm.email) {
-      alert('Please fill in Name and Email');
-      return;
-    }
-
-    if (!this.isEdit && !this.studentForm.classId) {
-      alert('Please select a class');
-      return;
-    }
-
-    if (this.isEdit) {
-      this.adminService.updateStudent(this.currentStudentId, this.studentForm).subscribe({
-        next: () => {
-          this.showModal = false;
-          this.loadData();
-        },
-        error: (err) => {
-          console.error('Error updating student:', err);
-          alert(err.error?.message || 'Error updating student');
-        }
-      });
-    } else {
-      this.adminService.createStudent(this.studentForm).subscribe({
-        next: () => {
-          this.showModal = false;
-          this.loadData();
-        },
-        error: (err) => {
-          console.error('Error creating student:', err);
-          alert(err.error?.message || 'Error creating student');
-        }
-      });
-    }
-  }
+  // saveStudent removed
 
   deleteStudent(id: string): void {
     if (confirm('Are you sure you want to delete this student?')) {
