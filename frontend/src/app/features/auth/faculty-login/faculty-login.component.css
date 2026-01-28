@@ -3,7 +3,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+  background-color: #0f172a;
   padding: 20px;
 }
 
@@ -19,8 +19,8 @@
 
 .back-btn {
   position: absolute;
-  top: 20px;
-  left: 20px;
+  top: 10px;
+  left: 0px;
   text-decoration: none;
   color: #6c757d;
   font-size: 0.9rem;
@@ -38,6 +38,7 @@
   align-items: center;
   justify-content: center;
   font-size: 2.5rem;
+  background-color: #335f88;
 }
 
 .input-group-text {
@@ -53,3 +54,25 @@
   border-color: #4e73df;
   box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25);
 }
+
+.btn-faculty {
+  background-color: #335f88;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  transition: background-color 0.25s ease, opacity 0.25s ease;
+}
+
+/* Disabled state */
+.btn-faculty:disabled,
+.btn-faculty[disabled] {
+  background-color: #3a5066;
+  color: #94a3b8;          
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.btn-faculty:disabled:hover {
+  background-color: #3a5066;
+}
+

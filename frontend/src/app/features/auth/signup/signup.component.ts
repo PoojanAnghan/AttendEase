@@ -68,4 +68,8 @@ export class SignupComponent {
       }
     });
   }
+
+  goBack(): void {
+    this.router.navigate(['/']);
+  }
 }

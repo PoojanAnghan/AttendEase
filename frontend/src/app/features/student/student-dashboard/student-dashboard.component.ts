@@ -9,7 +9,7 @@ import { AuthService } from '../../../core/services/auth.service';
   imports: [CommonModule, RouterModule],
   template: `
     <div class="wrapper">
-      <nav class="sidebar" style="background: linear-gradient(180deg, #36b9cc 10%, #258391 100%);">
+      <nav class="sidebar" style="background-color: #0f172a;">
         <div class="sidebar-header p-4">
           <h4 class="text-white fw-bold">
             <i class="bi bi-clipboard-check me-2"></i>AttendEase

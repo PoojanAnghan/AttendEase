@@ -3,72 +3,144 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 20px;
+  background-color: #0f172a; /* dark slate */
+  padding: 24px;
 }
+
+.selection-container::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      circle at 25% 30%,
+      rgba(59, 130, 246, 0.08),
+      transparent 40%
+    ),
+    radial-gradient(
+      circle at 75% 70%,
+      rgba(37, 99, 235, 0.06),
+      transparent 45%
+    );
+  animation: glowFloat 22s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes glowFloat {
+  0%, 100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(-20px, -15px);
+  }
+}
+
 
 .selection-wrapper {
   max-width: 1200px;
   width: 100%;
 }
 
+/* ===== Login Cards ===== */
 .login-option-card {
-  background: white;
-  border-radius: 15px;
+  background-color: #ffffff;
+  border-radius: 16px;
   padding: 40px 30px;
   text-align: center;
   cursor: pointer;
   transition: all 0.3s ease;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   height: 100%;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
 }
 
-.login-option-card:hover {
-  transform: translateY(-10px);
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
-}
-
+/* ===== Icon ===== */
 .icon-wrapper {
-  width: 100px;
-  height: 100px;
+  width: 90px;
+  height: 90px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: white;
-  font-size: 3rem;
+  color: #ffffff;
+  font-size: 2.6rem;
   margin: 0 auto;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
 }
 
+.icon-admin {
+  background-color: #203b55;
+}
+
+.icon-faculty {
+  background-color: #335f88;
+}
+
+.icon-student {
+  background-color: #4682bb;
+}
+
+/* ===== Text ===== */
 .login-option-card h4 {
-  color: #333;
-  margin-bottom: 10px;
+  color: #111827;
+  margin-top: 22px;
+  margin-bottom: 8px;
 }
 
 .login-option-card p {
   font-size: 0.95rem;
+  color: #6b7280;
   margin-bottom: 0;
 }
 
+/* ===== Button ===== */
 .login-option-card button {
   width: 100%;
-  padding: 12px;
+  padding: 14px;
   font-weight: 600;
+  border-radius: 10px;
   border: none;
-  transition: all 0.3s ease;
-  pointer-events: none; /* Prevent button from intercepting clicks */
+  margin-top: 20px;
+  pointer-events: none;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
 .login-option-card:hover button {
-  transform: scale(1.05);
+  transform: scale(1.03);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2);
 }
 
-.login-option-card:active {
-  transform: translateY(-8px);
+/* ===== Footer text ===== */
+.selection-container h1 {
+  color: #ffffff;
 }
 
+.selection-container .text-muted {
+  color: #cbd5e1 !important;
+}
+
+.selection-container .text-secondary {
+  color: #94a3b8 !important;
+}
+
+.btn-admin {
+  background-color: #203b55;
+  color: #FFF;
+}
+
+.btn-faculty {
+  background-color: #335f88;
+  color: #FFF;
+}
+
+.btn-student {
+  background-color: #4682bb;
+  color: #FFF;
+}
+
+/* ===== Responsive ===== */
 @media (max-width: 768px) {
   .login-option-card {
     margin-bottom: 20px;
+    padding: 34px 26px;
   }
 }

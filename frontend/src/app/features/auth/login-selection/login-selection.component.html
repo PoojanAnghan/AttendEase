@@ -11,12 +11,12 @@
       <!-- Admin Login Card -->
       <div class="col-md-4">
         <div class="login-option-card" (click)="navigateToLogin('admin')">
-          <div class="icon-wrapper bg-danger">
+          <div class="icon-wrapper icon-admin">
             <i class="bi bi-shield-lock-fill"></i>
           </div>
           <h4 class="mt-4 fw-bold">Admin Login</h4>
-          <p class="text-muted">System administrators and management</p>
-          <button class="btn btn-danger mt-3" type="button">
+          <p class="text-gray">System administrators and management</p>
+          <button class="btn-admin mt-3" type="button">
             <i class="bi bi-arrow-right-circle me-2"></i>Login as Admin
           </button>
         </div>
@@ -25,12 +25,12 @@
       <!-- Faculty Login Card -->
       <div class="col-md-4">
         <div class="login-option-card" (click)="navigateToLogin('faculty')">
-          <div class="icon-wrapper bg-primary">
+          <div class="icon-wrapper icon-faculty">
             <i class="bi bi-person-badge-fill"></i>
           </div>
           <h4 class="mt-4 fw-bold">Faculty Login</h4>
-          <p class="text-muted">Teachers and instructors</p>
-          <button class="btn btn-primary mt-3" type="button">
+          <p class="text-gray">Teachers and instructors</p>
+          <button class="btn-faculty mt-3" type="button">
             <i class="bi bi-arrow-right-circle me-2"></i>Login as Faculty
           </button>
         </div>
@@ -39,12 +39,12 @@
       <!-- Student Login Card -->
       <div class="col-md-4">
         <div class="login-option-card" (click)="navigateToLogin('student')">
-          <div class="icon-wrapper bg-info">
+          <div class="icon-wrapper icon-student">
             <i class="bi bi-mortarboard-fill"></i>
           </div>
           <h4 class="mt-4 fw-bold">Student Login</h4>
-          <p class="text-muted">Students and learners</p>
-          <button class="btn btn-info text-white mt-3" type="button">
+          <p class="text-gray">Students and learners</p>
+          <button class="btn-student mt-3" type="button">
             <i class="bi bi-arrow-right-circle me-2"></i>Login as Student
           </button>
         </div>
@@ -56,7 +56,7 @@
         New admin?
         <a
           routerLink="/signup"
-          class="text-success text-decoration-none fw-bold"
+          class="text-primary text-decoration-none fw-bold"
           >Create Admin Account</a
         >
       </small>

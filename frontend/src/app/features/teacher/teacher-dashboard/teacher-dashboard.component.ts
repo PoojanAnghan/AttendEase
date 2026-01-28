@@ -63,7 +63,7 @@ import { AuthService } from '../../../core/services/auth.service';
   `,
   styles: [`
     .wrapper { display: flex; min-height: 100vh; }
-    .sidebar { width: 260px; position: fixed; top: 0; left: 0; height: 100vh; overflow-y: auto; background: linear-gradient(180deg, #1cc88a 10%, #13855c 100%); }
+    .sidebar { width: 260px; position: fixed; top: 0; left: 0; height: 100vh; overflow-y: auto; background-color: #0f172a; }
     .main-content { flex: 1; margin-left: 260px; background-color: #f8f9fc; }
     .content-wrapper { min-height: calc(100vh - 73px); }
   `]

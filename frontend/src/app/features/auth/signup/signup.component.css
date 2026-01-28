@@ -3,7 +3,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background-color: #0f172a;
   padding: 20px;
 }
 
@@ -15,6 +15,7 @@
   width: 100%;
   max-width: 500px;
   animation: fadeInUp 0.5s ease-in-out;
+  position: relative;
 }
 
 @keyframes fadeInUp {
@@ -55,4 +56,17 @@
   background-color: #218838;
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4);
+}
+
+.back-btn {
+  position: absolute;
+  top: 10px;
+  left: 0px;
+  text-decoration: none;
+  color: #6c757d;
+  font-size: 0.9rem;
+}
+
+.back-btn:hover {
+  color: #495057;
 }
