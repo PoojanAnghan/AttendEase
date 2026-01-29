@@ -5,6 +5,137 @@ const Class = require("../models/Class.model");
 const Subject = require("../models/Subject.model");
 const Attendance = require("../models/Attendance.model");
 const TeacherAssignment = require("../models/TeacherAssignment.model");
+const Department = require("../models/Department.model");
+const Course = require("../models/Course.model");
+
+// ... existing code ...
+
+// @desc    Create course
+// @route   POST /api/admin/courses
+// @access  Private/Admin
+exports.createCourse = async (req, res) => {
+  try {
+    const { name, code, department, description, duration, semesters } = req.body;
+
+    const course = await Course.create({
+      name,
+      code,
+      department,
+      description,
+      duration,
+      semesters
+    });
+
+    const populatedCourse = await Course.findById(course._id).populate("department");
+
+    res.status(201).json({
+      success: true,
+      course: populatedCourse,
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(400).json({ success: false, message: "Course code already exists" });
+    }
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Get all courses
+// @route   GET /api/admin/courses
+// @access  Private/Admin
+exports.getAllCourses = async (req, res) => {
+  try {
+    const { activeOnly } = req.query;
+    const query = activeOnly === 'true' ? { isActive: true } : {};
+
+    const courses = await Course.find(query).populate("department", "name code");
+
+    res.status(200).json({
+      success: true,
+      count: courses.length,
+      courses,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Get singular course
+// @route   GET /api/admin/courses/:id
+// @access  Private/Admin
+exports.getCourseById = async (req, res) => {
+  try {
+    const course = await Course.findById(req.params.id).populate("department", "name code");
+
+    if (!course) {
+      return res.status(404).json({ success: false, message: "Course not found" });
+    }
+
+    res.status(200).json({
+      success: true,
+      course,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Update course
+// @route   PUT /api/admin/courses/:id
+// @access  Private/Admin
+exports.updateCourse = async (req, res) => {
+  try {
+    const course = await Course.findByIdAndUpdate(req.params.id, req.body, {
+      new: true,
+      runValidators: true,
+    }).populate("department", "name code");
+
+    if (!course) {
+      return res.status(404).json({ success: false, message: "Course not found" });
+    }
+
+    res.status(200).json({
+      success: true,
+      course,
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(400).json({ success: false, message: "Course code already exists" });
+    }
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Delete course
+// @route   DELETE /api/admin/courses/:id
+// @access  Private/Admin
+exports.deleteCourse = async (req, res) => {
+  try {
+    const course = await Course.findById(req.params.id);
+
+    if (!course) {
+      return res.status(404).json({ success: false, message: "Course not found" });
+    }
+
+    // Check if any classes are using this course (Future implementation)
+    // const existingClasses = await Class.findOne({ course: req.params.id });
+    // if (existingClasses) {
+    //   return res.status(400).json({
+    //     success: false,
+    //     message: "Cannot delete course because it has associated classes",
+    //   });
+    // }
+
+    await Course.findByIdAndDelete(req.params.id);
+
+    res.status(200).json({
+      success: true,
+      message: "Course deleted successfully",
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
 
 // @desc    Get all users
 // @route   GET /api/admin/users
@@ -482,7 +613,9 @@ exports.createClass = async (req, res) => {
 // @access  Private/Admin
 exports.getAllClasses = async (req, res) => {
   try {
-    const classes = await Class.find();
+    const classes = await Class.find()
+      .populate("department", "name code")
+      .populate("course", "name code");
 
     res.status(200).json({
       success: true,
@@ -538,35 +671,74 @@ exports.deleteClass = async (req, res) => {
   }
 };
 
-// @desc    Create subject
-// @route   POST /api/admin/subjects
-// @access  Private/Admin
 exports.createSubject = async (req, res) => {
   try {
+    const { name, course } = req.body;
+
+    // Check for duplicate subject name within the SAME course
+    const existingSubject = await Subject.findOne({ name, course });
+    if (existingSubject) {
+      return res.status(400).json({
+        success: false,
+        message: "Subject with this name already exists in the selected course"
+      });
+    }
+
     const subject = await Subject.create(req.body);
 
-    const populatedSubject = await Subject.findById(subject._id).populate(
-      "classes"
-    );
+    const populatedSubject = await Subject.findById(subject._id)
+      .populate("classes")
+      .populate("department")
+      .populate("course");
 
     res.status(201).json({
       success: true,
       subject: populatedSubject,
     });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(400).json({ success: false, message: "Subject code already exists" });
+    }
     res.status(500).json({ success: false, message: error.message });
   }
 };
 
-// @desc    Update subject
-// @route   PUT /api/admin/subjects/:id
-// @access  Private/Admin
 exports.updateSubject = async (req, res) => {
   try {
+    const { name, course } = req.body;
+
+    // If name or course is being updated, check for uniqueness
+    if (name || course) {
+      const subjectToUpdate = await Subject.findById(req.params.id);
+      if (!subjectToUpdate) {
+        return res.status(404).json({ success: false, message: "Subject not found" });
+      }
+
+      const newName = name || subjectToUpdate.name;
+      const newCourse = course || subjectToUpdate.course;
+
+      // Check if ANOTHER subject exists with same name & course
+      const duplicate = await Subject.findOne({
+        name: newName,
+        course: newCourse,
+        _id: { $ne: req.params.id }
+      });
+
+      if (duplicate) {
+        return res.status(400).json({
+          success: false,
+          message: "Subject with this name already exists in the selected course"
+        });
+      }
+    }
+
     const subject = await Subject.findByIdAndUpdate(req.params.id, req.body, {
       new: true,
       runValidators: true,
-    }).populate("classes");
+    })
+      .populate("classes")
+      .populate("department")
+      .populate("course");
 
     if (!subject) {
       return res
@@ -576,6 +748,9 @@ exports.updateSubject = async (req, res) => {
 
     res.status(200).json({ success: true, subject });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(400).json({ success: false, message: "Subject code already exists" });
+    }
     res.status(400).json({ success: false, message: error.message });
   }
 };
@@ -607,7 +782,10 @@ exports.deleteSubject = async (req, res) => {
 // @access  Private/Admin
 exports.getAllSubjects = async (req, res) => {
   try {
-    const subjects = await Subject.find().populate("classes");
+    const subjects = await Subject.find()
+      .populate("classes")
+      .populate("department", "name")
+      .populate("course", "name code");
 
     res.status(200).json({
       success: true,
@@ -792,3 +970,124 @@ exports.deleteTeacherAssignment = async (req, res) => {
     res.status(500).json({ success: false, message: error.message });
   }
 };
+
+// @desc    Create department
+// @route   POST /api/admin/departments
+// @access  Private/Admin
+exports.createDepartment = async (req, res) => {
+  try {
+    const department = await Department.create(req.body);
+    res.status(201).json({
+      success: true,
+      department,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Get all departments
+// @route   GET /api/admin/departments
+// @access  Private/Admin
+exports.getAllDepartments = async (req, res) => {
+  try {
+    const { activeOnly } = req.query;
+    const filter = activeOnly === 'true' ? { isActive: true } : {};
+
+    const departments = await Department.find(filter);
+    res.status(200).json({
+      success: true,
+      count: departments.length,
+      departments,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Get department by ID
+// @route   GET /api/admin/departments/:id
+// @access  Private/Admin
+exports.getDepartmentById = async (req, res) => {
+  try {
+    const department = await Department.findById(req.params.id);
+
+    if (!department) {
+      return res.status(404).json({
+        success: false,
+        message: "Department not found"
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      department,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Update department
+// @route   PUT /api/admin/departments/:id
+// @access  Private/Admin
+exports.updateDepartment = async (req, res) => {
+  try {
+    const department = await Department.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true, runValidators: true }
+    );
+
+    if (!department) {
+      return res.status(404).json({
+        success: false,
+        message: "Department not found"
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      department,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Delete department
+// @route   DELETE /api/admin/departments/:id
+// @access  Private/Admin
+exports.deleteDepartment = async (req, res) => {
+  try {
+    // Check if department is referenced by any entities
+    const classCount = await Class.countDocuments({ department: req.params.id });
+    const subjectCount = await Subject.countDocuments({ department: req.params.id });
+    const teacherCount = await Teacher.countDocuments({ department: req.params.id });
+    const studentCount = await Student.countDocuments({ department: req.params.id });
+
+    if (classCount > 0 || subjectCount > 0 || teacherCount > 0 || studentCount > 0) {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot delete department. It is referenced by ${classCount} classes, ${subjectCount} subjects, ${teacherCount} teachers, and ${studentCount} students.`,
+      });
+    }
+
+    const department = await Department.findByIdAndDelete(req.params.id);
+
+    if (!department) {
+      return res.status(404).json({
+        success: false,
+        message: "Department not found"
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Department deleted successfully",
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+

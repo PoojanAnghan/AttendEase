@@ -105,4 +105,54 @@ export class AdminService {
   deleteClass(id: string): Observable<any> {
     return this.http.delete(`${this.apiUrl}/classes/${id}`);
   }
+
+  // Departments
+  getAllDepartments(activeOnly?: boolean): Observable<any> {
+    let params: any = {};
+    if (activeOnly) {
+      params.activeOnly = 'true';
+    }
+    return this.http.get(`${this.apiUrl}/departments`, { params });
+  }
+
+  getDepartmentById(id: string): Observable<any> {
+    return this.http.get(`${this.apiUrl}/departments/${id}`);
+  }
+
+  createDepartment(data: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/departments`, data);
+  }
+
+  updateDepartment(id: string, data: any): Observable<any> {
+    return this.http.put(`${this.apiUrl}/departments/${id}`, data);
+  }
+
+  deleteDepartment(id: string): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/departments/${id}`);
+  }
+
+  // Courses
+  getAllCourses(activeOnly?: boolean): Observable<any> {
+    let params: any = {};
+    if (activeOnly) {
+      params.activeOnly = 'true';
+    }
+    return this.http.get(`${this.apiUrl}/courses`, { params });
+  }
+
+  getCourseById(id: string): Observable<any> {
+    return this.http.get(`${this.apiUrl}/courses/${id}`);
+  }
+
+  createCourse(data: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/courses`, data);
+  }
+
+  updateCourse(id: string, data: any): Observable<any> {
+    return this.http.put(`${this.apiUrl}/courses/${id}`, data);
+  }
+
+  deleteCourse(id: string): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/courses/${id}`);
+  }
 }
