@@ -17,6 +17,7 @@ export class ClassFormComponent implements OnInit {
     showModal = false;
     isEdit = false;
     currentClassId = '';
+    academicYears: string[] = [];
 
     classForm = {
         name: '',
@@ -24,12 +25,10 @@ export class ClassFormComponent implements OnInit {
         year: 1,
         semester: 1,
         division: '',
-        academicYear: '2025-2026'
+        academicYear: `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`
     };
 
     constructor(private adminService: AdminService) { }
-
-    ngOnInit(): void { }
 
     open(cls?: any): void {
         this.showModal = true;
@@ -48,6 +47,26 @@ export class ClassFormComponent implements OnInit {
         this.cancel.emit();
     }
 
+    allowedSemesters: number[] = [1, 2];
+
+    ngOnInit(): void {
+        const currentYear = new Date().getFullYear();
+
+        for (let i = currentYear - 5; i <= currentYear + 5; i++) {
+            this.academicYears.push(`${i}-${i + 1}`);
+        }
+    }
+
+    formatDivision(): void {
+        if (!this.classForm.division) return;
+
+        this.classForm.division = this.classForm.division
+            .split(',')
+            .map(d => d.trim())
+            .filter(d => d.length > 0)
+            .join(', ');
+    }
+
     populateForm(cls: any): void {
         this.classForm = {
             name: cls.name || cls.className || '',
@@ -55,8 +74,10 @@ export class ClassFormComponent implements OnInit {
             year: cls.year || 1,
             semester: cls.semester || 1,
             division: cls.division || '',
-            academicYear: cls.academicYear || '2025-2026'
+            academicYear: cls.academicYear || this.classForm.academicYear
         };
+
+        this.onYearChange(this.classForm.year);
     }
 
     resetForm(): void {
@@ -66,9 +87,29 @@ export class ClassFormComponent implements OnInit {
             year: 1,
             semester: 1,
             division: '',
-            academicYear: '2025-2026'
+            academicYear: this.classForm.academicYear
         };
     }
+
+    onYearChange(year: number): void {
+        const map: Record<number, number[]> = {
+            1: [1, 2],
+            2: [3, 4],
+            3: [5, 6],
+            4: [7, 8],
+        };
+
+        this.allowedSemesters = map[year] || [];
+        // Only change semester if current value is not in allowedSemesters
+        if (!this.allowedSemesters.includes(this.classForm.semester)) {
+            this.classForm.semester = this.allowedSemesters[0];
+        }
+
+        // Auto-set academic year (optional)
+        const currentYear = new Date().getFullYear();
+        this.classForm.academicYear = `${currentYear}-${currentYear + 1}`;
+    }
+
 
     saveClass(): void {
         if (this.isEdit) {

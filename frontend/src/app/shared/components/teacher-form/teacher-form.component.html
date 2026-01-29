@@ -7,38 +7,72 @@
                 <button type="button" class="btn-close" (click)="close()"></button>
             </div>
             <div class="modal-body">
-                <form>
+                <form #teacherNgForm="ngForm">
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label">Name</label>
-                            <input type="text" class="form-control" [(ngModel)]="teacherForm.name" name="name">
+                            <input type="text" class="form-control" name="name" [(ngModel)]="teacherForm.name" required
+                                pattern="^[A-Za-z ]+$" #name="ngModel" />
+
+                            <div class="text-danger small" *ngIf="name.invalid && name.touched">
+                                <div *ngIf="name.errors?.['required']">Name is required</div>
+                                <div *ngIf="name.errors?.['pattern']">
+                                    Only alphabets and spaces are allowed
+                                </div>
+                            </div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Email</label>
-                            <input type="email" class="form-control" [(ngModel)]="teacherForm.email" name="email">
+                            <input type="email" class="form-control" name="email" [(ngModel)]="teacherForm.email"
+                                required email #email="ngModel" />
+
+                            <div class="text-danger small" *ngIf="email.invalid && email.touched">
+                                <div *ngIf="email.errors?.['required']">Email is required</div>
+                                <div *ngIf="email.errors?.['email']">Enter a valid email address</div>
+                            </div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Password <small class="text-muted">(Auto-generated if
                                     empty)</small></label>
-                            <input type="text" class="form-control" [(ngModel)]="teacherForm.password" name="password"
-                                placeholder="Auto: teach123" [readonly]="isEdit" [class.bg-light]="isEdit">
+                            <input type="text" class="form-control" name="password" [(ngModel)]="teacherForm.password"
+                                minlength="6" #password="ngModel" />
+
+                            <div class="text-danger small" *ngIf="password.invalid && password.touched">
+                                <div *ngIf="password.errors?.['minlength']">
+                                    Password must be at least 6 characters
+                                </div>
+                            </div>
                             <small class="form-text text-muted">{{ isEdit ? 'Cannot change password here' : 'Leave empty
                                 to auto-generate' }}</small>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Phone</label>
-                            <input type="text" class="form-control" [(ngModel)]="teacherForm.phone" name="phone">
+                            <input type="text" class="form-control" name="phone" [(ngModel)]="teacherForm.phone"
+                                required pattern="^[0-9]{10}$" maxlength="10" #phone="ngModel" />
+
+                            <div class="text-danger small" *ngIf="phone.invalid && phone.touched">
+                                <div *ngIf="phone.errors?.['required']">Phone number is required</div>
+                                <div *ngIf="phone.errors?.['pattern']">
+                                    Phone number must be exactly 10 digits
+                                </div>
+                            </div>
+
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Employee ID <small class="text-muted">(Auto-generated if
                                     empty)</small></label>
-                            <input type="text" class="form-control" [(ngModel)]="teacherForm.employeeId"
-                                name="employeeId" placeholder="Auto: EMP001..." [readonly]="isEdit"
-                                [class.bg-light]="isEdit">
+                            <input type="text" class="form-control" name="employeeId"
+                                [(ngModel)]="teacherForm.employeeId" pattern="^[A-Z0-9]+$" [readonly]="isEdit"
+                                #employeeId="ngModel" />
+
+                            <div class="text-danger small" *ngIf="employeeId.invalid && employeeId.touched">
+                                Employee ID must contain only capital letters and numbers
+                            </div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Department</label>
-                            <select class="form-select" [(ngModel)]="teacherForm.department" name="department">
+                            <select class="form-select" name="department" [(ngModel)]="teacherForm.department" required
+                                #department="ngModel">
                                 <option value="">Select Department</option>
                                 <option value="Computer Science">Computer Science</option>
                                 <option value="Information Technology">Information Technology</option>
@@ -46,6 +80,10 @@
                                 <option value="Mechanical">Mechanical</option>
                                 <option value="Civil">Civil</option>
                             </select>
+
+                            <div class="text-danger small" *ngIf="department.invalid && department.touched">
+                                Department is required
+                            </div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Qualification</label>
@@ -60,7 +98,7 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Specialization</label>
-                            <input type="text" class="form-control" [(ngModel)]="teacherForm.specialization"
+                            <input type="text" class="form-control" [(ngModel)]="teacherForm.specialization" required
                                 name="specialization" placeholder="e.g. AI/ML, Web Dev...">
                         </div>
                     </div>
@@ -68,7 +106,8 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
-                <button type="button" class="btn btn-primary" (click)="saveTeacher()">
+                <button type="button" class="btn btn-primary" (click)="saveTeacher()"
+                    [disabled]="teacherNgForm.invalid">
                     {{ isEdit ? 'Update' : 'Save' }} Teacher
                 </button>
             </div>

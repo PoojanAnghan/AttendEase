@@ -30,6 +30,7 @@ export class TeacherManagementComponent implements OnInit {
   filterDepartment = '';
   selectedTeachers: Set<string> = new Set();
   selectAll = false;
+  selectedClassDetails: any = null;
 
   // teacherForm removed
 
@@ -125,6 +126,7 @@ export class TeacherManagementComponent implements OnInit {
       academicYear: '2025-2026'
     };
     this.filteredClassesForSubject = [...this.classes];
+    this.selectedClassDetails = null;
   }
 
   onSubjectChange(): void {
@@ -141,18 +143,37 @@ export class TeacherManagementComponent implements OnInit {
         // Auto-select the class if only one is available
         if (this.filteredClassesForSubject.length === 1) {
           this.assignmentForm.classId = this.filteredClassesForSubject[0]._id;
+          this.onClassChange();
         } else {
           this.assignmentForm.classId = ''; // Reset if multiple or none
+          this.selectedClassDetails = null;
         }
       } else {
         // If subject has no class, show all classes
         this.filteredClassesForSubject = [...this.classes];
         this.assignmentForm.classId = '';
+        this.selectedClassDetails = null;
       }
     } else {
       // No subject selected, show all classes
       this.filteredClassesForSubject = [...this.classes];
       this.assignmentForm.classId = '';
+      this.selectedClassDetails = null;
+    }
+  }
+
+  onClassChange(): void {
+    // When class is selected, auto-fill year, semester, and academic year
+    if (this.assignmentForm.classId) {
+      const selectedClass = this.classes.find(c => c._id === this.assignmentForm.classId);
+      if (selectedClass) {
+        this.assignmentForm.year = selectedClass.year;
+        this.assignmentForm.semester = selectedClass.semester;
+        this.assignmentForm.academicYear = selectedClass.academicYear;
+        this.selectedClassDetails = selectedClass;
+      }
+    } else {
+      this.selectedClassDetails = null;
     }
   }
 

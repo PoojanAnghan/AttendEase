@@ -7,6 +7,7 @@
     opacity: 0;
     transform: translateY(-10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -33,4 +34,42 @@
 .badge {
   font-size: 0.875rem;
   padding: 0.35em 0.65em;
+}
+
+/* Assignments Column Styling */
+.table td {
+  vertical-align: middle;
+}
+
+.assignment-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.assignment-badges .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 500;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  transition: all 0.2s ease;
+}
+
+.assignment-badges .badge:hover {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+  transform: translateY(-1px);
+}
+
+/* Assignment actions */
+.assignment-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-direction: column;
+}
+
+.assignment-actions .btn {
+  font-size: 0.875rem;
+  padding: 0.25rem 0.5rem;
 }

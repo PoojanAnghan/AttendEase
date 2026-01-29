@@ -11,7 +11,11 @@
                     <div class="mb-3">
                         <label class="form-label">Subject Code</label>
                         <input type="text" class="form-control" [(ngModel)]="subjectForm.code" name="code"
-                            placeholder="e.g. CS101">
+                            #subjectCode="ngModel" required pattern="^[A-Za-z0-9_-]+$" placeholder="e.g. CS101" />
+
+                        <div class="text-danger mt-1" *ngIf="subjectCode.invalid && subjectCode.touched">
+                            Only letters, numbers, underscore (_) and hyphen (-) are allowed.
+                        </div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Subject Name</label>
@@ -20,7 +24,8 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Department</label>
-                        <select class="form-select" [(ngModel)]="subjectForm.department" name="department">
+                        <select class="form-select" [(ngModel)]="subjectForm.department" name="department"
+                            (change)="onDepartmentChange()">
                             <option value="">Select Department</option>
                             <option value="Computer Science">Computer Science</option>
                             <option value="Information Technology">Information Technology</option>
@@ -37,16 +42,21 @@
                                 {{ getSelectedClassNames() }}
                             </button>
                             <ul class="dropdown-menu w-100 p-2" style="max-height: 200px; overflow-y: auto;">
-                                <li *ngFor="let cls of classes">
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" [value]="cls._id"
-                                            [checked]="isClassSelected(cls._id)"
-                                            (change)="toggleClassSelection(cls._id)">
-                                        <label class="form-check-label">
-                                            {{ cls.name || cls.className }} ({{ cls.department }})
-                                        </label>
-                                    </div>
-                                </li>
+                                <ng-container *ngIf="filteredClasses.length > 0; else noClasses">
+                                    <li *ngFor="let cls of filteredClasses">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" [value]="cls._id"
+                                                [checked]="isClassSelected(cls._id)"
+                                                (change)="toggleClassSelection(cls._id, cls.department)">
+                                            <label class="form-check-label">
+                                                {{ cls.name || cls.className }} ({{ cls.department }})
+                                            </label>
+                                        </div>
+                                    </li>
+                                </ng-container>
+                                <ng-template #noClasses>
+                                    <li class="px-2 text-muted">No Classes Found!</li>
+                                </ng-template>
                             </ul>
                         </div>
                     </div>
@@ -58,7 +68,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
-                <button type="button" class="btn btn-primary" (click)="saveSubject()">
+                <button type="button" class="btn btn-primary" (click)="saveSubject()" [disabled]="!subjectCode.valid">
                     {{ isEdit ? 'Update' : 'Save' }} Subject
                 </button>
             </div>

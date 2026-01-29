@@ -36,7 +36,7 @@
             </option>
           </select>
         </div>
-        <div class="col-md-3 d-flex align-items-end">
+        <div class="col-md-3 d-flex align-items-end pb-2">
           <button class="btn btn-secondary w-100" (click)="searchText = ''; filterYear = ''; applyFilters()">
             <i class="bi bi-x-circle me-1"></i>Clear
           </button>
@@ -102,7 +102,7 @@
               </p>
             </div>
             <div class="mt-3 text-center">
-              <small class="text-muted">
+              <small class="text-gray-200">
                 <i class="bi bi-hand-index me-1"></i>Click to view students
               </small>
             </div>
@@ -143,37 +143,57 @@
             ignored.
           </p>
           <form>
+            <!-- Department -->
             <div class="mb-3">
               <label class="form-label">Department</label>
-              <input type="text" class="form-control" [(ngModel)]="bulkUpdateForm.department" name="bulkDepartment"
-                placeholder="Leave empty to keep current" />
+              <select class="form-select" [(ngModel)]="bulkUpdateForm.department" name="bulkDepartment">
+                <option value="">Keep current department</option>
+                <option value="Computer Science">Computer Science</option>
+                <option value="Information Technology">Information Technology</option>
+                <option value="Electronics">Electronics</option>
+                <option value="Mechanical">Mechanical</option>
+                <option value="Civil">Civil</option>
+              </select>
             </div>
+
+            <!-- Year & Semester -->
             <div class="row">
               <div class="col-md-6 mb-3">
                 <label class="form-label">Year</label>
-                <select class="form-select" [(ngModel)]="bulkUpdateForm.year" name="bulkYear">
-                  <option [value]="null">Keep current year</option>
-                  <option [value]="1">1st Year</option>
-                  <option [value]="2">2nd Year</option>
-                  <option [value]="3">3rd Year</option>
-                  <option [value]="4">4th Year</option>
+                <select class="form-select" [(ngModel)]="bulkUpdateForm.year" name="bulkYear"
+                  (change)="onBulkYearChange(bulkUpdateForm.year)">
+                  <option [ngValue]="null">Keep current year</option>
+                  <option [ngValue]="1">1st Year</option>
+                  <option [ngValue]="2">2nd Year</option>
+                  <option [ngValue]="3">3rd Year</option>
+                  <option [ngValue]="4">4th Year</option>
                 </select>
               </div>
+
               <div class="col-md-6 mb-3">
                 <label class="form-label">Semester</label>
-                <select class="form-select" [(ngModel)]="bulkUpdateForm.semester" name="bulkSemester">
-                  <option [value]="null">Keep current semester</option>
-                  <option [value]="1">Semester 1</option>
-                  <option [value]="2">Semester 2</option>
+                <select class="form-select" [(ngModel)]="bulkUpdateForm.semester" name="bulkSemester"
+                  [disabled]="!bulkAllowedSemesters.length">
+                  <option [ngValue]="null">Keep current semester</option>
+                  <option *ngFor="let sem of bulkAllowedSemesters" [ngValue]="sem">
+                    Semester {{ sem }}
+                  </option>
                 </select>
               </div>
             </div>
+
+            <!-- Academic Year -->
             <div class="mb-3">
               <label class="form-label">Academic Year</label>
-              <input type="text" class="form-control" [(ngModel)]="bulkUpdateForm.academicYear" name="bulkAcademicYear"
-                placeholder="e.g., 2025-2026 (leave empty to keep current)" />
+              <select class="form-select" [(ngModel)]="bulkUpdateForm.academicYear" name="bulkAcademicYear">
+                <option value="">Keep current academic year</option>
+                <option *ngFor="let y of academicYears" [value]="y">
+                  {{ y }}
+                </option>
+              </select>
             </div>
           </form>
+
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" (click)="showBulkUpdateModal = false">

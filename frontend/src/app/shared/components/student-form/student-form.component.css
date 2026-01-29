@@ -1,1 +1,23 @@
 /* CSS for StudentFormComponent */
+
+.text-danger {
+    color: #dc3545;
+}
+
+.form-control.ng-invalid.ng-touched,
+.form-select.ng-invalid.ng-touched {
+    border-color: #dc3545;
+}
+
+.bg-light {
+    background-color: #f8f9fa;
+}
+
+.text-muted {
+    color: #6c757d;
+}
+
+.form-text {
+    display: block;
+    margin-top: 0.25rem;
+}

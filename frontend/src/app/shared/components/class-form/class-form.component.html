@@ -10,8 +10,12 @@
                 <form>
                     <div class="mb-3">
                         <label class="form-label">Class Name</label>
-                        <input type="text" class="form-control" [(ngModel)]="classForm.name" name="name"
-                            placeholder="e.g. FY-CS-A">
+                        <input type="text" class="form-control" name="name" [(ngModel)]="classForm.name"
+                            #className="ngModel" required pattern="^[A-Za-z_-]+$" placeholder="e.g. FY-CS-A" />
+
+                        <div class="text-danger mt-1" *ngIf="className.invalid && className.touched">
+                            Only letters, underscore (_) and hyphen (-) are allowed.
+                        </div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Department</label>
@@ -27,7 +31,8 @@
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Year</label>
-                            <select class="form-select" [(ngModel)]="classForm.year" name="year">
+                            <select class="form-select" [(ngModel)]="classForm.year" name="year"
+                                (change)="onYearChange(classForm.year)">
                                 <option [value]="1">1st Year</option>
                                 <option [value]="2">2nd Year</option>
                                 <option [value]="3">3rd Year</option>
@@ -37,25 +42,34 @@
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Semester</label>
                             <select class="form-select" [(ngModel)]="classForm.semester" name="semester">
-                                <option *ngFor="let i of [1,2,3,4,5,6,7,8]" [value]="i">Sem {{i}}</option>
+                                <option *ngFor="let sem of allowedSemesters" [value]="sem">
+                                    Sem {{ sem }}
+                                </option>
                             </select>
                         </div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Division</label>
-                        <input type="text" class="form-control" [(ngModel)]="classForm.division" name="division"
-                            placeholder="e.g. A, B, C">
+                    <input type="text" class="form-control" name="division" [(ngModel)]="classForm.division"
+                        #division="ngModel" required pattern="^[A-Za-z, ]+$" placeholder="e.g. A, B, C"
+                        (blur)="formatDivision()" />
+
+                    <div class="text-danger mt-1" *ngIf="division.invalid && division.touched">
+                        Only letters, comma (,) and spaces are allowed.
                     </div>
+
                     <div class="mb-3">
                         <label class="form-label">Academic Year</label>
-                        <input type="text" class="form-control" [(ngModel)]="classForm.academicYear" name="academicYear"
-                            placeholder="e.g. 2025-2026">
+                        <select class="form-select" [(ngModel)]="classForm.academicYear" name="academicYear" required>
+                            <option *ngFor="let year of academicYears" [value]="year">
+                                {{ year }}
+                            </option>
+                        </select>
                     </div>
                 </form>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
-                <button type="button" class="btn btn-primary" (click)="saveClass()">
+                <button type="button" class="btn btn-primary" (click)="saveClass()"
+                    [disabled]="!className.valid || !division.valid">
                     {{ isEdit ? 'Update' : 'Save' }} Class
                 </button>
             </div>

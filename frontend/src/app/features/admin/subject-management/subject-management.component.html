@@ -122,15 +122,24 @@
         </div>
         <div class="modal-body">
           <p class="text-muted">
-            Fill only the fields you want to update. Empty fields will be
-            ignored.
+            Fill only the fields you want to update. Empty fields will be ignored.
           </p>
           <form>
+            <!-- Department Dropdown -->
             <div class="mb-3">
               <label class="form-label">Department</label>
-              <input type="text" class="form-control" [(ngModel)]="bulkUpdateForm.department" name="bulkDepartment"
-                placeholder="Leave empty to keep current" />
+              <select class="form-select" [(ngModel)]="bulkUpdateForm.department" name="bulkDepartment"
+                (change)="onBulkDepartmentChange()">
+                <option value="">Select Department</option>
+                <option value="Computer Science">Computer Science</option>
+                <option value="Information Technology">Information Technology</option>
+                <option value="Electronics">Electronics</option>
+                <option value="Mechanical">Mechanical</option>
+                <option value="Civil">Civil</option>
+              </select>
             </div>
+
+            <!-- Classes Multi-Select -->
             <div class="mb-3">
               <label class="form-label">Classes</label>
               <div class="dropdown w-100">
@@ -140,23 +149,25 @@
                 </button>
                 <div class="dropdown-menu w-100 p-2" [class.show]="showBulkClassDropdown"
                   style="max-height: 250px; overflow-y: auto">
-                  <div *ngFor="let cls of classes" class="form-check dropdown-item">
+                  <div *ngFor="let cls of filteredBulkClasses" class="form-check dropdown-item">
                     <input class="form-check-input" type="checkbox" [id]="'bulk-class-' + cls._id"
-                      [checked]="isClassSelected(cls._id, true)" (change)="toggleClassSelection(cls._id, true)" />
+                      [checked]="isClassSelected(cls._id, true)"
+                      (change)="toggleBulkClassSelection(cls._id, cls.department)">
                     <label class="form-check-label w-100" [for]="'bulk-class-' + cls._id">
-                      {{ cls.className || cls.name }}
+                      {{ cls.className || cls.name }} ({{ cls.department }})
                     </label>
                   </div>
-                  <div *ngIf="classes.length === 0" class="text-muted text-center p-2">
+                  <div *ngIf="filteredBulkClasses.length === 0" class="text-muted text-center p-2">
                     No classes available
                   </div>
                 </div>
               </div>
               <small class="form-text text-muted">
-                Leave empty to keep current classes.
-                {{ bulkUpdateForm.classes.length }} class(es) selected.
+                Leave empty to keep current classes. {{ bulkUpdateForm.classes.length }} class(es) selected.
               </small>
             </div>
+
+            <!-- Credits -->
             <div class="mb-3">
               <label class="form-label">Credits</label>
               <input type="number" class="form-control" [(ngModel)]="bulkUpdateForm.credits" name="bulkCredits"
@@ -164,6 +175,7 @@
             </div>
           </form>
         </div>
+
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" (click)="showBulkUpdateModal = false">
             Cancel
@@ -175,5 +187,6 @@
       </div>
     </div>
   </div>
+
   <div class="modal-backdrop fade" [class.show]="showBulkUpdateModal" *ngIf="showBulkUpdateModal"></div>
 </div>

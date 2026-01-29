@@ -18,16 +18,14 @@ export class SubjectManagementComponent implements OnInit {
   filteredSubjects: any[] = [];
   classes: any[] = [];
   loading = true;
-  // showModal = false;
   showBulkUpdateModal = false;
-  // isEdit = false;
-  // currentSubjectId = '';
   searchText = '';
   filterDepartment = '';
   selectedSubjects: Set<string> = new Set();
   selectAll = false;
-  // showClassDropdown = false;
   showBulkClassDropdown = false;
+
+  filteredBulkClasses: any[] = [];
 
   // subjectForm removed
 
@@ -70,6 +68,40 @@ export class SubjectManagementComponent implements OnInit {
         }
       }
     });
+  }
+
+  onBulkDepartmentChange(): void {
+    const dept = this.bulkUpdateForm.department;
+
+    if (dept) {
+      this.filteredBulkClasses = this.classes.filter(c => c.department === dept);
+      this.bulkUpdateForm.classes = this.bulkUpdateForm.classes.filter(id =>
+        this.filteredBulkClasses.some(c => c._id === id)
+      );
+    } else {
+      this.filteredBulkClasses = [...this.classes];
+    }
+  }
+
+  // Toggle class selection (with auto department logic)
+  toggleBulkClassSelection(classId: string, clsDepartment?: string): void {
+    const index = this.bulkUpdateForm.classes.indexOf(classId);
+
+    if (index > -1) {
+      this.bulkUpdateForm.classes.splice(index, 1);
+      if (this.bulkUpdateForm.classes.length === 0) {
+        this.bulkUpdateForm.department = '';
+        this.filteredBulkClasses = [...this.classes];
+      }
+    } else {
+      this.bulkUpdateForm.classes.push(classId);
+
+      // Auto-set department if none selected
+      if (!this.bulkUpdateForm.department && clsDepartment) {
+        this.bulkUpdateForm.department = clsDepartment;
+        this.filteredBulkClasses = this.classes.filter(c => c.department === clsDepartment);
+      }
+    }
   }
 
   applyFilters(): void {
@@ -209,6 +241,7 @@ export class SubjectManagementComponent implements OnInit {
       classes: [],
       credits: null
     };
+    this.filteredBulkClasses = [...this.classes]; // show all classes initially
     this.showBulkUpdateModal = true;
   }
 

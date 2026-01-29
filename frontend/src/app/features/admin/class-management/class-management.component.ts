@@ -29,6 +29,10 @@ export class ClassManagementComponent implements OnInit {
   selectedClasses: Set<string> = new Set();
   selectAll = false;
 
+  bulkAllowedSemesters: number[] = [];
+  academicYears: string[] = [];
+
+
   // classForm removed
 
   bulkUpdateForm = {
@@ -42,7 +46,31 @@ export class ClassManagementComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadClasses();
+
+    const currentYear = new Date().getFullYear();
+    for (let i = currentYear - 5; i <= currentYear + 5; i++) {
+      this.academicYears.push(`${i}-${i + 1}`);
+    }
   }
+
+  onBulkYearChange(year: number | null): void {
+    const map: Record<number, number[]> = {
+      1: [1, 2],
+      2: [3, 4],
+      3: [5, 6],
+      4: [7, 8],
+    };
+
+    if (year === null) {
+      this.bulkAllowedSemesters = [];
+      this.bulkUpdateForm.semester = null;
+      return;
+    }
+
+    this.bulkAllowedSemesters = map[year] || [];
+    this.bulkUpdateForm.semester = this.bulkAllowedSemesters[0];
+  }
+
 
   loadClasses(): void {
     this.loading = true;
@@ -154,8 +182,11 @@ export class ClassManagementComponent implements OnInit {
       semester: null,
       academicYear: ''
     };
+
+    this.bulkAllowedSemesters = [];
     this.showBulkUpdateModal = true;
   }
+
 
   bulkUpdateClasses(): void {
     if (this.selectedClasses.size === 0) {
@@ -163,45 +194,62 @@ export class ClassManagementComponent implements OnInit {
       return;
     }
 
-    // Build update data only with filled fields
+    // Year–semester validation
+    if (
+      this.bulkUpdateForm.year !== null &&
+      this.bulkUpdateForm.semester !== null &&
+      !this.bulkAllowedSemesters.includes(this.bulkUpdateForm.semester)
+    ) {
+      alert('Selected semester does not match selected year');
+      return;
+    }
+
     const updateData: any = {};
-    if (this.bulkUpdateForm.department) updateData.department = this.bulkUpdateForm.department;
-    if (this.bulkUpdateForm.year !== null) updateData.year = this.bulkUpdateForm.year;
-    if (this.bulkUpdateForm.semester !== null) updateData.semester = this.bulkUpdateForm.semester;
-    if (this.bulkUpdateForm.academicYear) updateData.academicYear = this.bulkUpdateForm.academicYear;
+
+    if (this.bulkUpdateForm.department)
+      updateData.department = this.bulkUpdateForm.department;
+
+    if (this.bulkUpdateForm.year !== null)
+      updateData.year = this.bulkUpdateForm.year;
+
+    if (this.bulkUpdateForm.semester !== null)
+      updateData.semester = this.bulkUpdateForm.semester;
+
+    if (this.bulkUpdateForm.academicYear)
+      updateData.academicYear = this.bulkUpdateForm.academicYear;
 
     if (Object.keys(updateData).length === 0) {
       alert('Please fill at least one field to update');
       return;
     }
 
-    if (confirm(`Update ${this.selectedClasses.size} selected class(es)?`)) {
-      let updatedCount = 0;
-      const totalToUpdate = this.selectedClasses.size;
+    if (!confirm(`Update ${this.selectedClasses.size} selected class(es)?`)) return;
 
-      Array.from(this.selectedClasses).forEach(id => {
-        this.adminService.updateClass(id, updateData).subscribe({
-          next: () => {
-            updatedCount++;
-            if (updatedCount === totalToUpdate) {
-              this.selectedClasses.clear();
-              this.selectAll = false;
-              this.showBulkUpdateModal = false;
-              this.loadClasses();
-            }
-          },
-          error: (err) => {
-            console.error(err);
-            updatedCount++;
-            if (updatedCount === totalToUpdate) {
-              alert('Error updating some classes');
-              this.showBulkUpdateModal = false;
-            }
+    let updatedCount = 0;
+    const total = this.selectedClasses.size;
+
+    Array.from(this.selectedClasses).forEach(id => {
+      this.adminService.updateClass(id, updateData).subscribe({
+        next: () => {
+          updatedCount++;
+          if (updatedCount === total) {
+            this.selectedClasses.clear();
+            this.selectAll = false;
+            this.showBulkUpdateModal = false;
+            this.loadClasses();
           }
-        });
+        },
+        error: () => {
+          updatedCount++;
+          if (updatedCount === total) {
+            alert('Some classes failed to update');
+            this.showBulkUpdateModal = false;
+          }
+        }
       });
-    }
+    });
   }
+
 
   viewClassStudents(classData: any): void {
     this.currentClass = classData;
