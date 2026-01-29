@@ -24,9 +24,9 @@ const studentSchema = new mongoose.Schema(
       trim: true,
     },
     department: {
-      type: String,
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Department',
       required: true,
-      trim: true,
     },
     year: {
       type: Number,

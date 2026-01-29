@@ -1,6 +1,6 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NgForm } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
 
 @Component({
@@ -11,12 +11,14 @@ import { AdminService } from '../../../core/services/admin.service';
   styleUrls: ['./teacher-form.component.css']
 })
 export class TeacherFormComponent implements OnInit {
+  @ViewChild('teacherNgForm') teacherNgForm!: NgForm;
   @Output() save = new EventEmitter<void>();
   @Output() cancel = new EventEmitter<void>();
 
   showModal = false;
   isEdit = false;
   currentTeacherId = '';
+  departments: any[] = [];
 
   teacherForm = {
     name: '',
@@ -29,12 +31,24 @@ export class TeacherFormComponent implements OnInit {
     specialization: ''
   };
 
-  constructor(private adminService: AdminService) {}
+  constructor(private adminService: AdminService) { }
 
-  ngOnInit(): void {}
+  ngOnInit(): void {
+    this.loadDepartments();
+  }
+
+  loadDepartments(): void {
+    this.adminService.getAllDepartments().subscribe({
+      next: (res) => {
+        this.departments = res.departments || [];
+      },
+      error: (err) => console.error('Error loading departments:', err)
+    });
+  }
 
   open(teacher?: any): void {
     this.showModal = true;
+    this.loadDepartments(); // Reload to ensure up-to-date
     if (teacher) {
       this.isEdit = true;
       this.currentTeacherId = teacher._id;
@@ -51,13 +65,14 @@ export class TeacherFormComponent implements OnInit {
   }
 
   populateForm(teacher: any): void {
+    const deptId = typeof teacher.department === 'object' ? teacher.department._id : teacher.department;
     this.teacherForm = {
       name: teacher.userId?.name || '',
       email: teacher.userId?.email || '',
       password: teacher.plainPassword || '',
       phone: teacher.userId?.phone || '',
       employeeId: teacher.employeeId || '',
-      department: teacher.department || '',
+      department: deptId || '',
       qualification: teacher.qualification || '',
       specialization: teacher.specialization || ''
     };
@@ -77,13 +92,8 @@ export class TeacherFormComponent implements OnInit {
   }
 
   saveTeacher(): void {
-    if (!this.teacherForm.name || !this.teacherForm.email) {
-      alert('Please fill in Name and Email fields');
-      return;
-    }
-
-    if (!this.isEdit && !this.teacherForm.department) {
-      alert('Please select a department');
+    if (this.teacherNgForm.invalid) {
+      this.teacherNgForm.form.markAllAsTouched();
       return;
     }
 

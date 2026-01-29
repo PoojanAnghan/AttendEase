@@ -7,7 +7,7 @@
                 <button type="button" class="btn-close" (click)="close()"></button>
             </div>
             <div class="modal-body">
-                <form>
+                <form #studentNgForm="ngForm">
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label">Name</label>
@@ -44,33 +44,82 @@
                                 : "Leave empty to auto-generate"
                                 }}</small>
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Class</label>
-                            <select class="form-select" [(ngModel)]="studentForm.classId" name="classId" required>
-                                <option value="">Select Class</option>
-                                <option *ngFor="let class of classes" [value]="class._id">
-                                    {{ class.className || class.name }}
-                                </option>
-                            </select>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Division</label>
-                            <input type="text" class="form-control" [(ngModel)]="studentForm.division"
-                                name="division" />
-                        </div>
+                        <!-- Department (Start of Hierarchy) -->
                         <div class="col-md-6">
                             <label class="form-label">Department</label>
-                            <input type="text" class="form-control" [(ngModel)]="studentForm.department"
-                                name="department" />
+                            <select class="form-select" name="department" [(ngModel)]="studentForm.department"
+                                (change)="onDepartmentChange()" required #department="ngModel">
+                                <option value="">Select Department</option>
+                                <option *ngFor="let dept of departments" [value]="dept._id">
+                                    {{ dept.name }}
+                                </option>
+                            </select>
+                            <div class="text-danger small" *ngIf="department.invalid && department.touched">
+                                Department is required
+                            </div>
                         </div>
+
+                        <!-- Course (Dependent on Dept) -->
+                        <div class="col-md-6">
+                            <label class="form-label">Course</label>
+                            <select class="form-select" name="course" [(ngModel)]="studentForm.course"
+                                (change)="onCourseChange()" [disabled]="!studentForm.department" required
+                                #course="ngModel">
+                                <option value="">Select Course</option>
+                                <option *ngFor="let c of filteredCourses" [value]="c._id">
+                                    {{ c.name }} ({{ c.code }})
+                                </option>
+                            </select>
+                            <div class="text-danger small" *ngIf="course.invalid && course.touched">
+                                Course is required
+                            </div>
+                        </div>
+
+                        <!-- Division (Dependent on Course) -->
+                        <div class="col-md-6">
+                            <label class="form-label">Division</label>
+                            <select class="form-select" name="division" [(ngModel)]="studentForm.division"
+                                (change)="onDivisionChange()" [disabled]="!studentForm.course" required
+                                #division="ngModel">
+                                <option value="">Select Division</option>
+                                <option *ngFor="let div of availableDivisions" [value]="div">
+                                    {{ div }}
+                                </option>
+                            </select>
+                            <div class="text-danger small" *ngIf="division.invalid && division.touched">
+                                Division is required
+                            </div>
+                        </div>
+
+                        <!-- Year (Dependent on Division) -->
                         <div class="col-md-6">
                             <label class="form-label">Year</label>
-                            <input type="number" class="form-control" [(ngModel)]="studentForm.year" name="year" />
+                            <select class="form-select" name="year" [(ngModel)]="studentForm.year"
+                                (change)="onYearChange()" [disabled]="!studentForm.division" required #year="ngModel">
+                                <option [ngValue]="null">Select Year</option>
+                                <option *ngFor="let y of availableYears" [ngValue]="y">
+                                    {{ y }}
+                                </option>
+                            </select>
+                            <div class="text-danger small" *ngIf="year.invalid && year.touched">
+                                Year is required
+                            </div>
                         </div>
+
+                        <!-- Semester (Dependent on Year) -->
                         <div class="col-md-6">
                             <label class="form-label">Semester</label>
-                            <input type="number" class="form-control" [(ngModel)]="studentForm.semester"
-                                name="semester" />
+                            <select class="form-select" name="semester" [(ngModel)]="studentForm.semester"
+                                (change)="onSemesterChange()" [disabled]="studentForm.year === null" required
+                                #semester="ngModel">
+                                <option [ngValue]="null">Select Semester</option>
+                                <option *ngFor="let sem of availableSemesters" [ngValue]="sem">
+                                    Semester {{ sem }}
+                                </option>
+                            </select>
+                            <div class="text-danger small" *ngIf="semester.invalid && semester.touched">
+                                Semester is required
+                            </div>
                         </div>
                     </div>
                 </form>

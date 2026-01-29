@@ -74,11 +74,9 @@
                             <select class="form-select" name="department" [(ngModel)]="teacherForm.department" required
                                 #department="ngModel">
                                 <option value="">Select Department</option>
-                                <option value="Computer Science">Computer Science</option>
-                                <option value="Information Technology">Information Technology</option>
-                                <option value="Electronics">Electronics</option>
-                                <option value="Mechanical">Mechanical</option>
-                                <option value="Civil">Civil</option>
+                                <option *ngFor="let dept of departments" [value]="dept._id">
+                                    {{ dept.name }}
+                                </option>
                             </select>
 
                             <div class="text-danger small" *ngIf="department.invalid && department.touched">
@@ -87,14 +85,8 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Qualification</label>
-                            <select class="form-select" [(ngModel)]="teacherForm.qualification" name="qualification">
-                                <option value="">Select Qualification</option>
-                                <option value="B.Tech">B.Tech</option>
-                                <option value="M.Tech">M.Tech</option>
-                                <option value="Ph.D">Ph.D</option>
-                                <option value="M.Sc">M.Sc</option>
-                                <option value="MCA">MCA</option>
-                            </select>
+                            <input type="text" class="form-control" [(ngModel)]="teacherForm.qualification"
+                                name="qualification" placeholder="e.g. M.Tech, Ph.D">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Specialization</label>
@@ -106,8 +98,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
-                <button type="button" class="btn btn-primary" (click)="saveTeacher()"
-                    [disabled]="teacherNgForm.invalid">
+                <button type="button" class="btn btn-primary" (click)="saveTeacher()">
                     {{ isEdit ? 'Update' : 'Save' }} Teacher
                 </button>
             </div>
