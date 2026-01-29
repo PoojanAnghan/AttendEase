@@ -18,9 +18,11 @@ export class ClassFormComponent implements OnInit {
     isEdit = false;
     currentClassId = '';
     academicYears: string[] = [];
+    courses: any[] = [];
 
     classForm = {
         name: '',
+        course: '',
         department: '',
         year: 1,
         semester: 1,
@@ -28,10 +30,21 @@ export class ClassFormComponent implements OnInit {
         academicYear: `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`
     };
 
+    allowedSemesters: number[] = [1, 2];
+
     constructor(private adminService: AdminService) { }
+
+    ngOnInit(): void {
+        const currentYear = new Date().getFullYear();
+        for (let i = currentYear - 5; i <= currentYear + 5; i++) {
+            this.academicYears.push(`${i}-${i + 1}`);
+        }
+        this.loadCourses();
+    }
 
     open(cls?: any): void {
         this.showModal = true;
+        this.loadCourses();
         if (cls) {
             this.isEdit = true;
             this.currentClassId = cls._id;
@@ -47,19 +60,31 @@ export class ClassFormComponent implements OnInit {
         this.cancel.emit();
     }
 
-    allowedSemesters: number[] = [1, 2];
+    loadCourses(): void {
+        if (this.courses.length === 0) {
+            this.adminService.getAllCourses(true).subscribe({
+                next: (res) => {
+                    this.courses = res.courses || [];
+                },
+                error: (err) => console.error('Error loading courses:', err)
+            });
+        }
+    }
 
-    ngOnInit(): void {
-        const currentYear = new Date().getFullYear();
+    onCourseChange(): void {
+        const courseId = this.classForm.course;
+        const selectedCourse = this.courses.find(c => c._id === courseId);
 
-        for (let i = currentYear - 5; i <= currentYear + 5; i++) {
-            this.academicYears.push(`${i}-${i + 1}`);
+        if (selectedCourse) {
+            const deptId = typeof selectedCourse.department === 'object' ? selectedCourse.department._id : selectedCourse.department;
+            this.classForm.department = deptId;
+        } else {
+            this.classForm.department = '';
         }
     }
 
     formatDivision(): void {
         if (!this.classForm.division) return;
-
         this.classForm.division = this.classForm.division
             .split(',')
             .map(d => d.trim())
@@ -68,9 +93,13 @@ export class ClassFormComponent implements OnInit {
     }
 
     populateForm(cls: any): void {
+        const courseId = typeof cls.course === 'object' ? cls.course._id : cls.course;
+        const deptId = typeof cls.department === 'object' ? cls.department._id : cls.department;
+
         this.classForm = {
             name: cls.name || cls.className || '',
-            department: cls.department || '',
+            course: courseId || '',
+            department: deptId || '',
             year: cls.year || 1,
             semester: cls.semester || 1,
             division: cls.division || '',
@@ -81,13 +110,15 @@ export class ClassFormComponent implements OnInit {
     }
 
     resetForm(): void {
+        const currentYear = new Date().getFullYear();
         this.classForm = {
             name: '',
+            course: '',
             department: '',
             year: 1,
             semester: 1,
             division: '',
-            academicYear: this.classForm.academicYear
+            academicYear: `${currentYear}-${currentYear + 1}`
         };
     }
 
@@ -100,20 +131,22 @@ export class ClassFormComponent implements OnInit {
         };
 
         this.allowedSemesters = map[year] || [];
-        // Only change semester if current value is not in allowedSemesters
         if (!this.allowedSemesters.includes(this.classForm.semester)) {
             this.classForm.semester = this.allowedSemesters[0];
         }
-
-        // Auto-set academic year (optional)
-        const currentYear = new Date().getFullYear();
-        this.classForm.academicYear = `${currentYear}-${currentYear + 1}`;
     }
 
-
     saveClass(): void {
+        if (!this.classForm.course) {
+            alert('Please select a course.');
+            return;
+        }
+        if (!this.classForm.department) {
+            alert('Department is missing. Please re-select the course.');
+            return;
+        }
+
         if (this.isEdit) {
-            // Logic from management component: update class and cascading updates
             this.adminService.updateClass(this.currentClassId, this.classForm).subscribe({
                 next: () => {
                     this.handleCascadingUpdates();
@@ -136,7 +169,6 @@ export class ClassFormComponent implements OnInit {
     }
 
     handleCascadingUpdates(): void {
-        // Check if students need updating
         this.adminService.getAllStudents().subscribe({
             next: (res) => {
                 const studentsInClass = (res.students || []).filter(
@@ -183,5 +215,15 @@ export class ClassFormComponent implements OnInit {
                 this.save.emit();
             }
         });
+    }
+
+    getDepartmentName(): string {
+        if (!this.classForm.department) return '';
+        const course = this.courses.find(c => c._id === this.classForm.course);
+        if (course) {
+            const dept = course.department;
+            return typeof dept === 'object' ? dept.name : 'Unknown Department';
+        }
+        return '';
     }
 }

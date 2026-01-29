@@ -17,26 +17,25 @@ export class SubjectFormComponent implements OnInit {
     showModal = false;
     isEdit = false;
     currentSubjectId = '';
-    classes: any[] = [];
-    filteredClasses: any[] = [];
+    courses: any[] = [];
 
     subjectForm = {
         code: '',
         name: '',
+        course: '',
         department: '',
-        classes: [] as string[],
         credits: 3
     };
 
     constructor(private adminService: AdminService) { }
 
     ngOnInit(): void {
-        this.loadClasses(); // load all classes initially
+        this.loadCourses();
     }
 
     open(subject?: any): void {
         this.showModal = true;
-        this.loadClasses(); // Ensure classes are available
+        this.loadCourses();
 
         if (subject) {
             this.isEdit = true;
@@ -53,74 +52,40 @@ export class SubjectFormComponent implements OnInit {
         this.cancel.emit();
     }
 
-    loadClasses(): void {
-        if (this.classes.length === 0) {
-            this.adminService.getAllClasses().subscribe({
+    loadCourses(): void {
+        if (this.courses.length === 0) {
+            this.adminService.getAllCourses(true).subscribe({
                 next: (res) => {
-                    this.classes = res.classes || [];
-                    this.filteredClasses = [...this.classes]; // initially show all
+                    this.courses = res.courses || [];
                 },
-                error: (err) => console.error('Error loading classes:', err)
+                error: (err) => console.error('Error loading courses:', err)
             });
         }
     }
 
-    // Called when user changes the department manually
-    onDepartmentChange(): void {
-        const dept = this.subjectForm.department;
-        if (dept) {
-            this.filteredClasses = this.classes.filter(c => c.department === dept);
+    // Called when user changes the Course
+    onCourseChange(): void {
+        const courseId = this.subjectForm.course;
+        const selectedCourse = this.courses.find(c => c._id === courseId);
+
+        if (selectedCourse) {
+            // Auto-select department from Course
+            const deptId = typeof selectedCourse.department === 'object' ? selectedCourse.department._id : selectedCourse.department;
+            this.subjectForm.department = deptId;
         } else {
-            this.filteredClasses = [...this.classes]; // all classes
+            this.subjectForm.department = '';
         }
-
-        // Remove classes not in selected department
-        this.subjectForm.classes = this.subjectForm.classes.filter(id =>
-            this.filteredClasses.some(c => c._id === id)
-        );
-    }
-
-    // Called when user selects/deselects a class
-    toggleClassSelection(classId: string, clsDepartment?: string): void {
-        const index = this.subjectForm.classes.indexOf(classId);
-
-        if (index > -1) {
-            // Deselect class
-            this.subjectForm.classes.splice(index, 1);
-
-            // Optional: if no more selected classes, clear department
-            if (this.subjectForm.classes.length === 0) {
-                this.subjectForm.department = '';
-                this.filteredClasses = [...this.classes];
-            }
-        } else {
-            // Select class
-            this.subjectForm.classes.push(classId);
-
-            // Auto-select department if not already selected
-            if (!this.subjectForm.department && clsDepartment) {
-                this.subjectForm.department = clsDepartment;
-                this.filteredClasses = this.classes.filter(c => c.department === clsDepartment);
-            }
-        }
-    }
-
-    // Helper to show selected class names
-    getSelectedClassNames(): string {
-        if (this.subjectForm.classes.length === 0) return 'Select Classes';
-        if (this.subjectForm.classes.length === 1) {
-            const cls = this.classes.find(c => c._id === this.subjectForm.classes[0]);
-            return cls ? (cls.name || cls.className) : '1 class selected';
-        }
-        return `${this.subjectForm.classes.length} classes selected`;
     }
 
     populateForm(subject: any): void {
+        const courseId = typeof subject.course === 'object' ? subject.course._id : subject.course;
+        const deptId = typeof subject.department === 'object' ? subject.department._id : subject.department;
+
         this.subjectForm = {
             code: subject.code || '',
             name: subject.name || '',
-            department: subject.department || '',
-            classes: subject.classes?.map((c: any) => c._id || c) || [],
+            course: courseId || '',
+            department: deptId || '',
             credits: subject.credits || 3
         };
     }
@@ -129,14 +94,10 @@ export class SubjectFormComponent implements OnInit {
         this.subjectForm = {
             code: '',
             name: '',
+            course: '',
             department: '',
-            classes: [],
             credits: 3
         };
-    }
-
-    isClassSelected(classId: string): boolean {
-        return this.subjectForm.classes.includes(classId);
     }
 
     saveSubject(): void {
@@ -147,25 +108,21 @@ export class SubjectFormComponent implements OnInit {
             return;
         }
 
-        // Validation: Subject Name
         if (!this.subjectForm.name) {
             alert('Subject Name is required.');
             return;
         }
 
-        // Validation: Department
+        if (!this.subjectForm.course) {
+            alert('Please select a course.');
+            return;
+        }
+
         if (!this.subjectForm.department) {
-            alert('Please select a department.');
+            alert('Department is missing. Please re-select the course.');
             return;
         }
 
-        // Validation: Classes
-        if (!this.subjectForm.classes || this.subjectForm.classes.length === 0) {
-            alert('Please select at least one class.');
-            return;
-        }
-
-        // Validation: Credits
         if (!this.subjectForm.credits || this.subjectForm.credits <= 0) {
             alert('Please enter valid credits.');
             return;
@@ -180,7 +137,7 @@ export class SubjectFormComponent implements OnInit {
                 },
                 error: (err) => {
                     console.error(err);
-                    alert('Error updating subject');
+                    alert(err.error?.message || 'Error updating subject');
                 }
             });
         } else {
@@ -192,9 +149,20 @@ export class SubjectFormComponent implements OnInit {
                 },
                 error: (err) => {
                     console.error(err);
-                    alert('Error creating subject');
+                    alert(err.error?.message || 'Error creating subject');
                 }
             });
         }
+    }
+
+    // Helper for HTML template to get department name
+    getDepartmentName(): string {
+        if (!this.subjectForm.department) return '';
+        const course = this.courses.find(c => c._id === this.subjectForm.course);
+        if (course) {
+            const dept = course.department;
+            return typeof dept === 'object' ? dept.name : 'Unknown Department';
+        }
+        return '';
     }
 }

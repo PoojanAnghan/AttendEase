@@ -133,7 +133,7 @@
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title">
-            Bulk Update {{ selectedClasses.size }} Class(es)
+            Update Class Details ({{ selectedClasses.size }} selected)
           </h5>
           <button type="button" class="btn-close" (click)="showBulkUpdateModal = false"></button>
         </div>
@@ -143,17 +143,22 @@
             ignored.
           </p>
           <form>
+            <!-- Course -->
+            <div class="mb-3">
+              <label class="form-label">Course</label>
+              <select class="form-select" [(ngModel)]="bulkUpdateForm.course" name="bulkCourse"
+                (change)="onBulkCourseChange()">
+                <option value="">Keep current course</option>
+                <option *ngFor="let course of courses" [value]="course._id">
+                  {{ course.name }} ({{ course.code }})
+                </option>
+              </select>
+            </div>
+
             <!-- Department -->
             <div class="mb-3">
               <label class="form-label">Department</label>
-              <select class="form-select" [(ngModel)]="bulkUpdateForm.department" name="bulkDepartment">
-                <option value="">Keep current department</option>
-                <option value="Computer Science">Computer Science</option>
-                <option value="Information Technology">Information Technology</option>
-                <option value="Electronics">Electronics</option>
-                <option value="Mechanical">Mechanical</option>
-                <option value="Civil">Civil</option>
-              </select>
+              <input type="text" class="form-control" [value]="getBulkDepartmentName()" disabled readonly>
             </div>
 
             <!-- Year & Semester -->
@@ -200,7 +205,7 @@
             Cancel
           </button>
           <button type="button" class="btn btn-primary" (click)="bulkUpdateClasses()">
-            <i class="bi bi-pencil-square me-1"></i> Update All Selected
+            <i class="bi bi-pencil-square me-1"></i> Update Class(es)
           </button>
         </div>
       </div>

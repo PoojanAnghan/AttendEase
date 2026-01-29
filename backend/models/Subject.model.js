@@ -24,9 +24,14 @@ const subjectSchema = new mongoose.Schema(
       default: 3,
     },
     department: {
-      type: String,
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Department',
       required: true,
-      trim: true,
+    },
+    course: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Course',
+      required: true,
     },
     isActive: {
       type: Boolean,

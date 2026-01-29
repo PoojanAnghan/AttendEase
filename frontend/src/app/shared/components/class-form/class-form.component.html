@@ -18,15 +18,20 @@
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Department</label>
-                        <select class="form-select" [(ngModel)]="classForm.department" name="department">
-                            <option value="">Select Department</option>
-                            <option value="Computer Science">Computer Science</option>
-                            <option value="Information Technology">Information Technology</option>
-                            <option value="Electronics">Electronics</option>
-                            <option value="Mechanical">Mechanical</option>
-                            <option value="Civil">Civil</option>
+                        <label class="form-label">Course</label>
+                        <select class="form-select" [(ngModel)]="classForm.course" name="course"
+                            (change)="onCourseChange()" required>
+                            <option value="">Select Course</option>
+                            <option *ngFor="let course of courses" [value]="course._id">
+                                {{ course.name }} ({{ course.code }})
+                            </option>
                         </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Department</label>
+                        <input type="text" class="form-control" [value]="getDepartmentName()" disabled readonly
+                            placeholder="Auto-selected based on Course">
                     </div>
                     <div class="row">
                         <div class="col-md-6 mb-3">
@@ -48,12 +53,16 @@
                             </select>
                         </div>
                     </div>
-                    <input type="text" class="form-control" name="division" [(ngModel)]="classForm.division"
-                        #division="ngModel" required pattern="^[A-Za-z, ]+$" placeholder="e.g. A, B, C"
-                        (blur)="formatDivision()" />
 
-                    <div class="text-danger mt-1" *ngIf="division.invalid && division.touched">
-                        Only letters, comma (,) and spaces are allowed.
+                    <div class="mb-3">
+                        <label class="form-label">Division</label>
+                        <input type="text" class="form-control" name="division" [(ngModel)]="classForm.division"
+                            #division="ngModel" required pattern="^[A-Za-z, ]+$" placeholder="e.g. A, B, C"
+                            (blur)="formatDivision()" />
+
+                        <div class="text-danger mt-1" *ngIf="division.invalid && division.touched">
+                            Only letters, comma (,) and spaces are allowed.
+                        </div>
                     </div>
 
                     <div class="mb-3">

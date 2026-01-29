@@ -23,43 +23,24 @@
                             placeholder="e.g. Introduction to Programming">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Department</label>
-                        <select class="form-select" [(ngModel)]="subjectForm.department" name="department"
-                            (change)="onDepartmentChange()">
-                            <option value="">Select Department</option>
-                            <option value="Computer Science">Computer Science</option>
-                            <option value="Information Technology">Information Technology</option>
-                            <option value="Electronics">Electronics</option>
-                            <option value="Mechanical">Mechanical</option>
-                            <option value="Civil">Civil</option>
+                        <label class="form-label">Course</label>
+                        <select class="form-select" [(ngModel)]="subjectForm.course" name="course"
+                            (change)="onCourseChange()" required>
+                            <option value="">Select Course</option>
+                            <option *ngFor="let course of courses" [value]="course._id">
+                                {{ course.name }} ({{ course.code }})
+                            </option>
                         </select>
                     </div>
+
                     <div class="mb-3">
-                        <label class="form-label">Classes</label>
-                        <div class="dropdown">
-                            <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start" type="button"
-                                data-bs-toggle="dropdown" aria-expanded="false">
-                                {{ getSelectedClassNames() }}
-                            </button>
-                            <ul class="dropdown-menu w-100 p-2" style="max-height: 200px; overflow-y: auto;">
-                                <ng-container *ngIf="filteredClasses.length > 0; else noClasses">
-                                    <li *ngFor="let cls of filteredClasses">
-                                        <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" [value]="cls._id"
-                                                [checked]="isClassSelected(cls._id)"
-                                                (change)="toggleClassSelection(cls._id, cls.department)">
-                                            <label class="form-check-label">
-                                                {{ cls.name || cls.className }} ({{ cls.department }})
-                                            </label>
-                                        </div>
-                                    </li>
-                                </ng-container>
-                                <ng-template #noClasses>
-                                    <li class="px-2 text-muted">No Classes Found!</li>
-                                </ng-template>
-                            </ul>
-                        </div>
+                        <label class="form-label">Department</label>
+                        <input type="text" class="form-control" [value]="getDepartmentName()" disabled readonly
+                            placeholder="Auto-selected based on Course">
+                        <small class="text-muted" *ngIf="!subjectForm.department">Select a course to set
+                            department</small>
                     </div>
+
                     <div class="mb-3">
                         <label class="form-label">Credits</label>
                         <input type="number" class="form-control" [(ngModel)]="subjectForm.credits" name="credits">

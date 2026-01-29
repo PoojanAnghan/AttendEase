@@ -17,11 +17,8 @@ export class ClassManagementComponent implements OnInit {
   classes: any[] = [];
   filteredClasses: any[] = [];
   loading = true;
-  // showModal = false;
   showBulkUpdateModal = false;
   showStudentsModal = false;
-  // isEdit = false;
-  // currentClassId = '';
   currentClass: any = null;
   classStudents: any[] = [];
   searchText = '';
@@ -31,11 +28,10 @@ export class ClassManagementComponent implements OnInit {
 
   bulkAllowedSemesters: number[] = [];
   academicYears: string[] = [];
-
-
-  // classForm removed
+  courses: any[] = [];
 
   bulkUpdateForm = {
+    course: '',
     department: '',
     year: null as number | null,
     semester: null as number | null,
@@ -46,11 +42,21 @@ export class ClassManagementComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadClasses();
+    this.loadCourses();
 
     const currentYear = new Date().getFullYear();
     for (let i = currentYear - 5; i <= currentYear + 5; i++) {
       this.academicYears.push(`${i}-${i + 1}`);
     }
+  }
+
+  loadCourses(): void {
+    this.adminService.getAllCourses(true).subscribe({
+      next: (res) => {
+        this.courses = res.courses || [];
+      },
+      error: (err) => console.error('Error loading courses:', err)
+    });
   }
 
   onBulkYearChange(year: number | null): void {
@@ -71,6 +77,31 @@ export class ClassManagementComponent implements OnInit {
     this.bulkUpdateForm.semester = this.bulkAllowedSemesters[0];
   }
 
+  onBulkCourseChange(): void {
+    const courseId = this.bulkUpdateForm.course;
+    if (!courseId) {
+      this.bulkUpdateForm.department = '';
+      return;
+    }
+
+    const selectedCourse = this.courses.find(c => c._id === courseId);
+    if (selectedCourse) {
+      const dept = selectedCourse.department;
+      this.bulkUpdateForm.department = typeof dept === 'object' ? dept._id : dept;
+    }
+  }
+
+  // Helper to get display name for the department input
+  getBulkDepartmentName(): string {
+    if (!this.bulkUpdateForm.course) return 'Keep current department';
+    const course = this.courses.find(c => c._id === this.bulkUpdateForm.course);
+    if (course) {
+      const dept = course.department;
+      return typeof dept === 'object' ? dept.name : 'Unknown Department';
+    }
+    return 'Keep current department';
+  }
+
 
   loadClasses(): void {
     this.loading = true;
@@ -88,8 +119,9 @@ export class ClassManagementComponent implements OnInit {
     this.filteredClasses = this.classes.filter(cls => {
       const matchesSearch = !this.searchText ||
         (cls.name && cls.name.toLowerCase().includes(this.searchText.toLowerCase())) ||
-        (cls.name && cls.name.toLowerCase().includes(this.searchText.toLowerCase())) ||
-        (cls.department && cls.department.toLowerCase().includes(this.searchText.toLowerCase()));
+        (cls.course?.name && cls.course.name.toLowerCase().includes(this.searchText.toLowerCase())) ||
+        (cls.department?.name && cls.department.name.toLowerCase().includes(this.searchText.toLowerCase())) ||
+        (typeof cls.department === 'string' && cls.department.toLowerCase().includes(this.searchText.toLowerCase()));
 
       const matchesYear = !this.filterYear ||
         cls.year === parseInt(this.filterYear);
@@ -162,10 +194,6 @@ export class ClassManagementComponent implements OnInit {
     this.classFormModal.open(cls);
   }
 
-  // resetForm removed
-
-  // saveClass removed
-
   deleteClass(id: string): void {
     if (confirm('Delete this class?')) {
       this.adminService.deleteClass(id).subscribe({
@@ -177,6 +205,7 @@ export class ClassManagementComponent implements OnInit {
 
   openBulkUpdateModal(): void {
     this.bulkUpdateForm = {
+      course: '',
       department: '',
       year: null,
       semester: null,
@@ -206,8 +235,13 @@ export class ClassManagementComponent implements OnInit {
 
     const updateData: any = {};
 
-    if (this.bulkUpdateForm.department)
-      updateData.department = this.bulkUpdateForm.department;
+    if (this.bulkUpdateForm.course) {
+      updateData.course = this.bulkUpdateForm.course;
+      // If course is updated, department must be updated too
+      if (this.bulkUpdateForm.department) {
+        updateData.department = this.bulkUpdateForm.department;
+      }
+    }
 
     if (this.bulkUpdateForm.year !== null)
       updateData.year = this.bulkUpdateForm.year;
