@@ -1,0 +1,99 @@
+import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { AdminService } from '../../../core/services/admin.service';
+
+@Component({
+    selector: 'app-department-form',
+    standalone: true,
+    imports: [CommonModule, FormsModule],
+    templateUrl: './department-form.component.html',
+    styleUrls: ['./department-form.component.css']
+})
+export class DepartmentFormComponent implements OnInit {
+    @Output() save = new EventEmitter<void>();
+    @Output() cancel = new EventEmitter<void>();
+
+    showModal = false;
+    isEdit = false;
+    currentDepartmentId = '';
+
+    departmentForm = {
+        name: '',
+        code: '',
+        description: '',
+        isActive: true
+    };
+
+    constructor(private adminService: AdminService) { }
+
+    ngOnInit(): void { }
+
+    open(dept?: any): void {
+        this.showModal = true;
+        if (dept) {
+            this.isEdit = true;
+            this.currentDepartmentId = dept._id;
+            this.populateForm(dept);
+        } else {
+            this.isEdit = false;
+            this.resetForm();
+        }
+    }
+
+    close(): void {
+        this.showModal = false;
+        this.cancel.emit();
+    }
+
+    populateForm(dept: any): void {
+        this.departmentForm = {
+            name: dept.name || '',
+            code: dept.code || '',
+            description: dept.description || '',
+            isActive: dept.isActive !== undefined ? dept.isActive : true
+        };
+    }
+
+    resetForm(): void {
+        this.departmentForm = {
+            name: '',
+            code: '',
+            description: '',
+            isActive: true
+        };
+    }
+
+    saveDepartment(): void {
+        if (!this.departmentForm.name || !this.departmentForm.code) {
+            alert('Please fill in Name and Code');
+            return;
+        }
+
+        if (this.isEdit) {
+            this.adminService.updateDepartment(this.currentDepartmentId, this.departmentForm).subscribe({
+                next: () => {
+                    this.showModal = false;
+                    this.save.emit();
+                    alert('Department updated successfully!');
+                },
+                error: (err: any) => {
+                    console.error(err);
+                    alert(err.error?.message || 'Error updating department');
+                }
+            });
+        } else {
+            this.adminService.createDepartment(this.departmentForm).subscribe({
+                next: () => {
+                    this.showModal = false;
+                    this.save.emit();
+                    alert('Department created successfully!');
+                },
+                error: (err: any) => {
+                    console.error(err);
+                    alert(err.error?.message || 'Error creating department');
+                }
+            });
+        }
+    }
+}

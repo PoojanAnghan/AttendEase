@@ -1,0 +1,136 @@
+<div class="fade-in">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold">Department Management</h2>
+        <div>
+            <button class="btn btn-danger me-2" (click)="deleteSelected()" *ngIf="selectedDepartments.size > 0">
+                <i class="bi bi-trash me-2"></i>Delete Selected ({{
+                selectedDepartments.size
+                }})
+            </button>
+            <button class="btn btn-warning" (click)="openAddModal()">
+                <i class="bi bi-plus-circle me-2"></i>Add Department
+            </button>
+        </div>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Search</label>
+                    <input type="text" class="form-control" [(ngModel)]="searchText" (ngModelChange)="applyFilters()"
+                        placeholder="Search by name, code, or description..." />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Filter by Status</label>
+                    <select class="form-select" [(ngModel)]="filterStatus" (ngModelChange)="applyFilters()">
+                        <option value="">All Status</option>
+                        <option value="active">Active Only</option>
+                        <option value="inactive">Inactive Only</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex align-items-end pb-2">
+                    <button class="btn btn-secondary w-100"
+                        (click)="searchText = ''; filterStatus = ''; applyFilters()">
+                        <i class="bi bi-x-circle me-1"></i>Clear
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div *ngIf="loading" class="text-center py-5">
+        <div class="spinner-border text-primary"></div>
+    </div>
+
+    <!-- Cards Grid View -->
+    <div *ngIf="!loading" class="row g-4">
+        <div class="col-md-4" *ngFor="let dept of filteredDepartments">
+            <div class="card h-100 department-card" [class.selected]="selectedDepartments.has(dept._id)"
+                [class.inactive]="!dept.isActive">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input"
+                                [checked]="selectedDepartments.has(dept._id)"
+                                (change)="toggleSelection(dept._id); $event.stopPropagation()" />
+                        </div>
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-link text-dark" type="button" data-bs-toggle="dropdown">
+                                <i class="bi bi-three-dots-vertical"></i>
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li>
+                                    <a class="dropdown-item" (click)="openEditModal(dept)">
+                                        <i class="bi bi-pencil me-2"></i>Edit
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" (click)="toggleStatus(dept)">
+                                        <i class="bi bi-toggle-{{dept.isActive ? 'off' : 'on'}} me-2"></i>
+                                        {{dept.isActive ? 'Deactivate' : 'Activate'}}
+                                    </a>
+                                </li>
+                                <li>
+                                    <hr class="dropdown-divider">
+                                </li>
+                                <li>
+                                    <a class="dropdown-item text-danger" (click)="deleteDepartment(dept._id)">
+                                        <i class="bi bi-trash me-2"></i>Delete
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="department-box">
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="department-icon me-3">
+                                <i class="bi bi-building"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h5 class="card-title fw-bold mb-1">{{ dept.name }}</h5>
+                                <span class="badge bg-secondary">{{ dept.code }}</span>
+                            </div>
+                        </div>
+
+                        <div class="department-info">
+                            <p class="mb-2 text-muted">
+                                <i class="bi bi-info-circle me-2"></i>
+                                {{ dept.description || 'No description' }}
+                            </p>
+
+                            <div class="d-flex justify-content-between align-items-center mt-3">
+                                <span class="badge" [class.bg-success]="dept.isActive"
+                                    [class.bg-secondary]="!dept.isActive">
+                                    <i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i>
+                                    {{ dept.isActive ? 'Active' : 'Inactive' }}
+                                </span>
+                                <small class="text-muted">
+                                    <i class="bi bi-calendar me-1"></i>
+                                    {{ dept.createdAt | date: 'MMM d, y' }}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div *ngIf="filteredDepartments.length === 0" class="col-12">
+            <div class="text-center text-muted py-5">
+                <i class="bi bi-inbox" style="font-size: 3rem"></i>
+                <p class="mt-3">
+                    {{
+                    searchText || filterStatus
+                    ? "No departments found matching criteria"
+                    : "No departments found"
+                    }}
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <app-department-form #departmentFormModal (save)="loadDepartments()"></app-department-form>
+</div>

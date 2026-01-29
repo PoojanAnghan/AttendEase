@@ -1,0 +1,46 @@
+.modal.show {
+    display: block;
+}
+
+.modal-backdrop.show {
+    opacity: 0.5;
+}
+
+.form-label {
+    font-weight: 500;
+    color: #333;
+}
+
+.text-danger {
+    color: #dc3545;
+}
+
+.text-muted {
+    font-size: 0.875rem;
+}
+
+.form-check-input:checked {
+    background-color: #28a745;
+    border-color: #28a745;
+}
+
+.modal-header {
+    background-color: #f8f9fa;
+    border-bottom: 2px solid #dee2e6;
+}
+
+.modal-title {
+    color: #333;
+    font-weight: 600;
+}
+
+.btn-primary {
+    background-color: #ffc107;
+    border-color: #ffc107;
+    color: #000;
+}
+
+.btn-primary:hover {
+    background-color: #e0a800;
+    border-color: #d39e00;
+}

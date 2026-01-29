@@ -58,6 +58,14 @@ export const routes: Routes = [
       {
         path: 'subjects',
         loadComponent: () => import('./features/admin/subject-management/subject-management.component').then(m => m.SubjectManagementComponent)
+      },
+      {
+        path: 'departments',
+        loadComponent: () => import('./features/admin/department-management/department-management.component').then(m => m.DepartmentManagementComponent)
+      },
+      {
+        path: 'courses',
+        loadComponent: () => import('./features/admin/course-management/course-management.component').then(m => m.CourseManagementComponent)
       }
     ]
   },

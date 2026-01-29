@@ -10,48 +10,38 @@
 
     <ul class="nav flex-column">
       <li class="nav-item">
-        <a
-          class="nav-link"
-          routerLink="/admin/dashboard"
-          routerLinkActive="active"
-        >
+        <a class="nav-link" routerLink="/admin/dashboard" routerLinkActive="active">
           <i class="bi bi-speedometer2 me-2"></i>Dashboard
         </a>
       </li>
       <li class="nav-item">
-        <a
-          class="nav-link"
-          routerLink="/admin/students"
-          routerLinkActive="active"
-        >
+        <a class="nav-link" routerLink="/admin/students" routerLinkActive="active">
           <i class="bi bi-people me-2"></i>Students
         </a>
       </li>
       <li class="nav-item">
-        <a
-          class="nav-link"
-          routerLink="/admin/teachers"
-          routerLinkActive="active"
-        >
+        <a class="nav-link" routerLink="/admin/teachers" routerLinkActive="active">
           <i class="bi bi-person-badge me-2"></i>Teachers
         </a>
       </li>
       <li class="nav-item">
-        <a
-          class="nav-link"
-          routerLink="/admin/classes"
-          routerLinkActive="active"
-        >
+        <a class="nav-link" routerLink="/admin/classes" routerLinkActive="active">
           <i class="bi bi-building me-2"></i>Classes
         </a>
       </li>
       <li class="nav-item">
-        <a
-          class="nav-link"
-          routerLink="/admin/subjects"
-          routerLinkActive="active"
-        >
+        <a class="nav-link" routerLink="/admin/subjects" routerLinkActive="active">
           <i class="bi bi-book me-2"></i>Subjects
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" routerLink="/admin/departments" routerLinkActive="active">
+          <i class="bi bi-building-gear me-2"></i>Departments
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" routerLink="/admin/courses" routerLinkActive="active">
+          <i class="bi bi-journal-check me-2"></i>Courses
         </a>
       </li>
     </ul>
@@ -68,30 +58,22 @@
 
         <div class="ms-auto d-flex align-items-center">
           <div class="dropdown" *ngIf="user$ | async as user">
-            <button
-              class="btn btn-link text-decoration-none dropdown-toggle"
-              type="button"
-              data-bs-toggle="dropdown"
-            >
+            <button class="btn btn-link text-decoration-none dropdown-toggle" type="button" data-bs-toggle="dropdown">
               <i class="bi bi-person-circle fs-4"></i>
               <span class="ms-2">{{ user.name }}</span>
             </button>
             <ul class="dropdown-menu dropdown-menu-end">
               <li>
-                <span class="dropdown-item-text"
-                  ><strong>{{ user.email }}</strong></span
-                >
+                <span class="dropdown-item-text"><strong>{{ user.email }}</strong></span>
               </li>
               <li>
-                <span class="dropdown-item-text text-muted"
-                  >Role: {{ user.role }}</span
-                >
+                <span class="dropdown-item-text text-muted">Role: {{ user.role }}</span>
               </li>
-              <li><hr class="dropdown-divider" /></li>
               <li>
-                <a class="dropdown-item" (click)="logout()"
-                  ><i class="bi bi-box-arrow-right me-2"></i>Logout</a
-                >
+                <hr class="dropdown-divider" />
+              </li>
+              <li>
+                <a class="dropdown-item" (click)="logout()"><i class="bi bi-box-arrow-right me-2"></i>Logout</a>
               </li>
             </ul>
           </div>

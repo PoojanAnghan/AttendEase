@@ -1,0 +1,69 @@
+<div class="modal fade" [class.show]="showModal" [style.display]="showModal ? 'block' : 'none'">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-building me-2"></i>
+                    {{ isEdit ? 'Edit Department' : 'Add New Department' }}
+                </h5>
+                <button type="button" class="btn-close" (click)="close()"></button>
+            </div>
+            <div class="modal-body">
+                <form>
+                    <!-- Name -->
+                    <div class="mb-3">
+                        <label class="form-label">
+                            Department Name <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" class="form-control" [(ngModel)]="departmentForm.name" name="name"
+                            placeholder="e.g., Computer Science" required />
+                        <small class="text-muted">Full name of the department</small>
+                    </div>
+
+                    <!-- Code -->
+                    <div class="mb-3">
+                        <label class="form-label">
+                            Department Code <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" class="form-control" [(ngModel)]="departmentForm.code" name="code"
+                            placeholder="e.g., CS or COMP_SCI" required [disabled]="isEdit" />
+                        <small class="text-muted">
+                            {{ isEdit ? 'Code cannot be changed after creation' : 'Unique code for the department (will
+                            be auto-uppercased)' }}
+                        </small>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" [(ngModel)]="departmentForm.description" name="description"
+                            rows="3" placeholder="Brief description of the department..."></textarea>
+                    </div>
+
+                    <!-- Active Status -->
+                    <div class="mb-3">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" [(ngModel)]="departmentForm.isActive"
+                                name="isActive" id="isActive" />
+                            <label class="form-check-label" for="isActive">
+                                <i class="bi bi-toggle-on me-1"></i>
+                                Active Department
+                            </label>
+                        </div>
+                        <small class="text-muted">Inactive departments won't be available for selection</small>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" (click)="close()">
+                    <i class="bi bi-x-circle me-1"></i>Cancel
+                </button>
+                <button type="button" class="btn btn-primary" (click)="saveDepartment()">
+                    <i class="bi bi-check-circle me-1"></i>
+                    {{ isEdit ? 'Update' : 'Create' }} Department
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal-backdrop fade" [class.show]="showModal" *ngIf="showModal"></div>
