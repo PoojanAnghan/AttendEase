@@ -16,11 +16,11 @@ const studentSchema = new mongoose.Schema(
     class: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Class",
-      required: true,
+      required: false,
     },
     division: {
       type: String,
-      required: true,
+      required: false,
       trim: true,
     },
     department: {
@@ -30,15 +30,16 @@ const studentSchema = new mongoose.Schema(
     },
     year: {
       type: Number,
-      required: true,
+      required: false,
     },
     semester: {
       type: Number,
-      required: true,
+      required: false,
     },
     dateOfBirth: {
       type: Date,
     },
+
     address: {
       type: String,
       trim: true,

@@ -266,17 +266,13 @@ export class StudentFormComponent implements OnInit {
         }
     }
 
-
     saveStudent(): void {
         if (this.studentNgForm.invalid) {
             this.studentNgForm.form.markAllAsTouched();
             return;
         }
 
-        if (!this.studentForm.classId) {
-            alert('Could not identify a valid Class for the selected combination. Please check your selections.');
-            return;
-        }
+        // Removed strict classId validation to allow optional assignment
 
         if (this.isEdit) {
             this.adminService.updateStudent(this.currentStudentId, this.studentForm).subscribe({
@@ -285,7 +281,7 @@ export class StudentFormComponent implements OnInit {
                     this.save.emit();
                     alert('Student updated successfully!');
                 },
-                error: (err) => {
+                error: (err: any) => {
                     console.error('Error updating student:', err);
                     alert(err.error?.message || 'Error updating student');
                 }
@@ -297,7 +293,7 @@ export class StudentFormComponent implements OnInit {
                     this.save.emit();
                     alert('Student created successfully!');
                 },
-                error: (err) => {
+                error: (err: any) => {
                     console.error('Error creating student:', err);
                     alert(err.error?.message || 'Error creating student');
                 }

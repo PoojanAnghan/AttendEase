@@ -28,48 +28,57 @@
             placeholder="Search by name, email, or roll number..." />
         </div>
         <div class="col-md-2">
-          <label class="form-label">Class</label>
-          <select class="form-select" [(ngModel)]="filterClass" (ngModelChange)="applyFilters()">
+          <label class="form-label">Department</label>
+          <select class="form-select" [(ngModel)]="filterDepartment" (ngModelChange)="onFilterChange('dept')">
             <option value="">All</option>
-            <option *ngFor="let cls of classes" [value]="cls._id">
-              {{ cls.name }}
-            </option>
+            <option *ngFor="let dept of allDepartments" [value]="dept._id">{{ dept.name }}</option>
           </select>
         </div>
         <div class="col-md-2">
-          <label class="form-label">Department</label>
-          <select class="form-select" [(ngModel)]="filterDepartment" (ngModelChange)="applyFilters()">
+          <label class="form-label">Course</label>
+          <select class="form-select" [(ngModel)]="filterCourse" (ngModelChange)="onFilterChange('course')">
             <option value="">All</option>
-            <option *ngFor="let dept of getDepartments()" [value]="dept._id">
-              {{ dept.name }}
-            </option>
+            <option *ngFor="let course of filteredCoursesOptions" [value]="course._id">{{ course.name }}</option>
+          </select>
+        </div>
+        <div class="col-md-1">
+          <label class="form-label">Division</label>
+          <select class="form-select" [(ngModel)]="filterDivision" (ngModelChange)="onFilterChange('division')">
+            <option value="">All</option>
+            <option value="none">None</option>
+            <option *ngFor="let div of filteredDivisionsOptions" [value]="div">{{ div }}</option>
           </select>
         </div>
         <div class="col-md-1">
           <label class="form-label">Year</label>
-          <select class="form-select" [(ngModel)]="filterYear" (ngModelChange)="applyFilters()">
+          <select class="form-select" [(ngModel)]="filterYear" (ngModelChange)="onFilterChange('year')">
             <option value="">All</option>
-            <option value="1">1</option>
-            <option value="2">2</option>
-            <option value="3">3</option>
+            <option value="none">None</option>
+            <option *ngFor="let y of filteredYearsOptions" [value]="y">
+              {{ y === 1 ? 'FY' : y === 2 ? 'SY' : y === 3 ? 'TY' : 'LY' }}
+            </option>
           </select>
         </div>
         <div class="col-md-1">
           <label class="form-label">Sem</label>
-          <select class="form-select" [(ngModel)]="filterSemester" (ngModelChange)="applyFilters()">
+          <select class="form-select" [(ngModel)]="filterSemester" (ngModelChange)="onFilterChange('semester')">
             <option value="">All</option>
-            <option value="1">1</option>
-            <option value="2">2</option>
+            <option value="none">None</option>
+            <option *ngFor="let s of filteredSemestersOptions" [value]="s">{{ s }}</option>
           </select>
         </div>
-        <div class="col-md-2 d-flex align-items-end">
+        <div class="col-md-1 d-flex align-items-end justify-content-center">
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" id="unassignedCheck" [(ngModel)]="filterUnassigned"
+              (ngModelChange)="applyFilters()">
+            <label class="form-check-label" for="unassignedCheck"> No Class </label>
+          </div>
+        </div>
+        <div class="col-md-1 d-flex align-items-end">
           <button class="btn btn-secondary w-100" (click)="
               searchText = '';
-              filterClass = '';
               filterDepartment = '';
-              filterYear = '';
-              filterSemester = '';
-              applyFilters()
+              onFilterChange('dept')
             ">
             <i class="bi bi-x-circle me-1"></i>Clear
           </button>
@@ -88,6 +97,9 @@
         <table class="table table-hover">
           <thead>
             <tr>
+              <th style="width: 40px;">
+                <input type="checkbox" class="form-check-input" [checked]="selectAll" (change)="toggleSelectAll()" />
+              </th>
               <th>Roll No.</th>
               <th>Name</th>
               <th>Email</th>
@@ -100,7 +112,11 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let student of students">
+            <tr *ngFor="let student of students" [class.table-primary]="isSelected(student._id)">
+              <td>
+                <input type="checkbox" class="form-check-input" [checked]="isSelected(student._id)"
+                  (click)="toggleSelection(student._id)" />
+              </td>
               <td>
                 <strong>{{ student.rollNumber }}</strong>
               </td>
@@ -111,10 +127,10 @@
                   student.plainPassword || "••••••"
                   }}</span>
               </td>
-              <td>{{ student.class?.name }}</td>
-              <td>{{ student.year }}/{{ student.semester }}</td>
-              <td>{{ student.division }}</td>
-              <td>{{ student.department?.name || student.department }}</td>
+              <td>{{ student.class?.name || '-' }}</td>
+              <td>{{ student.year && student.semester ? student.year + '/' + student.semester : '-' }}</td>
+              <td>{{ student.division || '-' }}</td>
+              <td>{{ student.department?.name || student.department || '-' }}</td>
               <td>
                 <button class="btn btn-sm btn-primary me-1" (click)="openEditModal(student)">
                   <i class="bi bi-pencil"></i>
@@ -128,7 +144,8 @@
               <td colspan="10" class="text-center text-muted">
                 {{
                 searchText ||
-                filterClass ||
+                filterCourse ||
+                filterDivision ||
                 filterDepartment ||
                 filterYear ||
                 filterSemester
@@ -165,17 +182,31 @@
             <div class="row g-3">
               <div class="col-md-6">
                 <label class="form-label">Year</label>
-                <select class="form-select" [(ngModel)]="bulkUpdateForm.year" name="year">
+                <select class="form-select" [(ngModel)]="bulkUpdateForm.year" name="year" (change)="onBulkYearChange()">
                   <option [value]="1">First Year (FY)</option>
                   <option [value]="2">Second Year (SY)</option>
                   <option [value]="3">Third Year (TY)</option>
+                  <option [value]="4">Fourth Year (LY)</option>
                 </select>
               </div>
               <div class="col-md-6">
                 <label class="form-label">Semester</label>
                 <select class="form-select" [(ngModel)]="bulkUpdateForm.semester" name="semester">
-                  <option [value]="1">Semester 1</option>
-                  <option [value]="2">Semester 2</option>
+                  <option *ngFor="let sem of availableBulkSemesters" [value]="sem">Semester {{ sem }}</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Division (Optional)</label>
+                <input type="text" class="form-control" [(ngModel)]="bulkUpdateForm.division" name="division"
+                  placeholder="Leave empty to keep current" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Assign to Class (Optional)</label>
+                <select class="form-select" [(ngModel)]="bulkUpdateForm.classId" name="class">
+                  <option value="">No Change</option>
+                  <option *ngFor="let cls of classes" [value]="cls._id">
+                    {{ cls.name }}
+                  </option>
                 </select>
               </div>
             </div>

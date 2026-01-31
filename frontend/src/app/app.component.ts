@@ -18,7 +18,7 @@ import { RouterOutlet } from '@angular/router';
 })
 export class AppComponent {
   title = 'AttendEase';
-  
+
   constructor() {
     console.log('AppComponent initialized');
   }

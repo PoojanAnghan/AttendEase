@@ -209,14 +209,14 @@ exports.createStudent = async (req, res) => {
     const student = await Student.create({
       userId: user._id,
       rollNumber: finalRollNumber,
-      class: classId,
-      division,
-      department,
-      year,
-      semester,
-      dateOfBirth,
-      address,
-      parentContact,
+      class: classId || undefined,
+      division: division || undefined,
+      department: department || undefined,
+      year: year || undefined,
+      semester: semester || undefined,
+      dateOfBirth: dateOfBirth || undefined,
+      address: address || undefined,
+      parentContact: parentContact || undefined,
       plainPassword: finalPassword,
       lastSemesterUpdate: new Date(),
     });
@@ -240,7 +240,7 @@ exports.createStudent = async (req, res) => {
 // @access  Private/Admin
 exports.getAllStudents = async (req, res) => {
   try {
-    const { search, classId, department, year, semester } = req.query;
+    const { search, courseId, classId, department, year, semester, division } = req.query;
 
     const query = {};
 
@@ -248,24 +248,34 @@ exports.getAllStudents = async (req, res) => {
     const isNumericSearch = search && !isNaN(search);
 
     // Search functionality
-    if (search) {
-      const searchRegex = new RegExp(search, "i");
-
-      // If search is numeric, include numeric fields in the $or array
-      // Otherwise, only search string fields
-      const searchConditions = [
-        { "userId.name": searchRegex },
-        { "userId.email": searchRegex },
-        { rollNumber: searchRegex }
-      ];
-    }
-
     let studentQuery = {};
 
-    if (classId) studentQuery.class = classId;
-    if (department) studentQuery.department = department; // ID expected here
-    if (year) studentQuery.year = year;
-    if (semester) studentQuery.semester = semester;
+    // Helper to handle 'none' value for filtering null/undefined
+    const handleNoneFilter = (val) => {
+      if (val === 'none') return { $in: [null, undefined, ""] };
+      return val;
+    };
+
+    if (courseId) {
+      if (courseId === 'none') {
+        studentQuery.class = { $in: [null, undefined] };
+      } else {
+        // If courseId is provided, we need to find students whose class has this course
+        const classesInCourse = await Class.find({ course: courseId }).select('_id');
+        const classIds = classesInCourse.map(c => c._id);
+        studentQuery.class = { $in: classIds };
+      }
+    }
+
+    if (department) studentQuery.department = handleNoneFilter(department);
+    if (year) studentQuery.year = handleNoneFilter(year);
+    if (semester) studentQuery.semester = handleNoneFilter(semester);
+    if (division) studentQuery.division = handleNoneFilter(division);
+
+    // Handle students with no class assignment (Legacy/Convenience)
+    if (req.query.unassigned === 'true') {
+      studentQuery.class = { $in: [null, undefined] };
+    }
 
     if (search) {
       const searchRegex = new RegExp(search, "i");
@@ -342,42 +352,36 @@ exports.updateStudent = async (req, res) => {
     }
 
     // Update Student fields
-    // fields that are direct updates
-    if (rollNumber) student.rollNumber = rollNumber;
-    if (dateOfBirth) student.dateOfBirth = dateOfBirth;
-    if (address) student.address = address;
-    if (parentContact) student.parentContact = parentContact;
+    if (rollNumber !== undefined) student.rollNumber = rollNumber;
 
-    // Handle Class Change and Denormalized Fields
-    // If classId is provided and different from current, OR if it's the same but we want to ensure consistency
-    // We prioritize consistency.
-    const newClassId = classId || req.body.class; // Handle potential naming differences
-
-    if (newClassId && newClassId.toString() !== student.class.toString()) {
-      const classObj = await Class.findById(newClassId);
-      if (!classObj) {
-        return res
-          .status(404)
-          .json({ success: false, message: "Class not found" });
+    // Handle Class and Department assignment
+    const providedClassId = classId || req.body.class;
+    if (providedClassId !== undefined) { // Check if classId was explicitly provided
+      if (providedClassId && providedClassId !== "") {
+        const classObj = await Class.findById(providedClassId);
+        if (classObj) {
+          student.class = classObj._id;
+          student.department = classObj.department;
+        } else {
+          // If classId is provided but not found, or invalid, set to undefined
+          student.class = undefined;
+          // Optionally, you might want to clear department too if class is cleared
+          // student.department = undefined;
+        }
+      } else if (providedClassId === "") { // Explicitly clearing the class
+        student.class = undefined;
+        // student.department = undefined; // Clear department if class is cleared
       }
-
-      student.class = classObj._id;
-      student.department = classObj.department;
-      student.year = classObj.year;
-      student.semester = classObj.semester;
-      student.division = classObj.division;
-
-      // If we change class, we might need to reset division if the new class has a fixed division, 
-      // but usually the class object determines the division.
-      // If the frontend also sent 'division' or others, the classObj values should likely take precedence 
-      // for department/year/semester to ensure consistency with the class.
-    } else {
-      // If class didn't change, but other fields like division were manually sent
-      if (division) student.division = division;
-      if (department) student.department = department; // allow manual override if class not changing? Better to trust class.
-      if (year) student.year = year;
-      if (semester) student.semester = semester;
     }
+
+    // Direct updates for other fields (handle empty strings as undefined)
+    if (department !== undefined) student.department = department || undefined;
+    if (year !== undefined) student.year = year || undefined;
+    if (semester !== undefined) student.semester = semester || undefined;
+    if (division !== undefined) student.division = division || undefined;
+    if (dateOfBirth !== undefined) student.dateOfBirth = dateOfBirth || undefined;
+    if (address !== undefined) student.address = address || undefined;
+    if (parentContact !== undefined) student.parentContact = parentContact || undefined;
 
     await student.save();
 
@@ -435,6 +439,7 @@ exports.createTeacher = async (req, res) => {
       phone,
       employeeId,
       department,
+      course,
       qualification,
       specialization,
     } = req.body;
@@ -465,7 +470,8 @@ exports.createTeacher = async (req, res) => {
     const teacher = await Teacher.create({
       userId: user._id,
       employeeId: finalEmployeeId,
-      department,
+      department: Array.isArray(department) ? department : [department],
+      course: course ? (Array.isArray(course) ? course : [course]) : [],
       qualification,
       specialization,
       plainPassword: finalPassword,
