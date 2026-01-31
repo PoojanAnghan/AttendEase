@@ -82,21 +82,9 @@
               <td>{{ teacher.department?.name }}</td>
               <td>{{ teacher.qualification }}</td>
               <td>
-                <div class="mb-2">
-                  <div *ngIf="getTeacherAssignments(teacher._id).length > 0" class="d-flex flex-wrap gap-2">
-                    <span *ngFor="let assign of getTeacherAssignments(teacher._id)" class="badge bg-info text-dark"
-                      [title]="assign.subjectId?.name + ' - ' + assign.classId?.className + ' (Yr' + assign.year + ' Sem' + assign.semester + ')'">
-                      {{ assign.subjectId?.name | slice:0:15 }}{{ (assign.subjectId?.name | slice:15).length > 0 ? '...'
-                      : '' }}
-                      <i class="bi bi-square-fill" style="font-size: 0.5em;"></i>
-                    </span>
-                  </div>
-                  <div *ngIf="getTeacherAssignments(teacher._id).length === 0" class="text-muted">
-                    <small><i class="bi bi-info-circle"></i> No assignments</small>
-                  </div>
-                </div>
-                <button class="btn btn-sm btn-outline-primary" (click)="openAssignmentModal(teacher)">
-                  <i class="bi bi-plus-circle"></i> Assign
+                <button class="btn btn-sm btn-outline-info" (click)="openAssignmentModal(teacher)">
+                  <i class="bi bi-info-circle me-1"></i>
+                  View / Assign ({{ getTeacherAssignments(teacher._id).length }})
                 </button>
               </td>
               <td>

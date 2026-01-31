@@ -122,9 +122,11 @@ export class TeacherManagementComponent implements OnInit {
     // teacher.department is an ID string.
 
     if (teacher.department) {
+      const teacherDeptId = typeof teacher.department === 'object' ? teacher.department._id : teacher.department;
+
       this.filteredSubjects = this.subjects.filter(s => {
-        const subjectDeptId = s.department?._id || s.department;
-        return subjectDeptId === teacher.department;
+        const subjectDeptId = typeof s.department === 'object' ? s.department._id : s.department;
+        return subjectDeptId === teacherDeptId;
       });
     } else {
       this.filteredSubjects = [];
