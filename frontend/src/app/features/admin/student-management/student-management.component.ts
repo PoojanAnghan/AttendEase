@@ -107,10 +107,20 @@ export class StudentManagementComponent implements OnInit, OnDestroy {
     this.loadData();
   }
 
-  getDepartments(): string[] {
-    // Use classes to get all available departments, ensuring dropdown options remain even when filtering
-    const departments = this.classes.map(c => c.department).filter(Boolean);
-    return [...new Set(departments)];
+  getDepartments(): any[] {
+    const departmentsMap = new Map();
+    this.classes.forEach(c => {
+      if (c.department && c.department._id) {
+        if (!departmentsMap.has(c.department._id)) {
+          departmentsMap.set(c.department._id, {
+            _id: c.department._id,
+            name: c.department.name
+          });
+        }
+      }
+    });
+
+    return Array.from(departmentsMap.values());
   }
 
   toggleSelectAll(): void {

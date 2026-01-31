@@ -76,7 +76,7 @@
                 <strong>{{ subject.code }}</strong>
               </td>
               <td>{{ subject.name }}</td>
-              <td>{{ subject.department }}</td>
+              <td>{{ subject.department?.name }}</td>
               <td>
                 <span *ngFor="let cls of subject.classes" class="badge bg-primary me-1 mb-1">
                   {{ cls?.className || cls?.name || "N/A" }}
@@ -131,11 +131,9 @@
               <select class="form-select" [(ngModel)]="bulkUpdateForm.department" name="bulkDepartment"
                 (change)="onBulkDepartmentChange()">
                 <option value="">Select Department</option>
-                <option value="Computer Science">Computer Science</option>
-                <option value="Information Technology">Information Technology</option>
-                <option value="Electronics">Electronics</option>
-                <option value="Mechanical">Mechanical</option>
-                <option value="Civil">Civil</option>
+                <option *ngFor="let dept of getDepartments()" [value]="dept">
+                  {{ dept }}
+                </option>
               </select>
             </div>
 
@@ -152,9 +150,9 @@
                   <div *ngFor="let cls of filteredBulkClasses" class="form-check dropdown-item">
                     <input class="form-check-input" type="checkbox" [id]="'bulk-class-' + cls._id"
                       [checked]="isClassSelected(cls._id, true)"
-                      (change)="toggleBulkClassSelection(cls._id, cls.department)">
+                      (change)="toggleBulkClassSelection(cls._id, cls.department?.name)">
                     <label class="form-check-label w-100" [for]="'bulk-class-' + cls._id">
-                      {{ cls.className || cls.name }} ({{ cls.department }})
+                      {{ cls.className || cls.name }} ({{ cls.department?.name }})
                     </label>
                   </div>
                   <div *ngIf="filteredBulkClasses.length === 0" class="text-muted text-center p-2">

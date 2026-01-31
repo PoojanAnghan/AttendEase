@@ -74,7 +74,7 @@ export class SubjectManagementComponent implements OnInit {
     const dept = this.bulkUpdateForm.department;
 
     if (dept) {
-      this.filteredBulkClasses = this.classes.filter(c => c.department === dept);
+      this.filteredBulkClasses = this.classes.filter(c => c.department?.name === dept);
       this.bulkUpdateForm.classes = this.bulkUpdateForm.classes.filter(id =>
         this.filteredBulkClasses.some(c => c._id === id)
       );
@@ -84,7 +84,7 @@ export class SubjectManagementComponent implements OnInit {
   }
 
   // Toggle class selection (with auto department logic)
-  toggleBulkClassSelection(classId: string, clsDepartment?: string): void {
+  toggleBulkClassSelection(classId: string, clsDepartmentName?: string): void {
     const index = this.bulkUpdateForm.classes.indexOf(classId);
 
     if (index > -1) {
@@ -97,9 +97,9 @@ export class SubjectManagementComponent implements OnInit {
       this.bulkUpdateForm.classes.push(classId);
 
       // Auto-set department if none selected
-      if (!this.bulkUpdateForm.department && clsDepartment) {
-        this.bulkUpdateForm.department = clsDepartment;
-        this.filteredBulkClasses = this.classes.filter(c => c.department === clsDepartment);
+      if (!this.bulkUpdateForm.department && clsDepartmentName) {
+        this.bulkUpdateForm.department = clsDepartmentName;
+        this.filteredBulkClasses = this.classes.filter(c => c.department?.name === clsDepartmentName);
       }
     }
   }
@@ -111,14 +111,14 @@ export class SubjectManagementComponent implements OnInit {
         subject.code?.toLowerCase().includes(this.searchText.toLowerCase());
 
       const matchesDepartment = !this.filterDepartment ||
-        subject.department === this.filterDepartment;
+        subject.department?.name === this.filterDepartment;
 
       return matchesSearch && matchesDepartment;
     });
   }
 
   getDepartments(): string[] {
-    const departments = this.subjects.map(s => s.department).filter(Boolean);
+    const departments = this.subjects.map(s => s.department?.name).filter(Boolean);
     return [...new Set(departments)];
   }
 

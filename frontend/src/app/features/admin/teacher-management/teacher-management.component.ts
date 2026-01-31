@@ -96,13 +96,13 @@ export class TeacherManagementComponent implements OnInit {
     // Filter subjects based on teacher's department
     // The department might be an object (populated) or string ID
     const teacherDeptName = typeof teacher.department === 'object' ? teacher.department.name : teacher.department;
-    
+
     // Check if we need to match by ID or Name. 
     // Looking at the data loading, subjects populate department with "name".
     // Teacher's department usually comes as string name in the table view (based on getDepartments unique string logic).
     // Let's verify how teacher data is structured. 
     // In getAllTeachers, it populates userId and subjects. Department seems to be a string in the table.
-    
+
     // Wait, let's look at the Teacher Model. department is an ObjectId ref to Department.
     // In 'filteredTeachers' loop in HTML: {{ teacher.department }}
     // The getDepartments() method does: this.teachers.map(t => t.department)
@@ -110,26 +110,26 @@ export class TeacherManagementComponent implements OnInit {
     // The 'getAllTeachers' controller does NOT populate department. So it is likely just the ID string.
     // Wait, if it is just ID, then {{ teacher.department }} in HTML would show ID. 
     // BUT the prompt says "department matches the selected teacher’s department".
-    
+
     // Let's check getAllTeachers response in admin.controller.js.
     // exports.getAllTeachers = async (req, res) => { ... .populate("userId", ...).populate("subjects"); } 
     // It does NOT populate department.
-    
+
     // However, in getAllSubjects:
     // .populate("department", "name")
-    
+
     // So subject.department is an object { _id, name }.
     // teacher.department is an ID string.
-    
+
     if (teacher.department) {
-       this.filteredSubjects = this.subjects.filter(s => {
-          const subjectDeptId = s.department?._id || s.department;
-          return subjectDeptId === teacher.department;
-       });
+      this.filteredSubjects = this.subjects.filter(s => {
+        const subjectDeptId = s.department?._id || s.department;
+        return subjectDeptId === teacher.department;
+      });
     } else {
-       this.filteredSubjects = [];
+      this.filteredSubjects = [];
     }
-    
+
     this.showAssignmentModal = true;
   }
 
@@ -225,14 +225,14 @@ export class TeacherManagementComponent implements OnInit {
         teacher.employeeId?.toLowerCase().includes(this.searchText.toLowerCase());
 
       const matchesDepartment = !this.filterDepartment ||
-        teacher.department === this.filterDepartment;
+        teacher.department?.name === this.filterDepartment;
 
       return matchesSearch && matchesDepartment;
     });
   }
 
   getDepartments(): string[] {
-    const departments = this.teachers.map(t => t.department).filter(Boolean);
+    const departments = this.teachers.map(t => t.department?.name).filter(Boolean);
     return [...new Set(departments)];
   }
 

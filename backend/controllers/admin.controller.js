@@ -212,9 +212,10 @@ exports.createStudent = async (req, res) => {
       lastSemesterUpdate: new Date(),
     });
 
-    const populatedStudent = await Student.findById(student._id).populate(
-      "userId class"
-    );
+    const populatedStudent = await Student.findById(student._id)
+      .populate("userId", "name email phone isActive")
+      .populate("class", "name")
+      .populate("department", "name");
 
     res.status(201).json({
       success: true,
@@ -248,36 +249,12 @@ exports.getAllStudents = async (req, res) => {
         { "userId.email": searchRegex },
         { rollNumber: searchRegex }
       ];
-
-      // Note: If you have other numeric fields to search, add conditional checks here.
-      // But typically name/email/rollNumber covers most needs. 
-      // Mongoose might cast string regex to fail on number fields if not careful, 
-      // but 'rollNumber' is a String in the model usually. 
-      // Let's assume userId is populated, so we need to filter on populated fields.
-      // Filtering on populated fields in Mongoose requires a slightly different approach 
-      // or using aggregate.
-      // However, a simple approach for 'userId.name' with find() requires using 
-      // aggregate or filtering in memory if we really want to search populated docs efficiently without aggregate.
-      // BUT for simplicity in this codebase which uses standard .find(),
-      // searching on populated fields like 'userId.name' isn't directly possible 
-      // inside the top-level query unless we use aggregate lookup.
-
-      // ALTERNATIVE STRATEGY:
-      // Since we need to filter by name/email (which are on User), we have two options:
-      // 1. Aggregate.
-      // 2. Find matching Users first, then find Students with those userIds.
-
-      // Let's go with Approach 2: Find Users first if search is present.
     }
-
-    // --- REVISED APPROACH FOR MANAGEABLE COMPLEXITY ---
-    // 1. Build Student filters (direct fields)
-    // 2. Build User filters (if search involves name/email)
 
     let studentQuery = {};
 
     if (classId) studentQuery.class = classId;
-    if (department) studentQuery.department = department;
+    if (department) studentQuery.department = department; // ID expected here
     if (year) studentQuery.year = year;
     if (semester) studentQuery.semester = semester;
 
@@ -301,7 +278,8 @@ exports.getAllStudents = async (req, res) => {
 
     const students = await Student.find(studentQuery)
       .populate("userId", "name email phone isActive")
-      .populate("class");
+      .populate("class")
+      .populate("department", "name");
 
     res.status(200).json({
       success: true,
@@ -396,7 +374,8 @@ exports.updateStudent = async (req, res) => {
 
     const updatedStudent = await Student.findById(student._id)
       .populate("userId", "name email phone isActive")
-      .populate("class");
+      .populate("class")
+      .populate("department", "name");
 
     res.status(200).json({
       success: true,
@@ -485,7 +464,7 @@ exports.createTeacher = async (req, res) => {
 
     const populatedTeacher = await Teacher.findById(teacher._id).populate(
       "userId subjects"
-    );
+    ).populate("department", "name");
 
     res.status(201).json({
       success: true,
@@ -503,7 +482,8 @@ exports.getAllTeachers = async (req, res) => {
   try {
     const teachers = await Teacher.find()
       .populate("userId", "name email phone isActive")
-      .populate("subjects");
+      .populate("subjects")
+      .populate("department", "name");
 
     res.status(200).json({
       success: true,
@@ -551,7 +531,8 @@ exports.updateTeacher = async (req, res) => {
 
     const updatedTeacher = await Teacher.findById(teacher._id)
       .populate("userId", "name email phone isActive")
-      .populate("subjects");
+      .populate("subjects")
+      .populate("department", "name");
 
     res.status(200).json({
       success: true,

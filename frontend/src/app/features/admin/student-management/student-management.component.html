@@ -40,8 +40,8 @@
           <label class="form-label">Department</label>
           <select class="form-select" [(ngModel)]="filterDepartment" (ngModelChange)="applyFilters()">
             <option value="">All</option>
-            <option *ngFor="let dept of getDepartments()" [value]="dept">
-              {{ dept }}
+            <option *ngFor="let dept of getDepartments()" [value]="dept._id">
+              {{ dept.name }}
             </option>
           </select>
         </div>
@@ -114,7 +114,7 @@
               <td>{{ student.class?.name }}</td>
               <td>{{ student.year }}/{{ student.semester }}</td>
               <td>{{ student.division }}</td>
-              <td>{{ student.department }}</td>
+              <td>{{ student.department?.name || student.department }}</td>
               <td>
                 <button class="btn btn-sm btn-primary me-1" (click)="openEditModal(student)">
                   <i class="bi bi-pencil"></i>
