@@ -68,7 +68,8 @@ export class ClassManagementComponent implements OnInit {
     };
 
     if (year === null) {
-      this.bulkAllowedSemesters = [];
+      // Restore initial allowed semesters based on selected classes
+      this.populateInitialSemesters();
       this.bulkUpdateForm.semester = null;
       return;
     }
@@ -212,8 +213,40 @@ export class ClassManagementComponent implements OnInit {
       academicYear: ''
     };
 
-    this.bulkAllowedSemesters = [];
+    // Populate allowed semesters based on selected classes' current years
+    this.populateInitialSemesters();
     this.showBulkUpdateModal = true;
+  }
+
+  populateInitialSemesters(): void {
+    const selectedClassIds = Array.from(this.selectedClasses);
+    const selectedClassObjects = this.classes.filter(c => selectedClassIds.includes(c._id));
+    
+    if (selectedClassObjects.length === 0) {
+      this.bulkAllowedSemesters = [];
+      return;
+    }
+
+    // Get unique years from selected classes
+    const years = [...new Set(selectedClassObjects.map(c => c.year).filter(Boolean))];
+    
+    const map: Record<number, number[]> = {
+      1: [1, 2],
+      2: [3, 4],
+      3: [5, 6],
+      4: [7, 8],
+    };
+
+    if (years.length === 1) {
+      // All selected classes have the same year - show semesters for that year
+      this.bulkAllowedSemesters = map[years[0]] || [];
+    } else if (years.length > 1) {
+      // Multiple years selected - show all possible semesters
+      this.bulkAllowedSemesters = [1, 2, 3, 4, 5, 6, 7, 8];
+    } else {
+      // No valid years found
+      this.bulkAllowedSemesters = [];
+    }
   }
 
 
@@ -224,13 +257,40 @@ export class ClassManagementComponent implements OnInit {
     }
 
     // Year–semester validation
-    if (
-      this.bulkUpdateForm.year !== null &&
-      this.bulkUpdateForm.semester !== null &&
-      !this.bulkAllowedSemesters.includes(this.bulkUpdateForm.semester)
-    ) {
-      alert('Selected semester does not match selected year');
-      return;
+    if (this.bulkUpdateForm.year !== null && this.bulkUpdateForm.semester !== null) {
+      // Both year and semester are being updated - validate compatibility
+      const map: Record<number, number[]> = {
+        1: [1, 2],
+        2: [3, 4],
+        3: [5, 6],
+        4: [7, 8],
+      };
+      const allowedForYear = map[this.bulkUpdateForm.year] || [];
+      if (!allowedForYear.includes(this.bulkUpdateForm.semester)) {
+        alert('Selected semester does not match selected year');
+        return;
+      }
+    } else if (this.bulkUpdateForm.year === null && this.bulkUpdateForm.semester !== null) {
+      // Only semester is being updated - validate against each class's current year
+      const selectedClassIds = Array.from(this.selectedClasses);
+      const selectedClassObjects = this.classes.filter(c => selectedClassIds.includes(c._id));
+      
+      const map: Record<number, number[]> = {
+        1: [1, 2],
+        2: [3, 4],
+        3: [5, 6],
+        4: [7, 8],
+      };
+      
+      const incompatibleClasses = selectedClassObjects.filter(cls => {
+        const allowedForClassYear = map[cls.year] || [];
+        return !allowedForClassYear.includes(this.bulkUpdateForm.semester!);
+      });
+      
+      if (incompatibleClasses.length > 0) {
+        alert(`Cannot update semester to ${this.bulkUpdateForm.semester} for classes in year ${incompatibleClasses[0].year}. Please select a compatible semester or update the year as well.`);
+        return;
+      }
     }
 
     const updateData: any = {};

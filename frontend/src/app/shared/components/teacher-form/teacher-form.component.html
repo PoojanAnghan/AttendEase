@@ -62,11 +62,11 @@
                             <label class="form-label">Employee ID <small class="text-muted">(Auto-generated if
                                     empty)</small></label>
                             <input type="text" class="form-control" name="employeeId"
-                                [(ngModel)]="teacherForm.employeeId" pattern="^[A-Z0-9]+$" [readonly]="isEdit"
+                                [(ngModel)]="teacherForm.employeeId" pattern="^[A-Z0-9_-]+$" [readonly]="isEdit"
                                 #employeeId="ngModel" />
 
                             <div class="text-danger small" *ngIf="employeeId.invalid && employeeId.touched">
-                                Employee ID must contain only capital letters and numbers
+                                Employee ID must contain only capital letters, numbers, underscores, and hyphens
                             </div>
                         </div>
                         <div class="col-md-6">
