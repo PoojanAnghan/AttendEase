@@ -45,8 +45,17 @@ exports.createCourse = async (req, res) => {
 // @access  Private/Admin
 exports.getAllCourses = async (req, res) => {
   try {
-    const { activeOnly } = req.query;
-    const query = activeOnly === 'true' ? { isActive: true } : {};
+    const { activeOnly, department } = req.query; // department can be a comma-separated string
+    const query = {};
+
+    if (activeOnly === 'true') {
+      query.isActive = true;
+    }
+
+    if (department) {
+      const deptIds = department.split(',');
+      query.department = { $in: deptIds };
+    }
 
     const courses = await Course.find(query).populate("department", "name code");
 
@@ -483,7 +492,8 @@ exports.getAllTeachers = async (req, res) => {
     const teachers = await Teacher.find()
       .populate("userId", "name email phone isActive")
       .populate("subjects")
-      .populate("department", "name");
+      .populate("department", "name")
+      .populate("course", "name code");
 
     res.status(200).json({
       success: true,
@@ -500,39 +510,46 @@ exports.getAllTeachers = async (req, res) => {
 // @access  Private/Admin
 exports.updateTeacher = async (req, res) => {
   try {
-    const { name, email, phone, department, qualification, specialization } =
-      req.body;
+    const {
+      name,
+      email,
+      employeeId,
+      department,
+      course,
+      qualification,
+      specialization,
+      phone,
+    } = req.body;
 
     const teacher = await Teacher.findById(req.params.id);
 
     if (!teacher) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Teacher not found" });
+      return res.status(404).json({ success: false, message: "Teacher not found" });
     }
 
-    if (name || email || phone) {
-      await User.findByIdAndUpdate(
-        teacher.userId,
-        {
-          ...(name && { name }),
-          ...(email && { email }),
-          ...(phone && { phone }),
-        },
-        { new: true, runValidators: true }
-      );
+    // Update user details
+    const user = await User.findById(teacher.userId);
+    if (user) {
+      user.name = name || user.name;
+      user.email = email || user.email;
+      user.phone = phone || user.phone;
+      await user.save();
     }
 
-    if (department !== undefined) teacher.department = department;
-    if (qualification !== undefined) teacher.qualification = qualification;
-    if (specialization !== undefined) teacher.specialization = specialization;
+    // Update teacher details
+    teacher.employeeId = employeeId || teacher.employeeId;
+    if (department) teacher.department = Array.isArray(department) ? department : [department];
+    if (course) teacher.course = Array.isArray(course) ? course : [course];
+    teacher.qualification = qualification || teacher.qualification;
+    teacher.specialization = specialization || teacher.specialization;
 
     await teacher.save();
 
     const updatedTeacher = await Teacher.findById(teacher._id)
       .populate("userId", "name email phone isActive")
       .populate("subjects")
-      .populate("department", "name");
+      .populate("department", "name")
+      .populate("course", "name code");
 
     res.status(200).json({
       success: true,

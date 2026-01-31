@@ -71,16 +71,131 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Department</label>
-                            <select class="form-select" name="department" [(ngModel)]="teacherForm.department" required
-                                #department="ngModel">
-                                <option value="">Select Department</option>
-                                <option *ngFor="let dept of departments" [value]="dept._id">
-                                    {{ dept.name }}
-                                </option>
-                            </select>
 
-                            <div class="text-danger small" *ngIf="department.invalid && department.touched">
-                                Department is required
+                            <!-- Custom Chip Dropdown -->
+                            <div class="position-relative">
+                                <!-- Input-like container -->
+                                <div class="form-control d-flex flex-wrap gap-1 align-items-center"
+                                    (click)="toggleDepartmentDropdown($event)"
+                                    style="min-height: 38px; cursor: pointer;">
+
+                                    <span *ngFor="let dept of getSelectedDepartments()"
+                                        class="badge bg-light text-dark border d-flex align-items-center">
+                                        {{ dept.name }}
+                                        <i class="bi bi-x ms-2" style="cursor: pointer;"
+                                            (click)="removeDepartment(dept._id); $event.stopPropagation()"></i>
+                                    </span>
+
+                                    <span *ngIf="teacherForm.department.length === 0" class="text-muted small">
+                                        Select Department...
+                                    </span>
+                                </div>
+
+                                <!-- Dropdown Menu -->
+                                <div *ngIf="showDepartmentDropdown" class="card position-absolute w-100 shadow-sm mt-1"
+                                    style="z-index: 1000; max-height: 200px;" (click)="$event.stopPropagation()">
+
+                                    <div class="card-header py-1 px-2 bg-white">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="selectAllDepts"
+                                                [checked]="teacherForm.department.length === departments.length"
+                                                (change)="selectAllDepartments()">
+                                            <label class="form-check-label small" for="selectAllDepts">
+                                                Select All
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <div class="card-body p-0" style="overflow-y: auto;">
+                                        <div class="list-group list-group-flush">
+                                            <div *ngFor="let dept of departments"
+                                                class="list-group-item py-1 px-2 border-0">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox"
+                                                        [id]="'dept_' + dept._id"
+                                                        [checked]="isDepartmentSelected(dept._id)"
+                                                        (change)="toggleDepartment(dept._id)">
+                                                    <label class="form-check-label w-100" [for]="'dept_' + dept._id"
+                                                        style="cursor: pointer;">
+                                                        {{ dept.name }}
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <small class="text-danger"
+                                *ngIf="teacherForm.department.length === 0 && teacherNgForm.submitted">
+                                At least one department is required
+                            </small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Course <small class="text-muted">(Optional)</small></label>
+
+                            <!-- Custom Chip Dropdown -->
+                            <div class="position-relative">
+                                <!-- Input-like container -->
+                                <div class="form-control d-flex flex-wrap gap-1 align-items-center"
+                                    [class.bg-light]="teacherForm.department.length === 0"
+                                    [style.cursor]="teacherForm.department.length === 0 ? 'not-allowed' : 'pointer'"
+                                    (click)="toggleCourseDropdown($event)" style="min-height: 38px;">
+
+                                    <span *ngFor="let course of getSelectedCourses()"
+                                        class="badge bg-light text-dark border d-flex align-items-center">
+                                        {{ course.name }} ({{ course.code }})
+                                        <i class="bi bi-x ms-2" style="cursor: pointer;"
+                                            (click)="removeCourse(course._id); $event.stopPropagation()"></i>
+                                    </span>
+
+                                    <span *ngIf="teacherForm.department.length === 0" class="text-muted small">
+                                        Select Department First
+                                    </span>
+                                    <span *ngIf="teacherForm.department.length > 0 && teacherForm.course.length === 0"
+                                        class="text-muted small">
+                                        Select Course...
+                                    </span>
+                                </div>
+
+                                <!-- Dropdown Menu -->
+                                <div *ngIf="showCourseDropdown && teacherForm.department.length > 0"
+                                    class="card position-absolute w-100 shadow-sm mt-1"
+                                    style="z-index: 1000; max-height: 200px;" (click)="$event.stopPropagation()">
+
+                                    <div class="card-header py-1 px-2 bg-white">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="selectAllCourses"
+                                                [checked]="teacherForm.course.length === availableCourses.length && availableCourses.length > 0"
+                                                (change)="selectAllCourses()">
+                                            <label class="form-check-label small" for="selectAllCourses">
+                                                Select All
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <div class="card-body p-0" style="overflow-y: auto;">
+                                        <div class="list-group list-group-flush">
+                                            <div *ngFor="let course of availableCourses"
+                                                class="list-group-item py-1 px-2 border-0">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox"
+                                                        [id]="'course_' + course._id"
+                                                        [checked]="isCourseSelected(course._id)"
+                                                        (change)="toggleCourse(course._id)">
+                                                    <label class="form-check-label w-100" [for]="'course_' + course._id"
+                                                        style="cursor: pointer;">
+                                                        {{ course.name }} ({{ course.code }})
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div *ngIf="availableCourses.length === 0"
+                                                class="text-center py-2 text-muted small">
+                                                No courses available for selected department(s)
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                         <div class="col-md-6">

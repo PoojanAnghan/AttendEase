@@ -58,6 +58,7 @@
               <th>Email</th>
               <th>Password</th>
               <th>Department</th>
+              <th>Course</th>
               <th>Qualification</th>
               <th>Assignments</th>
               <th>Actions</th>
@@ -79,7 +80,17 @@
                   teacher.plainPassword || "••••••"
                   }}</span>
               </td>
-              <td>{{ teacher.department?.name }}</td>
+              <td>
+                <span *ngFor="let d of getTeacherDepartments(teacher); let last = last">
+                  {{ d.name }}{{ !last ? ', ' : '' }}
+                </span>
+              </td>
+              <td>
+                <span *ngFor="let c of getTeacherCourses(teacher); let last = last">
+                  {{ c.code }}{{ !last ? ', ' : '' }}
+                </span>
+                <span *ngIf="getTeacherCourses(teacher).length === 0">-</span>
+              </td>
               <td>{{ teacher.qualification }}</td>
               <td>
                 <button class="btn btn-sm btn-outline-info" (click)="openAssignmentModal(teacher)">

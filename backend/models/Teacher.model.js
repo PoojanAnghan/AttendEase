@@ -13,11 +13,14 @@ const teacherSchema = new mongoose.Schema(
       unique: true,
       trim: true,
     },
-    department: {
+    department: [{
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Department',
-      required: true,
-    },
+    }],
+    course: [{
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Course',
+    }],
     qualification: {
       type: String,
       trim: true,

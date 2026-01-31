@@ -80,6 +80,16 @@ export class TeacherManagementComponent implements OnInit {
     });
   }
 
+  getTeacherDepartments(teacher: any): any[] {
+    if (!teacher.department) return [];
+    return Array.isArray(teacher.department) ? teacher.department : [teacher.department];
+  }
+
+  getTeacherCourses(teacher: any): any[] {
+    if (!teacher.course) return [];
+    return Array.isArray(teacher.course) ? teacher.course : [teacher.course];
+  }
+
   loadTeachers(): void {
     this.loadData();
   }
@@ -93,40 +103,16 @@ export class TeacherManagementComponent implements OnInit {
     this.assignmentForm.teacherId = teacher._id;
     this.filteredClassesForSubject = [...this.classes]; // Show all classes initially
 
-    // Filter subjects based on teacher's department
-    // The department might be an object (populated) or string ID
-    const teacherDeptName = typeof teacher.department === 'object' ? teacher.department.name : teacher.department;
+    // Filter subjects based on teacher's departments
+    const teacherDepts = this.getTeacherDepartments(teacher);
 
-    // Check if we need to match by ID or Name. 
-    // Looking at the data loading, subjects populate department with "name".
-    // Teacher's department usually comes as string name in the table view (based on getDepartments unique string logic).
-    // Let's verify how teacher data is structured. 
-    // In getAllTeachers, it populates userId and subjects. Department seems to be a string in the table.
-
-    // Wait, let's look at the Teacher Model. department is an ObjectId ref to Department.
-    // In 'filteredTeachers' loop in HTML: {{ teacher.department }}
-    // The getDepartments() method does: this.teachers.map(t => t.department)
-    // If 'department' is an ObjectId, it would display [object Object] if not handled.
-    // The 'getAllTeachers' controller does NOT populate department. So it is likely just the ID string.
-    // Wait, if it is just ID, then {{ teacher.department }} in HTML would show ID. 
-    // BUT the prompt says "department matches the selected teacher’s department".
-
-    // Let's check getAllTeachers response in admin.controller.js.
-    // exports.getAllTeachers = async (req, res) => { ... .populate("userId", ...).populate("subjects"); } 
-    // It does NOT populate department.
-
-    // However, in getAllSubjects:
-    // .populate("department", "name")
-
-    // So subject.department is an object { _id, name }.
-    // teacher.department is an ID string.
-
-    if (teacher.department) {
-      const teacherDeptId = typeof teacher.department === 'object' ? teacher.department._id : teacher.department;
+    if (teacherDepts.length > 0) {
+      // Create Set of department IDs for efficient lookup
+      const teacherDeptIds = new Set(teacherDepts.map(d => typeof d === 'object' ? d._id : d));
 
       this.filteredSubjects = this.subjects.filter(s => {
         const subjectDeptId = typeof s.department === 'object' ? s.department._id : s.department;
-        return subjectDeptId === teacherDeptId;
+        return teacherDeptIds.has(subjectDeptId);
       });
     } else {
       this.filteredSubjects = [];
@@ -227,14 +213,16 @@ export class TeacherManagementComponent implements OnInit {
         teacher.employeeId?.toLowerCase().includes(this.searchText.toLowerCase());
 
       const matchesDepartment = !this.filterDepartment ||
-        teacher.department?.name === this.filterDepartment;
+        this.getTeacherDepartments(teacher).some(d => d.name === this.filterDepartment);
 
       return matchesSearch && matchesDepartment;
     });
   }
 
   getDepartments(): string[] {
-    const departments = this.teachers.map(t => t.department?.name).filter(Boolean);
+    const departments = this.teachers.flatMap(t =>
+      this.getTeacherDepartments(t).map((d: any) => d.name)
+    ).filter(Boolean);
     return [...new Set(departments)];
   }
 

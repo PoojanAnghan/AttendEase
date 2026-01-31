@@ -132,11 +132,7 @@ export class AdminService {
   }
 
   // Courses
-  getAllCourses(activeOnly?: boolean): Observable<any> {
-    let params: any = {};
-    if (activeOnly) {
-      params.activeOnly = 'true';
-    }
+  getAllCourses(params?: any): Observable<any> {
     return this.http.get(`${this.apiUrl}/courses`, { params });
   }
 
