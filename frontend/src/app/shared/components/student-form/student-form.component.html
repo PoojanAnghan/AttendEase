@@ -32,41 +32,13 @@
                             <label class="form-label">Phone</label>
                             <input type="text" class="form-control" [(ngModel)]="studentForm.phone" name="phone" />
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Roll Number
-                                <small class="text-muted">(Auto-generated if empty)</small></label>
-                            <input type="text" class="form-control" [(ngModel)]="studentForm.rollNumber"
-                                name="rollNumber" placeholder="Auto: STU0001, STU0002..." [readonly]="isEdit"
-                                [class.bg-light]="isEdit" />
-                            <small class="form-text text-muted">{{
-                                isEdit
-                                ? "Cannot change roll number"
-                                : "Leave empty to auto-generate"
-                                }}</small>
-                        </div>
-                        <!-- Department (Start of Hierarchy) -->
-                        <div class="col-md-6">
-                            <label class="form-label">Department</label>
-                            <select class="form-select" name="department" [(ngModel)]="studentForm.department"
-                                (change)="onDepartmentChange()" required #department="ngModel">
-                                <option value="">Select Department</option>
-                                <option *ngFor="let dept of departments" [value]="dept._id">
-                                    {{ dept.name }}
-                                </option>
-                            </select>
-                            <div class="text-danger small" *ngIf="department.invalid && department.touched">
-                                Department is required
-                            </div>
-                        </div>
-
-                        <!-- Course (Dependent on Dept) -->
+                        <!-- Course (First in Hierarchy) -->
                         <div class="col-md-6">
                             <label class="form-label">Course</label>
                             <select class="form-select" name="course" [(ngModel)]="studentForm.course"
-                                (change)="onCourseChange()" [disabled]="!studentForm.department" required
-                                #course="ngModel">
+                                (change)="onCourseChange()" required #course="ngModel">
                                 <option value="">Select Course</option>
-                                <option *ngFor="let c of filteredCourses" [value]="c._id">
+                                <option *ngFor="let c of courses" [value]="c._id">
                                     {{ c.name }} ({{ c.code }})
                                 </option>
                             </select>
@@ -75,23 +47,24 @@
                             </div>
                         </div>
 
-                        <!-- Division (Dependent on Course) -->
+                        <!-- Department (Auto-populated) -->
                         <div class="col-md-6">
-                            <label class="form-label">Division</label>
-                            <select class="form-select" name="division" [(ngModel)]="studentForm.division"
-                                (change)="onDivisionChange()" [disabled]="!studentForm.course" #division="ngModel">
-                                <option value="">Select Division (Optional)</option>
-                                <option *ngFor="let div of availableDivisions" [value]="div">
-                                    {{ div }}
+                            <label class="form-label">Department</label>
+                            <select class="form-select bg-light" name="department" [(ngModel)]="studentForm.department"
+                                disabled required #department="ngModel">
+                                <option value="">Select Department</option>
+                                <option *ngFor="let dept of departments" [value]="dept._id">
+                                    {{ dept.name }}
                                 </option>
                             </select>
+                            <div class="text-muted small">Auto-populated based on course</div>
                         </div>
 
-                        <!-- Year (Dependent on Division) -->
+                        <!-- Year (Dependent on Course) -->
                         <div class="col-md-6">
                             <label class="form-label">Year</label>
                             <select class="form-select" name="year" [(ngModel)]="studentForm.year"
-                                (change)="onYearChange()" [disabled]="!studentForm.division" #year="ngModel">
+                                (change)="onYearChange()" [disabled]="!studentForm.course" #year="ngModel">
                                 <option [ngValue]="null">Select Year (Optional)</option>
                                 <option *ngFor="let y of availableYears" [ngValue]="y">
                                     {{ y }}
@@ -110,6 +83,29 @@
                                     Semester {{ sem }}
                                 </option>
                             </select>
+                        </div>
+
+                        <!-- Division (Dependent on Semester) -->
+                        <div class="col-md-6">
+                            <label class="form-label">Division</label>
+                            <select class="form-select" name="division" [(ngModel)]="studentForm.division"
+                                (change)="onDivisionChange()" [disabled]="studentForm.semester === null"
+                                #division="ngModel">
+                                <option value="">Select Division (Optional)</option>
+                                <option *ngFor="let div of availableDivisions" [value]="div">
+                                    {{ div }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Roll Number
+                                <small class="text-muted">(Auto-generated)</small></label>
+                            <input type="text" class="form-control bg-light" [(ngModel)]="studentForm.rollNumber"
+                                name="rollNumber" placeholder="Auto: BCA_1_1_A_001..." readonly />
+                            <small class="form-text text-muted">
+                                Generated based on Course, Year, Semester, and Division.
+                            </small>
                         </div>
                     </div>
                 </form>

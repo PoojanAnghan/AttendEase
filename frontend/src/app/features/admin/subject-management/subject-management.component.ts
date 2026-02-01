@@ -21,6 +21,7 @@ export class SubjectManagementComponent implements OnInit {
   showBulkUpdateModal = false;
   searchText = '';
   filterDepartment = '';
+  filterCourse = '';
   selectedSubjects: Set<string> = new Set();
   selectAll = false;
   showBulkClassDropdown = false;
@@ -113,8 +114,16 @@ export class SubjectManagementComponent implements OnInit {
       const matchesDepartment = !this.filterDepartment ||
         subject.department?.name === this.filterDepartment;
 
-      return matchesSearch && matchesDepartment;
+      const matchesCourse = !this.filterCourse ||
+        subject.course?.name === this.filterCourse;
+
+      return matchesSearch && matchesDepartment && matchesCourse;
     });
+  }
+
+  getCourses(): string[] {
+    const courses = this.subjects.map(s => s.course?.name).filter(Boolean);
+    return [...new Set(courses)];
   }
 
   getDepartments(): string[] {

@@ -5,6 +5,7 @@ const {
   createStudent,
   getAllStudents,
   updateStudent,
+  getNextRollNumber,
   deleteStudent,
   createTeacher,
   getAllTeachers,
@@ -32,7 +33,7 @@ const {
   getAllCourses,
   getCourseById,
   updateCourse,
-  deleteCourse,
+  deleteCourse
 } = require("../controllers/admin.controller");
 const { protect, authorize } = require("../middleware/auth.middleware");
 
@@ -47,6 +48,8 @@ router.route("/students")
 router.route("/students/:id")
   .put(updateStudent)
   .delete(deleteStudent);
+
+router.get("/students/next-roll-number", getNextRollNumber);
 
 router.put("/students/auto-progress", autoProgressSemesters);
 

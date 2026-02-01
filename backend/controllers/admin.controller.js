@@ -310,6 +310,51 @@ exports.getAllStudents = async (req, res) => {
   }
 };
 
+// @desc    Get next roll number
+// @route   GET /api/admin/students/next-roll-number
+// @access  Private/Admin
+exports.getNextRollNumber = async (req, res) => {
+  try {
+    const { courseId, year, semester, division } = req.query;
+
+    if (!courseId || !year || !semester || !division) {
+      return res.status(400).json({ success: false, message: "Course, Year, Semester, and Division are required" });
+    }
+
+    const course = await Course.findById(courseId);
+    if (!course) {
+      return res.status(404).json({ success: false, message: "Course not found" });
+    }
+
+    // Pattern: CourseCode_YEAR_SEM_DIVISION_NUMBER
+    const prefix = `${course.code}_${year}_${semester}_${division}_`;
+    const regex = new RegExp(`^${prefix}(\\d+)$`);
+
+    const students = await Student.find({
+      rollNumber: { $regex: regex }
+    }).select('rollNumber');
+
+    let maxNumber = 0;
+    students.forEach(s => {
+      const match = s.rollNumber.match(regex);
+      if (match && match[1]) {
+        const num = parseInt(match[1]);
+        if (num > maxNumber) maxNumber = num;
+      }
+    });
+
+    const nextNumber = (maxNumber + 1).toString().padStart(3, '0');
+    const nextRollNumber = `${prefix}${nextNumber}`;
+
+    res.status(200).json({
+      success: true,
+      nextRollNumber
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 // @desc    Update student
 // @route   PUT /api/admin/students/:id
 // @access  Private/Admin

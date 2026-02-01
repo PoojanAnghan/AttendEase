@@ -2,11 +2,6 @@
   <div class="d-flex justify-content-between align-items-center mb-4">
     <h2 class="fw-bold">Student Management</h2>
     <div>
-      <button class="btn btn-warning me-2" (click)="openBulkUpdateModal()" *ngIf="selectedStudents.size > 0">
-        <i class="bi bi-arrow-repeat me-2"></i>Update Semester ({{
-        selectedStudents.size
-        }})
-      </button>
       <button class="btn btn-danger me-2" (click)="deleteSelected()" *ngIf="selectedStudents.size > 0">
         <i class="bi bi-trash me-2"></i>Delete Selected ({{
         selectedStudents.size
@@ -115,7 +110,7 @@
             <tr *ngFor="let student of students" [class.table-primary]="isSelected(student._id)">
               <td>
                 <input type="checkbox" class="form-check-input" [checked]="isSelected(student._id)"
-                  (click)="toggleSelection(student._id)" />
+                  (change)="toggleSelection(student._id)" />
               </td>
               <td>
                 <strong>{{ student.rollNumber }}</strong>
@@ -162,67 +157,4 @@
 
   <app-student-form #studentFormModal (save)="loadData()"></app-student-form>
 
-  <!-- Bulk Update Semester Modal -->
-  <div class="modal fade" [class.show]="showBulkUpdateModal" [style.display]="showBulkUpdateModal ? 'block' : 'none'">
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header bg-warning">
-          <h5 class="modal-title">
-            <i class="bi bi-arrow-repeat me-2"></i>Update Semester for
-            {{ selectedStudents.size }} Student(s)
-          </h5>
-          <button type="button" class="btn-close" (click)="showBulkUpdateModal = false"></button>
-        </div>
-        <div class="modal-body">
-          <div class="alert alert-info">
-            <i class="bi bi-info-circle me-2"></i>
-            This will update the year and semester for all selected students.
-          </div>
-          <form>
-            <div class="row g-3">
-              <div class="col-md-6">
-                <label class="form-label">Year</label>
-                <select class="form-select" [(ngModel)]="bulkUpdateForm.year" name="year" (change)="onBulkYearChange()">
-                  <option [value]="1">First Year (FY)</option>
-                  <option [value]="2">Second Year (SY)</option>
-                  <option [value]="3">Third Year (TY)</option>
-                  <option [value]="4">Fourth Year (LY)</option>
-                </select>
-              </div>
-              <div class="col-md-6">
-                <label class="form-label">Semester</label>
-                <select class="form-select" [(ngModel)]="bulkUpdateForm.semester" name="semester">
-                  <option *ngFor="let sem of availableBulkSemesters" [value]="sem">Semester {{ sem }}</option>
-                </select>
-              </div>
-              <div class="col-md-6">
-                <label class="form-label">Division (Optional)</label>
-                <input type="text" class="form-control" [(ngModel)]="bulkUpdateForm.division" name="division"
-                  placeholder="Leave empty to keep current" />
-              </div>
-              <div class="col-md-6">
-                <label class="form-label">Assign to Class (Optional)</label>
-                <select class="form-select" [(ngModel)]="bulkUpdateForm.classId" name="class">
-                  <option value="">No Change</option>
-                  <option *ngFor="let cls of classes" [value]="cls._id">
-                    {{ cls.name }}
-                  </option>
-                </select>
-              </div>
-            </div>
-          </form>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" (click)="showBulkUpdateModal = false">
-            Cancel
-          </button>
-          <button type="button" class="btn btn-warning" (click)="bulkUpdateSemester()">
-            <i class="bi bi-check-circle me-2"></i>Update
-            {{ selectedStudents.size }} Student(s)
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="modal-backdrop fade" [class.show]="showBulkUpdateModal" *ngIf="showBulkUpdateModal"></div>
 </div>

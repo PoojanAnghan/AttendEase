@@ -4,8 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
 import { ActivatedRoute } from '@angular/router';
 import { StudentFormComponent } from '../../../shared/components/student-form/student-form.component';
-import { Subject, Subscription, from } from 'rxjs';
-import { debounceTime, distinctUntilChanged, mergeMap, toArray, finalize } from 'rxjs/operators';
+import { Subject, Subscription } from 'rxjs';
+import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
 @Component({
   selector: 'app-student-management',
@@ -24,7 +24,6 @@ export class StudentManagementComponent implements OnInit, OnDestroy {
   classes: any[] = [];
   courses: any[] = [];
   loading = true;
-  showBulkUpdateModal = false;
   searchText = '';
   filterCourse = '';
   filterDivision = '';
@@ -41,27 +40,6 @@ export class StudentManagementComponent implements OnInit, OnDestroy {
   filteredDivisionsOptions: string[] = [];
   filteredYearsOptions: number[] = [];
   filteredSemestersOptions: number[] = [];
-
-  bulkUpdateForm = {
-    year: 1,
-    semester: 1,
-    division: '',
-    classId: ''
-  };
-
-  availableBulkSemesters: number[] = [1, 2];
-
-  onBulkYearChange(): void {
-    const year = Number(this.bulkUpdateForm.year);
-    // Logic: Year 1 -> 1,2; Year 2 -> 3,4; Year 3 -> 5,6; Year 4 -> 7,8
-    const startSem = (year - 1) * 2 + 1;
-    this.availableBulkSemesters = [startSem, startSem + 1];
-
-    // Default to first available semester if current selection is invalid
-    if (!this.availableBulkSemesters.includes(Number(this.bulkUpdateForm.semester))) {
-      this.bulkUpdateForm.semester = this.availableBulkSemesters[0];
-    }
-  }
 
   private searchSubject = new Subject<string>();
   private searchSubscription!: Subscription;
@@ -268,59 +246,6 @@ export class StudentManagementComponent implements OnInit, OnDestroy {
         });
       });
     }
-  }
-
-  openBulkUpdateModal(): void {
-    if (this.selectedStudents.size === 0) {
-      alert('Please select students to update');
-      return;
-    }
-    this.showBulkUpdateModal = true;
-  }
-
-  bulkUpdateSemester(): void {
-    if (this.selectedStudents.size === 0) return;
-
-    const studentsToUpdate = Array.from(this.selectedStudents);
-
-    // 1. Close modal and reset selection immediately
-    this.showBulkUpdateModal = false;
-    this.selectedStudents.clear();
-    this.selectAll = false;
-
-    // 2. Use a timeout to ensure modal is removed from DOM before showing loader
-    setTimeout(() => {
-      this.loading = true;
-
-      const updatePayload: any = {
-        year: this.bulkUpdateForm.year,
-        semester: this.bulkUpdateForm.semester
-      };
-
-      if (this.bulkUpdateForm.division) {
-        updatePayload.division = this.bulkUpdateForm.division;
-      }
-
-      if (this.bulkUpdateForm.classId) {
-        updatePayload.class = this.bulkUpdateForm.classId;
-      }
-
-      from(studentsToUpdate).pipe(
-        mergeMap(id => this.adminService.updateStudent(id, updatePayload), 5), // Concurrency Limit
-        toArray(),
-        finalize(() => {
-          this.loading = false;
-          this.loadData();
-        })
-      ).subscribe({
-        next: () => console.log('Bulk update completed successfully'),
-        error: (err: any) => {
-          console.error('Bulk update error', err);
-          this.loading = false;
-          this.loadData();
-        }
-      });
-    }, 300); // 300ms is standard for modal transitions
   }
 
   openAddModal(): void {

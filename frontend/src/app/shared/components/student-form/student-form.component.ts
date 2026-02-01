@@ -121,10 +121,10 @@ export class StudentFormComponent implements OnInit {
         };
 
         // Trigger cascading filters to populate dropdowns
-        if (this.studentForm.department) this.onDepartmentChange(false);
         if (this.studentForm.course) this.onCourseChange(false);
-        if (this.studentForm.division) this.onDivisionChange(false);
         if (this.studentForm.year) this.onYearChange(false);
+        if (this.studentForm.semester) this.onSemesterChange(false);
+        if (this.studentForm.division) this.onDivisionChange();
     }
 
     resetForm(): void {
@@ -150,84 +150,42 @@ export class StudentFormComponent implements OnInit {
         this.availableSemesters = [];
     }
 
-    // --- Hierarchical Change Handlers ---
-
-    onDepartmentChange(resetDownstream: boolean = true): void {
-        if (resetDownstream) {
-            this.studentForm.course = '';
-            this.studentForm.division = '';
-            this.studentForm.year = null;
-            this.studentForm.semester = null;
-            this.studentForm.classId = '';
-        }
-
-        if (!this.studentForm.department) {
-            this.filteredCourses = [];
-            return;
-        }
-
-        // Filter courses by department
-        // Course model has field 'department' (ObjectId) - check Course.model.js if needed
-        // Assuming course.department is populated or ID.
-        // If not populated in getAllCourses(true), we might check.
-        // Previous code used populate('department'), so checking ID should be safe.
-
-        this.filteredCourses = this.courses.filter(c => {
-            const cDeptId = typeof c.department === 'object' ? c.department._id : c.department;
-            return cDeptId === this.studentForm.department;
-        });
-    }
+    // --- Hierarchical Change Handlers (New Flow: Course -> Dept -> Year -> Sem -> Div) ---
 
     onCourseChange(resetDownstream: boolean = true): void {
         if (resetDownstream) {
-            this.studentForm.division = '';
+            this.studentForm.department = '';
             this.studentForm.year = null;
             this.studentForm.semester = null;
+            this.studentForm.division = '';
             this.studentForm.classId = '';
         }
 
         if (!this.studentForm.course) {
-            this.availableDivisions = [];
+            this.availableYears = [];
             return;
         }
 
-        // Find classes for this course to extract divisions
+        // 1. Auto-populate Department
+        const courseObj = this.courses.find(c => c._id === this.studentForm.course);
+        if (courseObj) {
+            this.studentForm.department = typeof courseObj.department === 'object' ? courseObj.department._id : courseObj.department;
+        }
+
+        // 2. Fetch Years for this Course
         const classesForCourse = this.classes.filter(c => {
             const cCourseId = typeof c.course === 'object' ? c.course._id : c.course;
             return cCourseId === this.studentForm.course;
         });
 
-        // Extract unique divisions
-        const divs = new Set(classesForCourse.map(c => c.division));
-        this.availableDivisions = Array.from(divs).sort();
-    }
-
-    onDivisionChange(resetDownstream: boolean = true): void {
-        if (resetDownstream) {
-            this.studentForm.year = null;
-            this.studentForm.semester = null;
-            this.studentForm.classId = '';
-        }
-
-        if (!this.studentForm.division) {
-            this.availableYears = [];
-            return;
-        }
-
-        // Find classes for Course + Division
-        const classesForDiv = this.classes.filter(c => {
-            const cCourseId = typeof c.course === 'object' ? c.course._id : c.course;
-            return cCourseId === this.studentForm.course && c.division === this.studentForm.division;
-        });
-
-        // Extract unique years
-        const years = new Set(classesForDiv.map(c => c.year));
+        const years = new Set(classesForCourse.map(c => c.year));
         this.availableYears = Array.from(years).sort((a, b) => a - b);
     }
 
     onYearChange(resetDownstream: boolean = true): void {
         if (resetDownstream) {
             this.studentForm.semester = null;
+            this.studentForm.division = '';
             this.studentForm.classId = '';
         }
 
@@ -236,20 +194,40 @@ export class StudentFormComponent implements OnInit {
             return;
         }
 
-        // Find classes for Course + Div + Year
+        // Find semesters for Course + Year
         const classesForYear = this.classes.filter(c => {
             const cCourseId = typeof c.course === 'object' ? c.course._id : c.course;
-            return cCourseId === this.studentForm.course &&
-                c.division === this.studentForm.division &&
-                c.year == this.studentForm.year; // loose equality for safety
+            return cCourseId === this.studentForm.course && c.year == this.studentForm.year;
         });
 
-        // Extract unique semesters
         const sems = new Set(classesForYear.map(c => c.semester));
         this.availableSemesters = Array.from(sems).sort((a, b) => a - b);
     }
 
-    onSemesterChange(): void {
+    onSemesterChange(resetDownstream: boolean = true): void {
+        if (resetDownstream) {
+            this.studentForm.division = '';
+            this.studentForm.classId = '';
+        }
+
+        if (this.studentForm.semester === null) {
+            this.availableDivisions = [];
+            return;
+        }
+
+        // Find divisions for Course + Year + Sem
+        const classesForSem = this.classes.filter(c => {
+            const cCourseId = typeof c.course === 'object' ? c.course._id : c.course;
+            return cCourseId === this.studentForm.course &&
+                c.year == this.studentForm.year &&
+                c.semester == this.studentForm.semester;
+        });
+
+        const divs = new Set(classesForSem.map(c => c.division));
+        this.availableDivisions = Array.from(divs).sort();
+    }
+
+    onDivisionChange(): void {
         // Find the specific Class ID
         const matchingClass = this.classes.find(c => {
             const cCourseId = typeof c.course === 'object' ? c.course._id : c.course;
@@ -263,6 +241,24 @@ export class StudentFormComponent implements OnInit {
             this.studentForm.classId = matchingClass._id;
         } else {
             this.studentForm.classId = '';
+        }
+
+        this.fetchGeneratedRollNumber();
+    }
+
+    onRollNumberInput(): void {
+        // Disabled as per latest requirement
+    }
+
+    fetchGeneratedRollNumber(): void {
+        const { course, year, semester, division } = this.studentForm;
+        if (course && year !== null && semester !== null && division) {
+            this.adminService.getNextRollNumber(course, year, semester, division).subscribe({
+                next: (res) => {
+                    this.studentForm.rollNumber = res.nextRollNumber;
+                },
+                error: (err) => console.error('Error fetching next roll number', err)
+            });
         }
     }
 
