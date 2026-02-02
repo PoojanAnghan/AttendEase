@@ -28,6 +28,11 @@ const studentSchema = new mongoose.Schema(
       ref: 'Department',
       required: true,
     },
+    course: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Course',
+      required: true,
+    },
     year: {
       type: Number,
       required: false,

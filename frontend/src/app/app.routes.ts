@@ -66,6 +66,14 @@ export const routes: Routes = [
       {
         path: 'courses',
         loadComponent: () => import('./features/admin/course-management/course-management.component').then(m => m.CourseManagementComponent)
+      },
+      {
+        path: 'promotion',
+        loadComponent: () => import('./features/admin/student-promotion/student-promotion.component').then(m => m.StudentPromotionComponent)
+      },
+      {
+        path: 'promotion-history',
+        loadComponent: () => import('./features/admin/promotion-history/promotion-history.component').then(m => m.PromotionHistoryComponent)
       }
     ]
   },

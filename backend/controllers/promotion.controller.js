@@ -1,0 +1,461 @@
+const mongoose = require("mongoose");
+const Student = require("../models/Student.model");
+const Class = require("../models/Class.model");
+const Course = require("../models/Course.model");
+const PromotionLog = require("../models/PromotionLog.model");
+
+// Helper: Validate batch homogeneity
+const validateBatchHomogeneity = async (studentIds) => {
+    const students = await Student.find({ _id: { $in: studentIds } })
+        .populate("course", "code")
+        .populate("department", "name");
+
+    if (students.length === 0) {
+        throw new Error("No students found with provided IDs");
+    }
+
+    const first = students[0];
+    const reference = {
+        course: first.course?._id.toString(),
+        department: first.department?._id.toString(),
+        year: first.year,
+        semester: first.semester,
+        division: first.division,
+    };
+
+    const mismatched = students.filter((s) => {
+        return (
+            s.course?._id.toString() !== reference.course ||
+            s.department?._id.toString() !== reference.department ||
+            s.year !== reference.year ||
+            s.semester !== reference.semester ||
+            s.division !== reference.division
+        );
+    });
+
+    if (mismatched.length > 0) {
+        const issues = mismatched.map((s) => ({
+            rollNumber: s.rollNumber,
+            course: s.course?.code,
+            year: s.year,
+            semester: s.semester,
+            division: s.division,
+        }));
+        throw new Error(
+            `Cannot promote mixed batch. Selected students belong to different attributes. Mismatched students: ${JSON.stringify(issues)}`
+        );
+    }
+
+    return { students, reference };
+};
+
+// Helper: Generate new roll number for target configuration
+const generateNewRollNumber = async (courseId, year, semester, division) => {
+    const course = await Course.findById(courseId);
+    if (!course) {
+        throw new Error("Course not found");
+    }
+
+    // Pattern: CourseCode_YEAR_SEM_DIVISION_NUMBER
+    const prefix = `${course.code}_${year}_${semester}_${division}_`;
+    const regex = new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\d+)$`);
+
+    const students = await Student.find({
+        rollNumber: { $regex: regex },
+    }).select("rollNumber");
+
+    let maxNumber = 0;
+    students.forEach((s) => {
+        const match = s.rollNumber.match(regex);
+        if (match && match[1]) {
+            const num = parseInt(match[1]);
+            if (num > maxNumber) maxNumber = num;
+        }
+    });
+
+    const nextNumber = (maxNumber + 1).toString().padStart(3, "0");
+    return `${prefix}${nextNumber}`;
+};
+
+// Helper: Check if student is graduating
+const checkGraduation = async (courseId, targetSemester) => {
+    const course = await Course.findById(courseId);
+    if (!course) {
+        throw new Error("Course not found");
+    }
+
+    return targetSemester > course.semesters;
+};
+
+// Helper: Find or create target class
+const findOrCreateTargetClass = async (
+    courseId,
+    departmentId,
+    year,
+    semester,
+    division,
+    academicYear
+) => {
+    // Try to find existing class
+    let targetClass = await Class.findOne({
+        course: courseId,
+        department: departmentId,
+        year,
+        semester,
+        division,
+        academicYear,
+        isActive: true,
+    });
+
+    if (!targetClass) {
+        // Create new class
+        const course = await Course.findById(courseId);
+        const className = `${course.code}-Y${year}-S${semester}-${division}-${academicYear}`;
+
+        targetClass = await Class.create({
+            name: className,
+            course: courseId,
+            department: departmentId,
+            year,
+            semester,
+            division,
+            academicYear,
+            isActive: true,
+        });
+
+        console.log(`Created new class: ${className}`);
+    }
+
+    return targetClass;
+};
+
+// @desc    Get students eligible for promotion
+// @route   GET /api/admin/promotion/eligible
+// @access  Private/Admin
+exports.getEligibleStudents = async (req, res) => {
+    try {
+        const { course, department, year, semester, division } = req.query;
+
+        if (!course || !year || !semester || !division) {
+            return res.status(400).json({
+                success: false,
+                message: "Course, Year, Semester, and Division are required",
+            });
+        }
+
+        const filter = {
+            course,
+            department,
+            year: parseInt(year),
+            semester: parseInt(semester),
+            division,
+            isActive: true,
+        };
+
+        const students = await Student.find(filter)
+            .populate("userId", "name email")
+            .populate("course", "name code")
+            .populate("department", "name")
+            .populate("class", "name")
+            .sort({ rollNumber: 1 });
+
+        res.status(200).json({
+            success: true,
+            count: students.length,
+            students,
+            filters: filter,
+        });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+};
+
+// @desc    Preview promotion (dry-run)
+// @route   POST /api/admin/promotion/preview
+// @access  Private/Admin
+exports.previewPromotion = async (req, res) => {
+    try {
+        const { studentIds, targetConfig } = req.body;
+
+        if (!studentIds || studentIds.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Student IDs are required",
+            });
+        }
+
+        if (!targetConfig || !targetConfig.year || !targetConfig.semester || !targetConfig.division) {
+            return res.status(400).json({
+                success: false,
+                message: "Target configuration (year, semester, division) is required",
+            });
+        }
+
+        // Validate batch homogeneity
+        const { students, reference } = await validateBatchHomogeneity(studentIds);
+
+        // Check graduation status
+        const isGraduating = await checkGraduation(
+            reference.course,
+            targetConfig.semester
+        );
+
+        // Generate preview data
+        const preview = [];
+        const graduatingStudents = [];
+
+        for (const student of students) {
+            const newRollNumber = await generateNewRollNumber(
+                student.course,
+                targetConfig.year,
+                targetConfig.semester,
+                targetConfig.division
+            );
+
+            const previewItem = {
+                studentId: student._id,
+                name: student.userId?.name,
+                oldRollNumber: student.rollNumber,
+                newRollNumber,
+                oldYear: student.year,
+                oldSemester: student.semester,
+                newYear: targetConfig.year,
+                newSemester: targetConfig.semester,
+                willGraduate: isGraduating,
+            };
+
+            preview.push(previewItem);
+
+            if (isGraduating) {
+                graduatingStudents.push(student._id);
+            }
+        }
+
+        res.status(200).json({
+            success: true,
+            preview,
+            summary: {
+                totalStudents: students.length,
+                graduatingCount: graduatingStudents.length,
+                promotingCount: students.length - graduatingStudents.length,
+                targetYear: targetConfig.year,
+                targetSemester: targetConfig.semester,
+                targetDivision: targetConfig.division,
+            },
+        });
+    } catch (error) {
+        res.status(400).json({ success: false, message: error.message });
+    }
+};
+
+// @desc    Execute promotion
+// @route   POST /api/admin/promotion/execute
+// @access  Private/Admin
+exports.executePromotion = async (req, res) => {
+    // Transaction removed for standalone MongoDB support
+    // const session = await mongoose.startSession();
+    // session.startTransaction();
+
+    try {
+        const { studentIds, targetConfig, academicYear } = req.body;
+        const adminId = req.user._id;
+
+        if (!studentIds || studentIds.length === 0) {
+            throw new Error("Student IDs are required");
+        }
+
+        if (!targetConfig || !targetConfig.year || !targetConfig.semester || !targetConfig.division) {
+            throw new Error("Target configuration (year, semester, division) is required");
+        }
+
+        if (!academicYear) {
+            throw new Error("Academic year is required");
+        }
+
+        // Validate batch homogeneity
+        const { students, reference } = await validateBatchHomogeneity(studentIds);
+
+        // Check graduation status
+        const isGraduating = await checkGraduation(
+            reference.course,
+            targetConfig.semester
+        );
+
+        // Find or create target class
+        const targetClass = await findOrCreateTargetClass(
+            reference.course,
+            reference.department,
+            targetConfig.year,
+            targetConfig.semester,
+            targetConfig.division,
+            academicYear
+        );
+
+        // Track changes for logging
+        const rollNumberChanges = [];
+        const graduatedStudentIds = [];
+
+        // Update each student
+        for (const student of students) {
+            const oldRollNumber = student.rollNumber;
+
+            // Generate new roll number
+            const newRollNumber = await generateNewRollNumber(
+                student.course,
+                targetConfig.year,
+                targetConfig.semester,
+                targetConfig.division
+            );
+
+            // Update student
+            student.year = targetConfig.year;
+            student.semester = targetConfig.semester;
+            student.division = targetConfig.division;
+            student.class = targetClass._id;
+            student.rollNumber = newRollNumber;
+            student.lastSemesterUpdate = new Date();
+
+            if (isGraduating) {
+                student.isActive = false;
+                graduatedStudentIds.push(student._id);
+            }
+
+            // Removed session
+            await student.save();
+
+            rollNumberChanges.push({
+                studentId: student._id,
+                oldRollNumber,
+                newRollNumber,
+            });
+        }
+
+        // Create promotion log
+        const promotionLog = await PromotionLog.create(
+            { // Changed from array to object
+                timestamp: new Date(),
+                adminId,
+                sourceFilters: {
+                    course: reference.course,
+                    department: reference.department,
+                    year: reference.year,
+                    semester: reference.semester,
+                    division: reference.division,
+                },
+                targetConfig: {
+                    year: targetConfig.year,
+                    semester: targetConfig.semester,
+                    division: targetConfig.division,
+                    classId: targetClass._id,
+                },
+                studentIds,
+                studentCount: students.length,
+                status: "SUCCESS",
+                rollNumberChanges,
+                graduatedStudentIds,
+            }
+            // Removed session
+        );
+
+        // await session.commitTransaction();
+        // session.endSession();
+
+        res.status(200).json({
+            success: true,
+            message: `Successfully promoted ${students.length} students`,
+            promotionLogId: promotionLog._id, // Changed from promotionLog[0]._id
+            summary: {
+                totalStudents: students.length,
+                graduatedCount: graduatedStudentIds.length,
+                promotedCount: students.length - graduatedStudentIds.length,
+                targetClass: targetClass.name,
+            },
+        });
+    } catch (error) {
+        // await session.abortTransaction();
+        // session.endSession();
+
+        // Log failed promotion
+        try {
+            await PromotionLog.create({
+                timestamp: new Date(),
+                adminId: req.user?._id,
+                sourceFilters: req.body.sourceFilters || {},
+                targetConfig: req.body.targetConfig || {},
+                studentIds: req.body.studentIds || [],
+                studentCount: req.body.studentIds?.length || 0,
+                status: "FAILED",
+                errorMessage: error.message,
+            });
+        } catch (logError) {
+            console.error("Failed to log promotion error:", logError);
+        }
+
+        res.status(400).json({ success: false, message: error.message });
+    }
+};
+
+// @desc    Get promotion history
+// @route   GET /api/admin/promotion/history
+// @access  Private/Admin
+exports.getPromotionHistory = async (req, res) => {
+    try {
+        const { status, startDate, endDate, limit = 50 } = req.query;
+
+        const filter = {};
+        if (status) filter.status = status;
+        if (startDate || endDate) {
+            filter.timestamp = {};
+            if (startDate) filter.timestamp.$gte = new Date(startDate);
+            if (endDate) filter.timestamp.$lte = new Date(endDate);
+        }
+
+        const logs = await PromotionLog.find(filter)
+            .populate("adminId", "name email")
+            .populate("sourceFilters.course", "name code")
+            .populate("sourceFilters.department", "name")
+            .populate("targetConfig.classId", "name")
+            .sort({ timestamp: -1 })
+            .limit(parseInt(limit));
+
+        res.status(200).json({
+            success: true,
+            count: logs.length,
+            logs,
+        });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+};
+
+// @desc    Get promotion log details
+// @route   GET /api/admin/promotion/history/:id
+// @access  Private/Admin
+exports.getPromotionLogDetails = async (req, res) => {
+    try {
+        const log = await PromotionLog.findById(req.params.id)
+            .populate("adminId", "name email")
+            .populate("sourceFilters.course", "name code")
+            .populate("sourceFilters.department", "name")
+            .populate("targetConfig.classId", "name")
+            .populate("studentIds", "rollNumber userId")
+            .populate({
+                path: "studentIds",
+                populate: { path: "userId", select: "name email" },
+            });
+
+        if (!log) {
+            return res.status(404).json({
+                success: false,
+                message: "Promotion log not found",
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            log,
+        });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+};

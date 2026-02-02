@@ -196,6 +196,15 @@ exports.createStudent = async (req, res) => {
     // Auto-generate default password if not provided (format: rollNumber123)
     const finalPassword = password || `${finalRollNumber.toLowerCase()}123`;
 
+    // Get course from class if classId is provided
+    let courseId = undefined;
+    if (classId) {
+      const classObj = await Class.findById(classId);
+      if (classObj) {
+        courseId = classObj.course;
+      }
+    }
+
     // Create user account
     const user = await User.create({
       name,
@@ -212,6 +221,7 @@ exports.createStudent = async (req, res) => {
       class: classId || undefined,
       division: division || undefined,
       department: department || undefined,
+      course: courseId || undefined,
       year: year || undefined,
       semester: semester || undefined,
       dateOfBirth: dateOfBirth || undefined,
@@ -224,7 +234,8 @@ exports.createStudent = async (req, res) => {
     const populatedStudent = await Student.findById(student._id)
       .populate("userId", "name email phone isActive")
       .populate("class", "name")
-      .populate("department", "name");
+      .populate("department", "name")
+      .populate("course", "name code");
 
     res.status(201).json({
       success: true,
@@ -298,7 +309,8 @@ exports.getAllStudents = async (req, res) => {
     const students = await Student.find(studentQuery)
       .populate("userId", "name email phone isActive")
       .populate("class")
-      .populate("department", "name");
+      .populate("department", "name")
+      .populate("course", "name code");
 
     res.status(200).json({
       success: true,
@@ -407,6 +419,7 @@ exports.updateStudent = async (req, res) => {
         if (classObj) {
           student.class = classObj._id;
           student.department = classObj.department;
+          student.course = classObj.course; // Update course from class
         } else {
           // If classId is provided but not found, or invalid, set to undefined
           student.class = undefined;
@@ -433,7 +446,8 @@ exports.updateStudent = async (req, res) => {
     const updatedStudent = await Student.findById(student._id)
       .populate("userId", "name email phone isActive")
       .populate("class")
-      .populate("department", "name");
+      .populate("department", "name")
+      .populate("course", "name code");
 
     res.status(200).json({
       success: true,

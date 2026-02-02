@@ -35,7 +35,18 @@ const {
   updateCourse,
   deleteCourse
 } = require("../controllers/admin.controller");
+const {
+  getEligibleStudents,
+  previewPromotion,
+  executePromotion,
+  getPromotionHistory,
+  getPromotionLogDetails
+} = require("../controllers/promotion.controller");
 const { protect, authorize } = require("../middleware/auth.middleware");
+
+// Apply protection and admin authorization to all routes
+router.use(protect);
+router.use(authorize('admin'));
 
 // User routes
 router.get("/users", getAllUsers);
@@ -51,7 +62,16 @@ router.route("/students/:id")
 
 router.get("/students/next-roll-number", getNextRollNumber);
 
-router.put("/students/auto-progress", autoProgressSemesters);
+// Promotion routes
+router.get("/promotion/eligible", getEligibleStudents);
+router.post("/promotion/preview", previewPromotion);
+router.post("/promotion/execute", executePromotion);
+router.get("/promotion/history", getPromotionHistory);
+router.get("/promotion/history/:id", getPromotionLogDetails);
+
+// Deprecated - replaced by new promotion system
+// router.put("/students/auto-progress", autoProgressSemesters);
+
 
 // Teacher routes
 router.route("/teachers")

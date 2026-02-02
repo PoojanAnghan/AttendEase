@@ -157,4 +157,25 @@ export class AdminService {
   deleteCourse(id: string): Observable<any> {
     return this.http.delete(`${this.apiUrl}/courses/${id}`);
   }
+
+  // Promotion
+  getEligibleStudents(filters: any): Observable<any> {
+    return this.http.get(`${this.apiUrl}/promotion/eligible`, { params: filters });
+  }
+
+  previewPromotion(config: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/promotion/preview`, config);
+  }
+
+  executePromotion(config: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/promotion/execute`, config);
+  }
+
+  getPromotionHistory(filters?: any): Observable<any> {
+    return this.http.get(`${this.apiUrl}/promotion/history`, { params: filters || {} });
+  }
+
+  getPromotionLogDetails(logId: string): Observable<any> {
+    return this.http.get(`${this.apiUrl}/promotion/history/${logId}`);
+  }
 }
