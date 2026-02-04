@@ -14,6 +14,7 @@ const {
   createClass,
   getAllClasses,
   updateClass,
+  updateClassStatus,
   deleteClass,
   createSubject,
   getAllSubjects,
@@ -129,5 +130,7 @@ router.route("/courses/:id")
   .get(getCourseById)
   .put(updateCourse)
   .delete(deleteCourse);
+
+router.route("/classes/:id/status").put(updateClassStatus);
 
 module.exports = router;

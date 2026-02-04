@@ -43,7 +43,17 @@
         </div>
       </div>
     </div>
+    <div class="row mt-3">
+      <div class="col-12">
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" id="showInactive" [(ngModel)]="showInactive"
+            (change)="loadClasses()">
+          <label class="form-check-label" for="showInactive">Show Inactive Classes</label>
+        </div>
+      </div>
+    </div>
   </div>
+
 
   <div *ngIf="loading" class="text-center py-5">
     <div class="spinner-border text-primary"></div>
@@ -52,13 +62,15 @@
   <!-- Cards Grid View -->
   <div *ngIf="!loading" class="row g-4">
     <div class="col-md-4" *ngFor="let class of filteredClasses">
-      <div class="card h-100 class-card" [class.selected]="selectedClasses.has(class._id)">
-        <div class="card-body">
+      <div class="card h-100 class-card" [class.selected]="selectedClasses.has(class._id)"
+        [class.border-secondary]="!class.isActive">
+        <div class="card-body" [class.opacity-75]="!class.isActive">
           <div class="d-flex justify-content-between align-items-start mb-2">
             <div class="form-check">
               <input type="checkbox" class="form-check-input" [checked]="selectedClasses.has(class._id)"
                 (change)="toggleSelection(class._id); $event.stopPropagation()" />
             </div>
+            <span *ngIf="!class.isActive" class="badge bg-secondary ms-2">Inactive</span>
             <div class="dropdown">
               <button class="btn btn-sm btn-link text-dark" type="button" data-bs-toggle="dropdown">
                 <i class="bi bi-three-dots-vertical"></i>
@@ -70,8 +82,16 @@
                   </a>
                 </li>
                 <li>
+                  <a class="dropdown-item" (click)="toggleClassStatus(class)" [class.text-danger]="class.isActive"
+                    [class.text-success]="!class.isActive">
+                    <i class="bi" [class.bi-slash-circle]="class.isActive"
+                      [class.bi-check-circle]="!class.isActive"></i>
+                    <span class="ms-2">{{ class.isActive ? 'Deactivate' : 'Activate' }}</span>
+                  </a>
+                </li>
+                <li>
                   <a class="dropdown-item text-danger" (click)="deleteClass(class._id)">
-                    <i class="bi bi-trash me-2"></i>Delete
+                    <i class="bi bi-trash me-2"></i>Delete Permanently
                   </a>
                 </li>
               </ul>

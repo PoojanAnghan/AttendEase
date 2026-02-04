@@ -25,6 +25,7 @@ export class ClassManagementComponent implements OnInit {
   filterYear = '';
   selectedClasses: Set<string> = new Set();
   selectAll = false;
+  showInactive = false;
 
   bulkAllowedSemesters: number[] = [];
   academicYears: string[] = [];
@@ -105,13 +106,16 @@ export class ClassManagementComponent implements OnInit {
 
 
   loadClasses(): void {
-    this.loading = true;
-    this.adminService.getAllClasses().subscribe({
+    this.adminService.getAllClasses(this.showInactive).subscribe({
       next: (res) => {
         this.classes = res.classes || [];
         this.filteredClasses = [...this.classes];
         this.loading = false;
         this.applyFilters();
+      },
+      error: (err) => {
+        console.error('Error loading classes:', err);
+        this.loading = false;
       }
     });
   }
@@ -151,6 +155,20 @@ export class ClassManagementComponent implements OnInit {
       this.selectedClasses.add(classId);
     }
     this.selectAll = this.selectedClasses.size === this.filteredClasses.length;
+  }
+
+  toggleClassStatus(cls: any): void {
+    const newStatus = !cls.isActive;
+    const action = newStatus ? 'activate' : 'deactivate';
+
+    if (confirm(`Are you sure you want to ${action} this class?`)) {
+      this.adminService.updateClassStatus(cls._id, newStatus).subscribe({
+        next: () => {
+          this.loadClasses();
+        },
+        error: (err) => console.error(err)
+      });
+    }
   }
 
   deleteSelected(): void {
@@ -221,7 +239,7 @@ export class ClassManagementComponent implements OnInit {
   populateInitialSemesters(): void {
     const selectedClassIds = Array.from(this.selectedClasses);
     const selectedClassObjects = this.classes.filter(c => selectedClassIds.includes(c._id));
-    
+
     if (selectedClassObjects.length === 0) {
       this.bulkAllowedSemesters = [];
       return;
@@ -229,7 +247,7 @@ export class ClassManagementComponent implements OnInit {
 
     // Get unique years from selected classes
     const years = [...new Set(selectedClassObjects.map(c => c.year).filter(Boolean))];
-    
+
     const map: Record<number, number[]> = {
       1: [1, 2],
       2: [3, 4],
@@ -274,19 +292,19 @@ export class ClassManagementComponent implements OnInit {
       // Only semester is being updated - validate against each class's current year
       const selectedClassIds = Array.from(this.selectedClasses);
       const selectedClassObjects = this.classes.filter(c => selectedClassIds.includes(c._id));
-      
+
       const map: Record<number, number[]> = {
         1: [1, 2],
         2: [3, 4],
         3: [5, 6],
         4: [7, 8],
       };
-      
+
       const incompatibleClasses = selectedClassObjects.filter(cls => {
         const allowedForClassYear = map[cls.year] || [];
         return !allowedForClassYear.includes(this.bulkUpdateForm.semester!);
       });
-      
+
       if (incompatibleClasses.length > 0) {
         alert(`Cannot update semester to ${this.bulkUpdateForm.semester} for classes in year ${incompatibleClasses[0].year}. Please select a compatible semester or update the year as well.`);
         return;

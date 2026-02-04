@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
@@ -52,8 +52,12 @@ export class AdminService {
   }
 
   // Classes
-  getAllClasses(): Observable<any> {
-    return this.http.get(`${this.apiUrl}/classes`);
+  getAllClasses(includeInactive: boolean = false): Observable<any> {
+    let params = new HttpParams();
+    if (includeInactive) {
+      params = params.set('includeInactive', 'true');
+    }
+    return this.http.get(`${this.apiUrl}/classes`, { params });
   }
 
   createClass(data: any): Observable<any> {
@@ -104,8 +108,12 @@ export class AdminService {
   }
 
   // Class methods
-  updateClass(id: string, data: any): Observable<any> {
-    return this.http.put(`${this.apiUrl}/classes/${id}`, data);
+  updateClass(id: string, classData: any): Observable<any> {
+    return this.http.put(`${this.apiUrl}/classes/${id}`, classData);
+  }
+
+  updateClassStatus(id: string, isActive: boolean): Observable<any> {
+    return this.http.put(`${this.apiUrl}/classes/${id}/status`, { isActive });
   }
 
   deleteClass(id: string): Observable<any> {

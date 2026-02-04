@@ -19,6 +19,8 @@ export class ClassFormComponent implements OnInit {
     currentClassId = '';
     academicYears: string[] = [];
     courses: any[] = [];
+    classes: any[] = [];
+    classValidationError: string = '';
 
     classForm = {
         name: '',
@@ -45,6 +47,7 @@ export class ClassFormComponent implements OnInit {
     open(cls?: any): void {
         this.showModal = true;
         this.loadCourses();
+        this.loadClasses();
         if (cls) {
             this.isEdit = true;
             this.currentClassId = cls._id;
@@ -134,6 +137,76 @@ export class ClassFormComponent implements OnInit {
         if (!this.allowedSemesters.includes(this.classForm.semester)) {
             this.classForm.semester = this.allowedSemesters[0];
         }
+        this.validateClassUniqueness();
+    }
+
+    loadClasses(): void {
+        this.adminService.getAllClasses(true).subscribe({
+            next: (res) => {
+                this.classes = res.classes || [];
+            },
+            error: (err) => console.error('Error loading classes:', err)
+        });
+    }
+
+    validateClassUniqueness(): void {
+        // We need these fields to generate a name or check duplication by props
+        if (!this.classForm.course || !this.classForm.year ||
+            !this.classForm.semester || !this.classForm.division ||
+            !this.classForm.academicYear) {
+            this.classValidationError = '';
+            return;
+        }
+
+        // 1. Check duplicate by Properties (Course + Year + Sem + Div + AcadYear)
+        const existingClassByProps = this.classes.find(cls => {
+            const courseMatch = (cls.course?._id === this.classForm.course || cls.course === this.classForm.course);
+            const yearMatch = cls.year === this.classForm.year;
+            const semesterMatch = cls.semester === this.classForm.semester;
+            const divisionMatch = cls.division === this.classForm.division;
+            const academicYearMatch = cls.academicYear === this.classForm.academicYear;
+
+            if (this.isEdit && cls._id === this.currentClassId) return false;
+            return courseMatch && yearMatch && semesterMatch && divisionMatch && academicYearMatch;
+        });
+
+        if (existingClassByProps) {
+            const courseName = this.courses.find(c => c._id === this.classForm.course)?.name || 'Unknown';
+            if (existingClassByProps.isActive) {
+                this.classValidationError = `Error: Active Class already exists with these details: ${courseName} - Year ${this.classForm.year} Sem ${this.classForm.semester} Div ${this.classForm.division} (${this.classForm.academicYear})`;
+            } else {
+                this.classValidationError = `Error: Class already exists with these details but is inactive. Please reactivate it from the list.`;
+            }
+            return;
+        }
+
+        // 2. Check duplicate by Name
+        const nameToCheck = this.classForm.name ? this.classForm.name.trim() : this.generateClassName();
+        if (nameToCheck) {
+            const existingClassByName = this.classes.find(cls => {
+                const clsName = cls.name || cls.className;
+                if (!clsName) return false;
+                if (this.isEdit && cls._id === this.currentClassId) return false;
+                return clsName.toUpperCase() === nameToCheck.toUpperCase();
+            });
+
+            if (existingClassByName) {
+                this.classValidationError = `Error: A class with the name '${nameToCheck}' already exists.`;
+                return;
+            }
+        }
+
+        this.classValidationError = '';
+    }
+
+    generateClassName(): string {
+        if (!this.classForm.course || !this.classForm.year || !this.classForm.semester || !this.classForm.division || !this.classForm.academicYear) {
+            return '';
+        }
+        const course = this.courses.find(c => c._id === this.classForm.course);
+        const courseCode = course ? (course.code || 'CODE') : 'CODE';
+        // Format: BCA-Y3-S6-A-2027-2028
+        return `${courseCode}-Y${this.classForm.year}-S${this.classForm.semester}-${this.classForm.division.trim()}-${this.classForm.academicYear}`;
     }
 
     saveClass(): void {
@@ -143,6 +216,17 @@ export class ClassFormComponent implements OnInit {
         }
         if (!this.classForm.department) {
             alert('Department is missing. Please re-select the course.');
+            return;
+        }
+
+        // Auto-generate name if empty
+        if (!this.classForm.name || !this.classForm.name.trim()) {
+            this.classForm.name = this.generateClassName();
+        }
+
+        // Check validation before saving
+        if (this.classValidationError) {
+            alert(this.classValidationError);
             return;
         }
 

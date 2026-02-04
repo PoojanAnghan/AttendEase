@@ -44,6 +44,8 @@ export class StudentPromotionComponent implements OnInit {
     educationalYears: string[] = [];
     academicLevels: any[] = []; // FY, SY, TY
     availableSemesters: number[] = [];
+    targetYears: any[] = []; // Dynamic target years based on course duration
+    targetSemesters: number[] = []; // Dynamic target semesters based on selected year
 
     // Filters
     sourceFilters: PromotionFilters = {
@@ -67,6 +69,7 @@ export class StudentPromotionComponent implements OnInit {
     loading: boolean = false;
     error: string = '';
     success: string = '';
+    classValidationError: string = ''; // For class existence validation
 
     constructor(private adminService: AdminService) { }
 
@@ -128,7 +131,7 @@ export class StudentPromotionComponent implements OnInit {
     }
 
     loadClasses(): void {
-        this.adminService.getAllClasses().subscribe({
+        this.adminService.getAllClasses(true).subscribe({
             next: (res) => {
                 if (res.success && Array.isArray(res.classes)) {
                     this.classes = res.classes;
@@ -161,6 +164,7 @@ export class StudentPromotionComponent implements OnInit {
             const selectedCourse = this.courses.find(c => c._id === this.sourceFilters.course);
             if (selectedCourse) {
                 this.generateAcademicLevels(selectedCourse.duration);
+                this.generateTargetYears(selectedCourse.duration);
                 this.filterEducationalYears(selectedCourse._id);
             }
         }
@@ -224,6 +228,66 @@ export class StudentPromotionComponent implements OnInit {
             const startSem = (year * 2) - 1;
             const endSem = year * 2;
             this.availableSemesters = [startSem, endSem];
+        }
+    }
+
+    generateTargetYears(duration: number): void {
+        this.targetYears = [];
+        const labels = ['FY', 'SY', 'TY', 'Fourth Year', 'Fifth Year'];
+        for (let i = 1; i <= duration; i++) {
+            this.targetYears.push({
+                value: i,
+                label: labels[i - 1] || `Year ${i}`
+            });
+        }
+    }
+
+    onTargetYearChange(): void {
+        this.targetConfig.semester = null;
+        this.targetSemesters = [];
+        this.classValidationError = '';
+
+        if (this.targetConfig.year) {
+            const year = this.targetConfig.year;
+            const startSem = (year * 2) - 1;
+            const endSem = year * 2;
+            this.targetSemesters = [startSem, endSem];
+        }
+    }
+
+    validateTargetClass(): void {
+        // Only validate if all required fields are filled
+        if (!this.targetConfig.year || !this.targetConfig.semester ||
+            !this.targetConfig.division || !this.targetConfig.academicYear) {
+            this.classValidationError = '';
+            return;
+        }
+
+        const selectedCourse = this.courses.find(c => c._id === this.sourceFilters.course);
+        if (!selectedCourse) {
+            this.classValidationError = '';
+            return;
+        }
+
+        // Check if class exists with same course, year, semester, division, academicYear
+        const existingClass = this.classes.find(cls => {
+            const courseMatch = (cls.course?._id === selectedCourse._id || cls.course === selectedCourse._id);
+            const yearMatch = cls.year === this.targetConfig.year;
+            const semesterMatch = cls.semester === this.targetConfig.semester;
+            const divisionMatch = cls.division === this.targetConfig.division;
+            const academicYearMatch = cls.academicYear === this.targetConfig.academicYear;
+
+            return courseMatch && yearMatch && semesterMatch && divisionMatch && academicYearMatch;
+        });
+
+        if (existingClass) {
+            if (existingClass.isActive) {
+                this.classValidationError = `Error: A class already exists for ${selectedCourse.name} - Year ${this.targetConfig.year}, Semester ${this.targetConfig.semester}, Division ${this.targetConfig.division} (${this.targetConfig.academicYear})`;
+            } else {
+                this.classValidationError = `Warning: A class exists but is deactivated for ${selectedCourse.name} - Year ${this.targetConfig.year}, Semester ${this.targetConfig.semester}, Division ${this.targetConfig.division} (${this.targetConfig.academicYear}). Promotion will proceed.`;
+            }
+        } else {
+            this.classValidationError = '';
         }
     }
 
@@ -299,6 +363,11 @@ export class StudentPromotionComponent implements OnInit {
 
         if (!this.validateTargetConfig()) {
             this.error = 'Please fill in all target configuration fields';
+            return;
+        }
+
+        if (this.classValidationError && this.classValidationError.startsWith('Error')) {
+            this.error = 'Please resolve class validation errors before proceeding';
             return;
         }
 

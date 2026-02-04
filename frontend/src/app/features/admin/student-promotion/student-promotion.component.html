@@ -150,33 +150,37 @@
         <div class="form-grid">
             <div class="form-group">
                 <label>Target Year *</label>
-                <select [(ngModel)]="targetConfig.year" class="form-control">
+                <select [(ngModel)]="targetConfig.year" (change)="onTargetYearChange()" class="form-control">
                     <option [ngValue]="null">Select Year</option>
-                    <option [ngValue]="1">Year 1</option>
-                    <option [ngValue]="2">Year 2</option>
-                    <option [ngValue]="3">Year 3</option>
+                    <option *ngFor="let year of targetYears" [ngValue]="year.value">{{ year.label }}</option>
                 </select>
             </div>
 
             <div class="form-group">
                 <label>Target Semester *</label>
-                <select [(ngModel)]="targetConfig.semester" class="form-control">
+                <select [(ngModel)]="targetConfig.semester" (change)="validateTargetClass()" class="form-control"
+                    [disabled]="!targetConfig.year">
                     <option [ngValue]="null">Select Semester</option>
-                    <option [ngValue]="1">Semester 1</option>
-                    <option [ngValue]="2">Semester 2</option>
+                    <option *ngFor="let sem of targetSemesters" [ngValue]="sem">Semester {{ sem }}</option>
                 </select>
             </div>
 
             <div class="form-group">
                 <label>Target Division *</label>
-                <input type="text" [(ngModel)]="targetConfig.division" class="form-control" placeholder="e.g., A, B, C">
+                <input type="text" [(ngModel)]="targetConfig.division" (blur)="validateTargetClass()"
+                    class="form-control" placeholder="e.g., A, B, C">
             </div>
 
             <div class="form-group">
                 <label>Academic Year *</label>
-                <input type="text" [(ngModel)]="targetConfig.academicYear" class="form-control"
-                    placeholder="e.g., 2024-2025">
+                <input type="text" [(ngModel)]="targetConfig.academicYear" (change)="validateTargetClass()"
+                    class="form-control" placeholder="e.g., 2024-2025">
             </div>
+        </div>
+
+        <div class="alert" [class.alert-danger]="classValidationError.startsWith('Error')"
+            [class.alert-warning]="!classValidationError.startsWith('Error')" *ngIf="classValidationError">
+            {{ classValidationError }}
         </div>
 
         <div class="step-actions">

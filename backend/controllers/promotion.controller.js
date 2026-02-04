@@ -360,6 +360,24 @@ exports.executePromotion = async (req, res) => {
         // await session.commitTransaction();
         // session.endSession();
 
+        // Deactivate source class
+        // Find class matching source filters (Course, Department, Year, Semester, Division)
+        // We assume there's one active class for this specific batch which is now being promoted.
+        if (reference.course && reference.department && reference.year && reference.semester && reference.division) {
+            await Class.updateMany(
+                {
+                    course: reference.course,
+                    department: reference.department,
+                    year: reference.year,
+                    semester: reference.semester,
+                    division: reference.division,
+                    isActive: true
+                },
+                { isActive: false }
+            );
+            console.log(`Deactivated source class for Year ${reference.year} Sem ${reference.semester} Div ${reference.division}`);
+        }
+
         res.status(200).json({
             success: true,
             message: `Successfully promoted ${students.length} students`,

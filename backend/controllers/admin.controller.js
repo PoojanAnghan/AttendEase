@@ -676,14 +676,58 @@ exports.createClass = async (req, res) => {
 // @access  Private/Admin
 exports.getAllClasses = async (req, res) => {
   try {
-    const classes = await Class.find()
+    const { includeInactive } = req.query;
+
+    // By default, showing only active classes unless includeInactive is true
+    // However, keeping backward compatibility if needed, but per requirements:
+    // "By default, the Class List page should display only active classes"
+    // So if includeInactive is NOT 'true', we filter by isActive: true
+
+    const query = {};
+    if (includeInactive !== 'true') {
+      query.isActive = true;
+    }
+
+    const classes = await Class.find(query)
       .populate("department", "name code")
-      .populate("course", "name code");
+      .populate("course", "name code")
+      .sort({ createdAt: -1 }); // Added sort for better UX
 
     res.status(200).json({
       success: true,
       count: classes.length,
       classes,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Update class status (Activate/Deactivate)
+// @route   PUT /api/admin/classes/:id/status
+// @access  Private/Admin
+exports.updateClassStatus = async (req, res) => {
+  try {
+    const { isActive } = req.body;
+
+    if (isActive === undefined) {
+      return res.status(400).json({ success: false, message: "isActive status is required" });
+    }
+
+    const classData = await Class.findByIdAndUpdate(
+      req.params.id,
+      { isActive },
+      { new: true }
+    );
+
+    if (!classData) {
+      return res.status(404).json({ success: false, message: "Class not found" });
+    }
+
+    res.status(200).json({
+      success: true,
+      class: classData,
+      message: `Class ${isActive ? 'activated' : 'deactivated'} successfully`
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

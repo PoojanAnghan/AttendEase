@@ -9,12 +9,14 @@
             <div class="modal-body">
                 <form>
                     <div class="mb-3">
-                        <label class="form-label">Class Name</label>
+                        <label class="form-label">Class Name <small class="text-muted">(Optional)</small></label>
                         <input type="text" class="form-control" name="name" [(ngModel)]="classForm.name"
-                            #className="ngModel" required pattern="^[A-Za-z_-]+$" placeholder="e.g. FY-CS-A" />
+                            #className="ngModel" pattern="^[A-Za-z0-9_-]+$"
+                            placeholder="Leave empty to auto-generate (e.g. BCA-Y1-S1-A-2025-2026)"
+                            (blur)="validateClassUniqueness()" />
 
                         <div class="text-danger mt-1" *ngIf="className.invalid && className.touched">
-                            Only letters, underscore (_) and hyphen (-) are allowed.
+                            Only letters, numbers, underscore (_) and hyphen (-) are allowed.
                         </div>
                     </div>
                     <div class="mb-3">
@@ -46,7 +48,8 @@
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Semester</label>
-                            <select class="form-select" [(ngModel)]="classForm.semester" name="semester">
+                            <select class="form-select" [(ngModel)]="classForm.semester" name="semester"
+                                (change)="validateClassUniqueness()">
                                 <option *ngFor="let sem of allowedSemesters" [value]="sem">
                                     Sem {{ sem }}
                                 </option>
@@ -58,7 +61,7 @@
                         <label class="form-label">Division</label>
                         <input type="text" class="form-control" name="division" [(ngModel)]="classForm.division"
                             #division="ngModel" required pattern="^[A-Za-z, ]+$" placeholder="e.g. A, B, C"
-                            (blur)="formatDivision()" />
+                            (blur)="formatDivision(); validateClassUniqueness()" />
 
                         <div class="text-danger mt-1" *ngIf="division.invalid && division.touched">
                             Only letters, comma (,) and spaces are allowed.
@@ -67,18 +70,24 @@
 
                     <div class="mb-3">
                         <label class="form-label">Academic Year</label>
-                        <select class="form-select" [(ngModel)]="classForm.academicYear" name="academicYear" required>
+                        <select class="form-select" [(ngModel)]="classForm.academicYear" name="academicYear"
+                            (change)="validateClassUniqueness()" required>
                             <option *ngFor="let year of academicYears" [value]="year">
                                 {{ year }}
                             </option>
                         </select>
+                    </div>
+
+                    <div class="alert" [class.alert-danger]="classValidationError.startsWith('Error')"
+                        [class.alert-warning]="!classValidationError.startsWith('Error')" *ngIf="classValidationError">
+                        {{ classValidationError }}
                     </div>
                 </form>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
                 <button type="button" class="btn btn-primary" (click)="saveClass()"
-                    [disabled]="!className.valid || !division.valid">
+                    [disabled]="(classForm.name && !className.valid) || !division.valid || !!classValidationError">
                     {{ isEdit ? 'Update' : 'Save' }} Class
                 </button>
             </div>
