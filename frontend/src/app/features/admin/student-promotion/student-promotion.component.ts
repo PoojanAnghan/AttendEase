@@ -47,6 +47,8 @@ export class StudentPromotionComponent implements OnInit {
     targetYears: any[] = []; // Dynamic target years based on course duration
     targetSemesters: number[] = []; // Dynamic target semesters based on selected year
 
+    targetAcademicYearsList: string[] = []; // Full list for target selection
+
     // Filters
     sourceFilters: PromotionFilters = {
         department: '',
@@ -83,11 +85,14 @@ export class StudentPromotionComponent implements OnInit {
 
     generateEducationalYears(): void {
         this.educationalYears = []; // Reset array
+        this.targetAcademicYearsList = []; // Reset target array
         const currentYear = new Date().getFullYear();
-        // Generate last 2 years + current + next 2 years
-        for (let i = -2; i <= 2; i++) {
+        // Generate last current + next 2 years
+        for (let i = 0; i <= 2; i++) {
             const start = currentYear + i;
-            this.educationalYears.push(`${start}-${start + 1}`);
+            const yearStr = `${start}-${start + 1}`;
+            this.educationalYears.push(yearStr);
+            this.targetAcademicYearsList.push(yearStr);
         }
         // Default to current academic year
         const month = new Date().getMonth(); // 0-11
@@ -296,6 +301,19 @@ export class StudentPromotionComponent implements OnInit {
         if (!this.validateSourceFilters()) {
             this.error = 'Please fill in all source filters';
             return;
+        }
+
+        // Final Semester Validation
+        if (this.sourceFilters.semester && this.sourceFilters.course) {
+            const selectedCourse = this.courses.find(c => c._id === this.sourceFilters.course);
+            if (selectedCourse) {
+                const totalSemesters = selectedCourse.duration * 2;
+                if (this.sourceFilters.semester >= totalSemesters) {
+                    this.error = `Cannot promote students in Semester ${this.sourceFilters.semester} as it is the final semester for this course.`;
+                    this.eligibleStudents = [];
+                    return;
+                }
+            }
         }
 
         this.loading = true;

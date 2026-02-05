@@ -10,7 +10,7 @@ const Subject = require('./models/Subject.model');
 const Teacher = require('./models/Teacher.model');
 const Student = require('./models/Student.model');
 const Department = require('./models/Department.model');
-const Course = require('./models/Course.model'); // Import Course model
+const Course = require('./models/Course.model');
 
 const ACADEMIC_YEAR = '2025-2026';
 
@@ -76,45 +76,39 @@ const seed = async () => {
       Teacher.deleteMany({}),
       Student.deleteMany({}),
       Department.deleteMany({}),
-      Course.deleteMany({}), // Clear Courses
+      Course.deleteMany({}),
     ]);
 
     // ---------------- DEPARTMENTS ----------------
     console.log('📂 Creating Departments...');
     const departmentMap = {};
 
-    const uniqueDepartments = [...new Set(courses.map(c => c.department))];
-    for (const deptName of uniqueDepartments) {
-      const code = deptName.toUpperCase().replace(/\s+/g, '_');
+    for (const deptName of [...new Set(courses.map(c => c.department))]) {
       const dept = await Department.create({
         name: deptName,
-        code: code,
+        code: deptName.toUpperCase().replace(/\s+/g, '_'),
         description: `${deptName} Department`,
         isActive: true,
       });
       departmentMap[deptName] = dept._id;
-      console.log(`  ✅ Created department: ${deptName}`);
     }
 
     // ---------------- COURSES ----------------
     console.log('📚 Creating Courses...');
-    const courseMap = {}; // To store created courses for reference if needed
+    const courseMap = {};
 
     for (const courseData of courses) {
-      const deptId = departmentMap[courseData.department];
-
       const course = await Course.create({
         name: courseData.name,
         code: courseData.code,
-        department: deptId,
+        department: departmentMap[courseData.department],
         description: `${courseData.name} Program`,
         duration: courseData.duration,
         semesters: courseData.semesters,
-        isActive: true
+        isActive: true,
       });
 
       courseMap[courseData.code] = course._id;
-      console.log(`  ✅ Created course: ${courseData.name} (${courseData.code})`);
     }
 
     // ---------------- ADMIN ----------------
@@ -125,11 +119,13 @@ const seed = async () => {
       role: 'admin',
     });
 
-    // ---------------- CLASS & SUBJECT SETUP ----------------
+    // ---------------- MAIN SEED ----------------
     for (const course of courses) {
       console.log(`📘 Seeding ${course.name}`);
 
-      // Teacher (per course)
+      const courseId = courseMap[course.code];
+
+      // Teacher
       const teacherUser = await User.create({
         name: course.teacher.name,
         email: course.teacher.email,
@@ -139,7 +135,7 @@ const seed = async () => {
 
       const teacher = await Teacher.create({
         userId: teacherUser._id,
-        employeeId: `${course.short.toUpperCase()}-T01`,
+        employeeId: `${course.code}-T01`,
         department: departmentMap[course.department],
         qualification: 'Masters',
         specialization: course.department,
@@ -147,7 +143,7 @@ const seed = async () => {
         plainPassword: 'Password@teacher',
       });
 
-      // Create course subjects once and keep references
+      // Subjects
       const createdSubjects = [];
       for (const sub of course.subjects) {
         const subject = await Subject.create({
@@ -155,48 +151,53 @@ const seed = async () => {
           code: sub.code,
           credits: 4,
           department: departmentMap[course.department],
+          course: courseId, // ✅ REQUIRED FIELD FIX
           classes: [],
         });
+
         createdSubjects.push(subject);
         teacher.subjects.push(subject._id);
       }
 
+      // Classes & Students
       for (const division of divisions) {
-        // Class (per division)
         const createdClass = await Class.create({
           name: course.name,
           department: departmentMap[course.department],
+          course: courseId,
           year: 3,
           semester: 6,
           division,
           academicYear: ACADEMIC_YEAR,
         });
 
-        // Link class to each subject (add class id to subject.classes)
         for (const subject of createdSubjects) {
-          await Subject.updateOne({ _id: subject._id }, { $addToSet: { classes: createdClass._id } });
+          await Subject.updateOne(
+            { _id: subject._id },
+            { $addToSet: { classes: createdClass._id } }
+          );
         }
 
-        // Students (3 per division)
         for (let i = 1; i <= 3; i++) {
-          const email = `${course.short}student${i}${division.toLowerCase()}@gmail.com`;
+          const email = `${course.code.toLowerCase()}student${i}${division.toLowerCase()}@gmail.com`;
 
           const studentUser = await User.create({
-            name: `${course.short.toUpperCase()} Student ${i}${division}`,
+            name: `${course.code} Student ${i}${division}`,
             email,
-            password: `Password@${course.short}student${i}`,
+            password: `Password@${course.code.toLowerCase()}student${i}`,
             role: 'student',
           });
 
           await Student.create({
             userId: studentUser._id,
-            rollNumber: `${course.short.toUpperCase()}-${division}-${i}`,
+            rollNumber: `${course.code}-${division}-${i}`,
             class: createdClass._id,
             division,
             department: departmentMap[course.department],
+            course: courseId,
             year: 3,
             semester: 6,
-            plainPassword: `Password@${course.short}student${i}`,
+            plainPassword: `Password@${course.code.toLowerCase()}student${i}`,
           });
         }
       }
@@ -204,7 +205,7 @@ const seed = async () => {
       await teacher.save();
     }
 
-    console.log('✅ Seeding completed successfully (No Attendance)');
+    console.log('✅ Seeding completed successfully');
     await mongoose.connection.close();
     process.exit(0);
   } catch (err) {
