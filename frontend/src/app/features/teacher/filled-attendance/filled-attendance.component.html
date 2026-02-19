@@ -1,0 +1,175 @@
+<div class="fade-in">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="bi bi-list-check me-2 text-primary"></i>Attendance Records</h2>
+            <p class="text-muted mb-0">All attendance you've marked — sorted by most recent date</p>
+        </div>
+    </div>
+
+    <!-- Toasts -->
+    <div class="alert alert-success alert-dismissible d-flex align-items-center gap-2" *ngIf="successMessage">
+        <i class="bi bi-check-circle-fill"></i>{{ successMessage }}
+    </div>
+    <div class="alert alert-danger alert-dismissible d-flex align-items-center gap-2" *ngIf="errorMessage">
+        <i class="bi bi-exclamation-triangle-fill"></i>{{ errorMessage }}
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="loading" class="text-center py-5">
+        <div class="spinner-border text-primary"></div>
+        <p class="text-muted mt-2">Loading records...</p>
+    </div>
+
+    <div *ngIf="!loading">
+        <!-- Stats Row -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-4">
+                <div class="stat-card total-card d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-bold fs-4 text-primary">{{ stats.total }}</div>
+                        <small class="text-muted">Total Records</small>
+                    </div>
+                    <i class="bi bi-people text-primary fs-3 opacity-40"></i>
+                </div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="stat-card present-card d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-bold fs-4 text-success">{{ stats.present }}</div>
+                        <small class="text-muted">Present</small>
+                    </div>
+                    <i class="bi bi-check-circle text-success fs-3 opacity-40"></i>
+                </div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="stat-card absent-card d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-bold fs-4 text-danger">{{ stats.absent }}</div>
+                        <small class="text-muted">Absent</small>
+                    </div>
+                    <i class="bi bi-x-circle text-danger fs-3 opacity-40"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter bar -->
+        <div class="filter-bar mb-4 d-flex flex-wrap gap-3 align-items-end">
+            <div>
+                <label class="form-label fw-semibold mb-1 small text-muted">Subject</label>
+                <select class="form-select form-select-sm" style="min-width: 160px;" [(ngModel)]="filterSubject"
+                    (ngModelChange)="applyFilter()">
+                    <option value="">All Subjects</option>
+                    <option *ngFor="let s of subjects" [value]="s._id">{{ s.name }}</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label fw-semibold mb-1 small text-muted">Class</label>
+                <select class="form-select form-select-sm" style="min-width: 160px;" [(ngModel)]="filterClass"
+                    (ngModelChange)="applyFilter()">
+                    <option value="">All Classes</option>
+                    <option *ngFor="let c of classes" [value]="c._id">{{ c.name }}</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label fw-semibold mb-1 small text-muted">Date</label>
+                <input type="date" class="form-control form-control-sm" [(ngModel)]="filterDate"
+                    (ngModelChange)="applyFilter()" />
+            </div>
+            <button class="btn btn-sm btn-outline-secondary" *ngIf="filterSubject || filterClass || filterDate"
+                (click)="clearFilters()">
+                <i class="bi bi-x-circle me-1"></i>Clear
+            </button>
+            <small class="text-muted ms-auto align-self-center">
+                Showing {{ filteredGroups.length }} of {{ allGroups.length }} session(s)
+            </small>
+        </div>
+
+        <!-- Empty state -->
+        <div class="card text-center py-5" *ngIf="filteredGroups.length === 0">
+            <div class="card-body">
+                <i class="bi bi-clipboard-x text-muted" style="font-size:3rem; opacity:0.25;"></i>
+                <p class="text-muted mt-3">No attendance records found.</p>
+            </div>
+        </div>
+
+        <!-- Lecture groups -->
+        <div class="mb-3" *ngFor="let group of filteredGroups">
+            <div class="group-card card">
+                <!-- Group header -->
+                <div class="group-header d-flex align-items-center justify-content-between"
+                    (click)="toggleCollapse(group.key)" role="button">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="date-chip">
+                            <div class="fw-bold">{{ group.date | date:'d' }}</div>
+                            <div class="small text-uppercase">{{ group.date | date:'MMM' }}</div>
+                        </div>
+                        <div>
+                            <div class="fw-bold">{{ group.subjectName }}</div>
+                            <small class="text-muted">
+                                <i class="bi bi-building me-1"></i>{{ group.className }}
+                            </small>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="count-badge present-badge">
+                            <i class="bi bi-check-circle-fill me-1"></i>{{ presentCount(group) }}
+                        </span>
+                        <span class="count-badge absent-badge">
+                            <i class="bi bi-x-circle-fill me-1"></i>{{ absentCount(group) }}
+                        </span>
+                        <a [routerLink]="group.lectureId ? ['/teacher/lectures', group.lectureId, 'mark-attendance'] : '/teacher/mark-attendance'"
+                            class="btn btn-sm btn-outline-primary ms-1" title="Update attendance"
+                            (click)="$event.stopPropagation()">
+                            <i class="bi bi-pencil-square"></i>
+                        </a>
+                        <button class="btn btn-sm btn-outline-danger" [disabled]="deletingKey === group.key"
+                            (click)="$event.stopPropagation(); deleteGroup(group)" title="Delete">
+                            <span *ngIf="deletingKey === group.key" class="spinner-border spinner-border-sm"></span>
+                            <i *ngIf="deletingKey !== group.key" class="bi bi-trash"></i>
+                        </button>
+                        <i class="bi ms-1 text-muted" [class.bi-chevron-down]="isCollapsed(group.key)"
+                            [class.bi-chevron-up]="!isCollapsed(group.key)"></i>
+                    </div>
+                </div>
+
+                <!-- Student table (collapsible) -->
+                <div class="group-body" [class.collapsed]="isCollapsed(group.key)">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0 align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width:50px;">#</th>
+                                    <th>Roll No.</th>
+                                    <th>Student</th>
+                                    <th class="text-center">Status</th>
+                                    <th>Marked At</th>
+                                    <th>Remarks</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr *ngFor="let r of group.records; let i = index">
+                                    <td class="text-muted">{{ i + 1 }}</td>
+                                    <td>
+                                        <span class="roll-badge">{{ r.student?.rollNumber || '—' }}</span>
+                                    </td>
+                                    <td><strong>{{ r.student?.userId?.name || 'Unknown' }}</strong></td>
+                                    <td class="text-center">
+                                        <span class="status-pill" [class.present]="r.status === 'present'"
+                                            [class.absent]="r.status === 'absent'">
+                                            <i class="bi me-1" [class.bi-check-circle-fill]="r.status === 'present'"
+                                                [class.bi-x-circle-fill]="r.status === 'absent'"></i>
+                                            {{ r.status | titlecase }}
+                                        </span>
+                                    </td>
+                                    <td class="text-muted small">{{ r.markedAt | date:'MMM d, y, h:mm a' }}</td>
+                                    <td class="text-muted small">{{ r.remarks || '—' }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

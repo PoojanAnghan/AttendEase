@@ -1,5 +1,71 @@
 const Attendance = require("../models/Attendance.model");
 const Student = require("../models/Student.model");
+const TeacherAssignment = require("../models/TeacherAssignment.model");
+
+// @desc    Get all lectures for student's class with attendance status
+// @route   GET /api/student/lectures
+// @access  Private/Student
+exports.getMyLectures = async (req, res) => {
+  try {
+    const student = await Student.findOne({ userId: req.user.id });
+    if (!student) {
+      return res.status(404).json({ success: false, message: "Student profile not found" });
+    }
+
+    // All scheduled lectures for this student's class
+    const lectures = await TeacherAssignment.find({ classId: student.class })
+      .populate("subjectId", "name code")
+      .populate("teacherId", "userId")
+      .populate({ path: "teacherId", populate: { path: "userId", select: "name" } })
+      .populate("classId", "name className year semester division")
+      .sort({ date: 1, timeSlot: 1 });
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    // Fetch this student's attendance records to cross-reference
+    const attendanceRecords = await Attendance.find({ student: student._id });
+    const attendanceMap = new Map();
+    attendanceRecords.forEach((a) => {
+      // Key: subjectId + date string
+      const key = `${a.subject}_${new Date(a.date).toDateString()}`;
+      attendanceMap.set(key, a.status);
+    });
+
+    const lecturesWithStatus = lectures.map((lecture) => {
+      const lectureDate = new Date(lecture.date);
+      lectureDate.setHours(0, 0, 0, 0);
+
+      let status;
+      if (lectureDate > today) {
+        status = "upcoming";
+      } else {
+        const key = `${lecture.subjectId?._id}_${lectureDate.toDateString()}`;
+        status = attendanceMap.get(key) || "not_marked";
+      }
+
+      return {
+        _id: lecture._id,
+        subject: lecture.subjectId,
+        class: lecture.classId,
+        teacher: lecture.teacherId,
+        date: lecture.date,
+        timeSlot: lecture.timeSlot,
+        year: lecture.year,
+        semester: lecture.semester,
+        status,
+      };
+    });
+
+    res.status(200).json({
+      success: true,
+      count: lecturesWithStatus.length,
+      lectures: lecturesWithStatus,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
 
 // @desc    Get student's own attendance
 // @route   GET /api/student/attendance

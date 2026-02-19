@@ -35,13 +35,21 @@ export class TeacherManagementComponent implements OnInit {
 
   // teacherForm removed
 
+  TIME_SLOTS = [
+    '08:00-09:00', '09:00-10:00', '10:00-11:00', '11:00-12:00',
+    '12:00-13:00', '13:00-14:00', '14:00-15:00', '15:00-16:00',
+    '16:00-17:00', '17:00-18:00'
+  ];
+
   assignmentForm = {
     teacherId: '',
     subjectId: '',
     classId: '',
     year: 1,
     semester: 1,
-    academicYear: '2025-2026'
+    academicYear: '2025-2026',
+    date: '',
+    timeSlot: ''
   };
 
   constructor(private adminService: AdminService) { }
@@ -122,6 +130,14 @@ export class TeacherManagementComponent implements OnInit {
   }
 
   saveAssignment(): void {
+    if (!this.assignmentForm.subjectId || !this.assignmentForm.classId) {
+      alert('Please select both a subject and a class.');
+      return;
+    }
+    if (!this.assignmentForm.date || !this.assignmentForm.timeSlot) {
+      alert('Please select a date and time slot for the lecture.');
+      return;
+    }
     this.adminService.createTeacherAssignment(this.assignmentForm).subscribe({
       next: () => {
         this.showAssignmentModal = false;
@@ -150,7 +166,9 @@ export class TeacherManagementComponent implements OnInit {
       classId: '',
       year: 1,
       semester: 1,
-      academicYear: '2025-2026'
+      academicYear: '2025-2026',
+      date: '',
+      timeSlot: ''
     };
     this.filteredClassesForSubject = [...this.classes];
     this.filteredSubjects = [];

@@ -103,6 +103,18 @@ export const routes: Routes = [
       {
         path: 'filled-attendance',
         loadComponent: () => import('./features/teacher/filled-attendance/filled-attendance.component').then(m => m.FilledAttendanceComponent)
+      },
+      {
+        path: 'lectures',
+        loadComponent: () => import('./features/teacher/lecture-scheduling/lecture-scheduling.component').then(m => m.LectureSchedulingComponent)
+      },
+      {
+        path: 'lectures/:id/mark-attendance',
+        loadComponent: () => import('./features/teacher/mark-lecture-attendance/mark-lecture-attendance.component').then(m => m.MarkLectureAttendanceComponent)
+      },
+      {
+        path: 'mark-attendance',
+        loadComponent: () => import('./features/teacher/attendance-lectures/attendance-lectures.component').then(m => m.AttendanceLecturesComponent)
       }
     ]
   },
@@ -128,6 +140,10 @@ export const routes: Routes = [
       {
         path: 'attendance',
         loadComponent: () => import('./features/student/view-attendance/view-attendance.component').then(m => m.ViewAttendanceComponent)
+      },
+      {
+        path: 'lectures',
+        loadComponent: () => import('./features/student/student-lectures/student-lectures.component').then(m => m.StudentLecturesComponent)
       }
     ]
   },

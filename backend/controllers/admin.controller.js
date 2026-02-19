@@ -986,32 +986,67 @@ exports.autoProgressSemesters = async (req, res) => {
 // @access  Private/Admin
 exports.createTeacherAssignment = async (req, res) => {
   try {
-    const { teacherId, subjectId, classId, year, semester, academicYear } =
+    const { teacherId, subjectId, classId, year, semester, academicYear, date, timeSlot } =
       req.body;
 
-    // Check if assignment already exists
-    const existingAssignment = await TeacherAssignment.findOne({
-      teacherId,
-      subjectId,
-      classId,
-      year,
-      semester,
-    });
-
-    if (existingAssignment) {
+    if (!date || !timeSlot) {
       return res.status(400).json({
         success: false,
-        message: "This assignment already exists",
+        message: "Date and time slot are required for the lecture",
       });
+    }
+
+    const normalizedDate = new Date(date);
+    normalizedDate.setHours(0, 0, 0, 0);
+
+    // Check if this teacher is already booked at this date + timeSlot
+    const teacherConflict = await TeacherAssignment.findOne({
+      teacherId,
+      date: normalizedDate,
+      timeSlot,
+    });
+
+    if (teacherConflict) {
+      return res.status(409).json({
+        success: false,
+        message: `This teacher already has a lecture scheduled at ${timeSlot} on this date`,
+      });
+    }
+
+    // Check if this class already has a lecture at this date + timeSlot
+    const classConflict = await TeacherAssignment.findOne({
+      classId,
+      date: normalizedDate,
+      timeSlot,
+    });
+
+    if (classConflict) {
+      return res.status(409).json({
+        success: false,
+        message: `This class already has a lecture scheduled at ${timeSlot} on this date`,
+      });
+    }
+
+    // Auto-resolve year/semester from class if not provided
+    let resolvedYear = year;
+    let resolvedSemester = semester;
+    if ((!resolvedYear || !resolvedSemester) && classId) {
+      const classObj = await Class.findById(classId);
+      if (classObj) {
+        resolvedYear = classObj.year;
+        resolvedSemester = classObj.semester;
+      }
     }
 
     const assignment = await TeacherAssignment.create({
       teacherId,
       subjectId,
       classId,
-      year,
-      semester,
+      year: resolvedYear,
+      semester: resolvedSemester,
       academicYear,
+      date: normalizedDate,
+      timeSlot,
     });
 
     const populatedAssignment = await TeacherAssignment.findById(assignment._id)
@@ -1024,6 +1059,12 @@ exports.createTeacherAssignment = async (req, res) => {
       assignment: populatedAssignment,
     });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: "A scheduling conflict was detected. Please check the date, time slot, teacher, and class.",
+      });
+    }
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -1033,9 +1074,15 @@ exports.createTeacherAssignment = async (req, res) => {
 // @access  Private/Admin
 exports.getAllTeacherAssignments = async (req, res) => {
   try {
-    const { teacherId } = req.query;
+    const { teacherId, date } = req.query;
 
-    const filter = teacherId ? { teacherId } : {};
+    const filter = {};
+    if (teacherId) filter.teacherId = teacherId;
+    if (date) {
+      const d = new Date(date);
+      d.setHours(0, 0, 0, 0);
+      filter.date = d;
+    }
 
     const assignments = await TeacherAssignment.find(filter)
       .populate({
@@ -1043,7 +1090,8 @@ exports.getAllTeacherAssignments = async (req, res) => {
         populate: { path: "userId", select: "name email" },
       })
       .populate("subjectId")
-      .populate("classId");
+      .populate("classId")
+      .sort({ date: 1, timeSlot: 1 });
 
     res.status(200).json({
       success: true,

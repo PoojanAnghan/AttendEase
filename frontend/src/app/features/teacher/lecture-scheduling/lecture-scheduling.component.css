@@ -1,0 +1,50 @@
+.lecture-scheduling {
+  max-width: 900px;
+}
+
+.lecture-card {
+  transition: box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.lecture-card:hover {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  transform: translateY(-2px);
+}
+
+.date-group-header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 8px;
+  padding: 6px 14px;
+  display: inline-block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.date-group-header.past {
+  background: linear-gradient(135deg, #a0a0a0 0%, #6c757d 100%);
+}
+
+.time-badge {
+  font-size: 0.8rem;
+  letter-spacing: 0.03em;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: #6c757d;
+}
+
+.empty-state i {
+  font-size: 3.5rem;
+  opacity: 0.35;
+  margin-bottom: 12px;
+}
+
+.form-card {
+  border: 2px dashed #dee2e6;
+  border-radius: 12px;
+  background: #f8f9fa;
+}

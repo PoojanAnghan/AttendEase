@@ -10,6 +10,14 @@ const {
   updateMyProfile,
   getMyFilledAttendance,
   deleteAttendance,
+  selfAssignLecture,
+  getMyLectures,
+  deleteMyLecture,
+  getClasses,
+  getSubjectsByClass,
+  getLectureStudents,
+  markLectureAttendance,
+  getPendingAttendanceLectures,
 } = require("../controllers/teacher.controller");
 const { protect, authorize } = require("../middleware/auth.middleware");
 
@@ -30,4 +38,21 @@ router.delete(
   deleteAttendance
 );
 
+// Lecture scheduling routes
+router.route("/lectures")
+  .get(getMyLectures)
+  .post(selfAssignLecture);
+
+router.delete("/lectures/:id", deleteMyLecture);
+router.get("/lectures/:id/students", getLectureStudents);
+router.post("/lectures/:id/attendance", markLectureAttendance);
+
+// Pending attendance list
+router.get("/attendance-lectures", getPendingAttendanceLectures);
+
+// Class & subject lookup for self-assignment
+router.get("/classes", getClasses);
+router.get("/classes/:classId/subjects", getSubjectsByClass);
+
 module.exports = router;
+

@@ -29,6 +29,16 @@ const teacherAssignmentSchema = new mongoose.Schema(
       type: String,
       default: "2025-2026",
     },
+    date: {
+      type: Date,
+      required: true,
+    },
+    timeSlot: {
+      type: String,
+      required: true,
+      trim: true,
+      // e.g. "09:00-10:00"
+    },
     isActive: {
       type: Boolean,
       default: true,
@@ -37,9 +47,21 @@ const teacherAssignmentSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Compound index to prevent duplicate assignments
+// Prevent duplicate core assignment (same teacher+subject+class+year+semester+date+timeSlot)
 teacherAssignmentSchema.index(
-  { teacherId: 1, subjectId: 1, classId: 1, year: 1, semester: 1 },
+  { teacherId: 1, subjectId: 1, classId: 1, year: 1, semester: 1, date: 1, timeSlot: 1 },
+  { unique: true }
+);
+
+// A teacher cannot have two lectures at the same date + time
+teacherAssignmentSchema.index(
+  { teacherId: 1, date: 1, timeSlot: 1 },
+  { unique: true }
+);
+
+// A class cannot have two lectures at the same date + time
+teacherAssignmentSchema.index(
+  { classId: 1, date: 1, timeSlot: 1 },
   { unique: true }
 );
 

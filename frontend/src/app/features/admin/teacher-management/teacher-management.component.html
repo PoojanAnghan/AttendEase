@@ -148,8 +148,9 @@
                 <span class="badge bg-primary">{{
                   assign.classId?.className
                   }}</span>
-                - Year {{ assign.year }}, Semester {{ assign.semester }}
-                <small class="text-muted d-block">Academic Year: {{ assign.academicYear }}</small>
+                <span class="ms-2 badge bg-secondary">{{ assign.timeSlot }}</span>
+                <span class="ms-1 badge bg-info text-dark" *ngIf="assign.date">{{ assign.date | date:'mediumDate' }}</span>
+                <small class="text-muted d-block">Year {{ assign.year }}, Sem {{ assign.semester }} &bull; {{ assign.academicYear }}</small>
               </div>
               <button class="btn btn-sm btn-danger" (click)="deleteAssignment(assign._id)">
                 <i class="bi bi-trash"></i>
@@ -160,7 +161,7 @@
           <hr />
 
           <!-- Add New Assignment Form -->
-          <h6>Add New Assignment:</h6>
+          <h6>Schedule New Lecture:</h6>
           <form>
             <div class="row">
               <div class="col-md-6 mb-3">
@@ -174,9 +175,6 @@
                 </select>
                 <small class="form-text text-danger" *ngIf="filteredSubjects.length === 0">
                   No subjects available for this teacher's department.
-                </small>
-                <small class="form-text text-muted" *ngIf="assignmentForm.subjectId">
-                  Classes filtered based on this subject
                 </small>
               </div>
               <div class="col-md-6 mb-3">
@@ -194,28 +192,35 @@
                     {{ cls.className || cls.name }}
                   </option>
                 </select>
-                <small class="form-text text-muted" *ngIf="
-                filteredClassesForSubject.length > 0 &&
-                assignmentForm.subjectId
-              ">
-                  {{ filteredClassesForSubject.length }} class(es) available for
-                  this subject
-                </small>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Lecture Date <span class="text-danger">*</span></label>
+                <input type="date" class="form-control" [(ngModel)]="assignmentForm.date" name="date" required />
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Time Slot <span class="text-danger">*</span></label>
+                <select class="form-select" [(ngModel)]="assignmentForm.timeSlot" name="timeSlot" required>
+                  <option value="">Select Time Slot</option>
+                  <option *ngFor="let slot of TIME_SLOTS" [value]="slot">{{ slot }}</option>
+                </select>
               </div>
             </div>
 
             <!-- Display Selected Class Details -->
-            <div class="alert alert-info mt-3" *ngIf="selectedClassDetails">
+            <div class="alert alert-info" *ngIf="selectedClassDetails">
               <strong>Selected Class Details:</strong>
               <div class="mt-2">
-                <p class="mb-1"><strong>Class:</strong> {{ selectedClassDetails.className || selectedClassDetails.name
-                  }}</p>
+                <p class="mb-1"><strong>Class:</strong> {{ selectedClassDetails.className || selectedClassDetails.name }}</p>
                 <p class="mb-1"><strong>Year:</strong> {{ selectedClassDetails.year }}</p>
                 <p class="mb-1"><strong>Semester:</strong> {{ selectedClassDetails.semester }}</p>
                 <p class="mb-0"><strong>Academic Year:</strong> {{ selectedClassDetails.academicYear }}</p>
               </div>
             </div>
           </form>
+
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" (click)="showAssignmentModal = false; resetAssignmentForm()">

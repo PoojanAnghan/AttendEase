@@ -3,6 +3,7 @@ const Teacher = require("../models/Teacher.model");
 const Student = require("../models/Student.model");
 const Subject = require("../models/Subject.model");
 const TeacherAssignment = require("../models/TeacherAssignment.model");
+const Class = require("../models/Class.model");
 
 // @desc    Get teacher's subjects
 // @route   GET /api/teacher/subjects
@@ -375,6 +376,418 @@ exports.deleteAttendance = async (req, res) => {
       success: true,
       message: `Successfully deleted ${result.deletedCount} attendance record(s)`,
       deletedCount: result.deletedCount,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Teacher self-assigns a lecture
+// @route   POST /api/teacher/lectures
+// @access  Private/Teacher
+exports.selfAssignLecture = async (req, res) => {
+  try {
+    const teacher = await Teacher.findOne({ userId: req.user.id });
+    if (!teacher) {
+      return res.status(404).json({ success: false, message: "Teacher profile not found" });
+    }
+
+    const { classId, subjectId, date, timeSlot, academicYear } = req.body;
+
+    if (!classId || !subjectId || !date || !timeSlot) {
+      return res.status(400).json({
+        success: false,
+        message: "Class, subject, date, and time slot are required",
+      });
+    }
+
+    const normalizedDate = new Date(date);
+    normalizedDate.setHours(0, 0, 0, 0);
+
+    // Check teacher conflict
+    const teacherConflict = await TeacherAssignment.findOne({
+      teacherId: teacher._id,
+      date: normalizedDate,
+      timeSlot,
+    });
+
+    if (teacherConflict) {
+      return res.status(409).json({
+        success: false,
+        message: `You already have a lecture scheduled at ${timeSlot} on this date`,
+      });
+    }
+
+    // Check class conflict
+    const classConflict = await TeacherAssignment.findOne({
+      classId,
+      date: normalizedDate,
+      timeSlot,
+    });
+
+    if (classConflict) {
+      return res.status(409).json({
+        success: false,
+        message: `This class already has a lecture scheduled at ${timeSlot} on this date`,
+      });
+    }
+
+    // Resolve year and semester from the class
+    const classObj = await Class.findById(classId);
+    if (!classObj) {
+      return res.status(404).json({ success: false, message: "Class not found" });
+    }
+
+    const assignment = await TeacherAssignment.create({
+      teacherId: teacher._id,
+      subjectId,
+      classId,
+      year: classObj.year,
+      semester: classObj.semester,
+      academicYear: academicYear || classObj.academicYear || "2025-2026",
+      date: normalizedDate,
+      timeSlot,
+    });
+
+    const populatedAssignment = await TeacherAssignment.findById(assignment._id)
+      .populate("subjectId", "name code")
+      .populate("classId", "name className year semester division");
+
+    res.status(201).json({
+      success: true,
+      assignment: populatedAssignment,
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: "A scheduling conflict was detected. Please check the date, time slot, and class.",
+      });
+    }
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Get all lectures for the authenticated teacher
+// @route   GET /api/teacher/lectures
+// @access  Private/Teacher
+exports.getMyLectures = async (req, res) => {
+  try {
+    const teacher = await Teacher.findOne({ userId: req.user.id });
+    if (!teacher) {
+      return res.status(404).json({ success: false, message: "Teacher profile not found" });
+    }
+
+    const lectures = await TeacherAssignment.find({ teacherId: teacher._id })
+      .populate("subjectId", "name code")
+      .populate("classId", "name className year semester division")
+      .sort({ date: 1, timeSlot: 1 });
+
+    res.status(200).json({
+      success: true,
+      count: lectures.length,
+      lectures,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Teacher deletes their own lecture assignment
+// @route   DELETE /api/teacher/lectures/:id
+// @access  Private/Teacher
+exports.deleteMyLecture = async (req, res) => {
+  try {
+    const teacher = await Teacher.findOne({ userId: req.user.id });
+    if (!teacher) {
+      return res.status(404).json({ success: false, message: "Teacher profile not found" });
+    }
+
+    const assignment = await TeacherAssignment.findOne({
+      _id: req.params.id,
+      teacherId: teacher._id,
+    });
+
+    if (!assignment) {
+      return res.status(404).json({
+        success: false,
+        message: "Lecture not found or you do not have permission to delete it",
+      });
+    }
+
+    await TeacherAssignment.findByIdAndDelete(req.params.id);
+
+    res.status(200).json({
+      success: true,
+      message: "Lecture deleted successfully",
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Get classes for self-assignment (filtered by teacher's dept & course)
+// @route   GET /api/teacher/classes
+// @access  Private/Teacher
+exports.getClasses = async (req, res) => {
+  try {
+    const teacher = await Teacher.findOne({ userId: req.user.id });
+    if (!teacher) {
+      return res.status(404).json({ success: false, message: "Teacher profile not found" });
+    }
+
+    // Filter classes to only those matching this teacher's departments and courses
+    const classes = await Class.find({
+      isActive: { $ne: false },
+      department: { $in: teacher.department },
+      course: { $in: teacher.course },
+    })
+      .populate("department", "name code")
+      .populate("course", "name code")
+      .sort({ year: 1, semester: 1, name: 1 });
+
+    res.status(200).json({ success: true, count: classes.length, classes });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Get all subjects for a specific class (for self-assignment form)
+// @route   GET /api/teacher/classes/:classId/subjects
+// @access  Private/Teacher
+exports.getSubjectsByClass = async (req, res) => {
+  try {
+    const cls = await Class.findById(req.params.classId).populate("course");
+    if (!cls) {
+      return res.status(404).json({ success: false, message: "Class not found" });
+    }
+
+    // Return subjects that belong to the same course/department as the class
+    const subjects = await Subject.find({ course: cls.course._id })
+      .populate("department", "name code")
+      .sort({ name: 1 });
+
+    res.status(200).json({ success: true, count: subjects.length, subjects });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Get students for a lecture (with existing attendance status)
+// @route   GET /api/teacher/lectures/:id/students
+// @access  Private/Teacher
+exports.getLectureStudents = async (req, res) => {
+  try {
+    const teacher = await Teacher.findOne({ userId: req.user.id });
+    if (!teacher) {
+      return res.status(404).json({ success: false, message: "Teacher profile not found" });
+    }
+
+    const lecture = await TeacherAssignment.findById(req.params.id)
+      .populate("classId")
+      .populate("subjectId", "name code");
+
+    if (!lecture) {
+      return res.status(404).json({ success: false, message: "Lecture not found" });
+    }
+
+    // Ensure this lecture belongs to the requesting teacher
+    if (lecture.teacherId.toString() !== teacher._id.toString()) {
+      return res.status(403).json({ success: false, message: "You are not authorized to access this lecture" });
+    }
+
+    // Fetch all students in the lecture's class
+    const students = await Student.find({ class: lecture.classId._id })
+      .populate("userId", "name email")
+      .sort({ rollNumber: 1 });
+
+    // Normalize lecture date
+    const lectureDate = new Date(lecture.date);
+    lectureDate.setHours(0, 0, 0, 0);
+
+    // Get existing attendance records for this lecture
+    const attendanceRecords = await Attendance.find({
+      subject: lecture.subjectId._id,
+      class: lecture.classId._id,
+      date: lectureDate,
+      teacher: teacher._id,
+    });
+
+    const attendanceMap = new Map();
+    attendanceRecords.forEach((a) => attendanceMap.set(a.student.toString(), a));
+
+    const studentsWithStatus = students.map((s) => {
+      const record = attendanceMap.get(s._id.toString());
+      return {
+        _id: s._id,
+        userId: s.userId,
+        rollNumber: s.rollNumber,
+        attendanceId: record?._id || null,
+        status: record?.status || null,
+        remarks: record?.remarks || "",
+      };
+    });
+
+    res.status(200).json({
+      success: true,
+      lecture: {
+        _id: lecture._id,
+        subject: lecture.subjectId,
+        class: lecture.classId,
+        date: lecture.date,
+        timeSlot: lecture.timeSlot,
+      },
+      students: studentsWithStatus,
+      alreadyMarked: attendanceRecords.length > 0,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Mark/update attendance for a lecture
+// @route   POST /api/teacher/lectures/:id/attendance
+// @access  Private/Teacher
+exports.markLectureAttendance = async (req, res) => {
+  try {
+    const teacher = await Teacher.findOne({ userId: req.user.id });
+    if (!teacher) {
+      return res.status(404).json({ success: false, message: "Teacher profile not found" });
+    }
+
+    const lecture = await TeacherAssignment.findById(req.params.id)
+      .populate("classId")
+      .populate("subjectId", "name code");
+
+    if (!lecture) {
+      return res.status(404).json({ success: false, message: "Lecture not found" });
+    }
+
+    // Ensure this lecture belongs to the requesting teacher
+    if (lecture.teacherId.toString() !== teacher._id.toString()) {
+      return res.status(403).json({ success: false, message: "You are not authorized to mark attendance for this lecture" });
+    }
+
+    const { attendance } = req.body; // Array of { studentId, status, remarks }
+
+    if (!attendance || !Array.isArray(attendance) || attendance.length === 0) {
+      return res.status(400).json({ success: false, message: "Attendance array is required" });
+    }
+
+    const lectureDate = new Date(lecture.date);
+    lectureDate.setHours(0, 0, 0, 0);
+
+    const results = [];
+
+    for (const record of attendance) {
+      const existing = await Attendance.findOne({
+        student: record.studentId,
+        subject: lecture.subjectId._id,
+        date: lectureDate,
+        teacher: teacher._id,
+      });
+
+      if (existing) {
+        existing.status = record.status;
+        existing.remarks = record.remarks || "";
+        existing.modifiedAt = new Date();
+        await existing.save();
+        results.push(existing);
+      } else {
+        const newRecord = await Attendance.create({
+          student: record.studentId,
+          subject: lecture.subjectId._id,
+          class: lecture.classId._id,
+          teacher: teacher._id,
+          date: lectureDate,
+          lectureNumber: 1,
+          status: record.status,
+          remarks: record.remarks || "",
+        });
+        results.push(newRecord);
+      }
+    }
+
+    res.status(200).json({
+      success: true,
+      message: `Attendance marked for ${results.length} student(s)`,
+      count: results.length,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Get past/today lectures with attendance completion status
+// @route   GET /api/teacher/attendance-lectures
+// @access  Private/Teacher
+exports.getPendingAttendanceLectures = async (req, res) => {
+  try {
+    const teacher = await Teacher.findOne({ userId: req.user.id });
+    if (!teacher) {
+      return res.status(404).json({ success: false, message: "Teacher profile not found" });
+    }
+
+    const today = new Date();
+    today.setHours(23, 59, 59, 999);
+
+    // All lectures for this teacher (past, today, future)
+    const lectures = await TeacherAssignment.find({
+      teacherId: teacher._id,
+      // No date filter - fetch all
+    })
+      .populate("subjectId", "name code")
+      .populate("classId", "name className year semester division")
+      .sort({ date: -1, timeSlot: 1 });
+
+    // For each lecture, count students and attendance records
+    const enriched = await Promise.all(
+      lectures.map(async (lecture) => {
+        const lectureDate = new Date(lecture.date);
+        lectureDate.setHours(0, 0, 0, 0);
+
+        const isFuture = lectureDate > new Date().setHours(0, 0, 0, 0);
+
+        let studentCount = 0;
+        let attendanceCount = 0;
+        let attendanceStatus = "";
+
+        if (isFuture) {
+          studentCount = await Student.countDocuments({ class: lecture.classId._id }); // Optional: might not need count for future
+          attendanceStatus = "upcoming";
+        } else {
+          [studentCount, attendanceCount] = await Promise.all([
+            Student.countDocuments({ class: lecture.classId._id }),
+            Attendance.countDocuments({
+              subject: lecture.subjectId._id,
+              class: lecture.classId._id,
+              date: lectureDate,
+              teacher: teacher._id,
+            }),
+          ]);
+
+          if (attendanceCount === 0) attendanceStatus = "pending";
+          else if (attendanceCount < studentCount) attendanceStatus = "partial";
+          else attendanceStatus = "completed";
+        }
+
+        return {
+          _id: lecture._id,
+          subject: lecture.subjectId,
+          class: lecture.classId,
+          date: lecture.date,
+          timeSlot: lecture.timeSlot,
+          studentCount,
+          markedCount: attendanceCount,
+          attendanceStatus,
+        };
+      })
+    );
+
+    res.status(200).json({
+      success: true,
+      count: enriched.length,
+      lectures: enriched,
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

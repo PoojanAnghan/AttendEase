@@ -7,6 +7,7 @@ const {
   getAttendanceStats,
   getMyProfile,
   updateMyProfile,
+  getMyLectures,
 } = require("../controllers/student.controller");
 const { protect, authorize } = require("../middleware/auth.middleware");
 
@@ -20,5 +21,6 @@ router.get("/attendance", getMyAttendance);
 router.get("/attendance/subject/:subjectId", getAttendanceBySubject);
 router.get("/attendance/monthly/:year/:month", getMonthlyAttendance);
 router.get("/attendance/stats", getAttendanceStats);
+router.get("/lectures", getMyLectures);
 
 module.exports = router;
