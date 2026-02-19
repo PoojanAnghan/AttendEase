@@ -32,6 +32,11 @@ import { AuthService } from '../../../core/services/auth.service';
               <i class="bi bi-calendar-check me-2"></i>My Attendance
             </a>
           </li>
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/student/lectures" routerLinkActive="active">
+              <i class="bi bi-calendar-week me-2"></i>My Lectures
+            </a>
+          </li>
         </ul>
       </nav>
 
@@ -66,7 +71,7 @@ import { AuthService } from '../../../core/services/auth.service';
 export class StudentDashboardComponent {
   user$ = this.authService.currentUser$;
 
-  constructor(private authService: AuthService) {}
+  constructor(private authService: AuthService) { }
 
   logout(): void {
     this.authService.logout();

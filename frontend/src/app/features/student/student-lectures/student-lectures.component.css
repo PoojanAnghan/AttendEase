@@ -1,0 +1,94 @@
+.status-badge {
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.status-badge.upcoming {
+    background: #e0f2fe;
+    color: #0369a1;
+}
+
+.status-badge.present {
+    background: #dcfce7;
+    color: #16a34a;
+}
+
+.status-badge.absent {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.status-badge.not-marked {
+    background: #fef9c3;
+    color: #ca8a04;
+}
+
+.lecture-row {
+    transition: background 0.15s;
+}
+
+.lecture-row:hover {
+    background: #f8f9fc;
+}
+
+.filter-btn {
+    border-radius: 20px;
+    padding: 4px 16px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    border: 2px solid #dee2e6;
+    background: white;
+    color: #6c757d;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.filter-btn:hover {
+    border-color: #6366f1;
+    color: #6366f1;
+}
+
+.filter-btn.active {
+    background: #6366f1;
+    border-color: #6366f1;
+    color: white;
+}
+
+.stat-card {
+    border-radius: 12px;
+    padding: 16px 20px;
+}
+
+.stat-card.upcoming-card {
+    background: #e0f2fe;
+}
+
+.stat-card.present-card {
+    background: #dcfce7;
+}
+
+.stat-card.absent-card {
+    background: #fee2e2;
+}
+
+.stat-card.not-marked-card {
+    background: #fef9c3;
+}
+
+.attendance-bar {
+    height: 8px;
+    border-radius: 4px;
+    background: #e5e7eb;
+    overflow: hidden;
+}
+
+.attendance-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #16a34a, #4ade80);
+    transition: width 0.4s ease;
+}
