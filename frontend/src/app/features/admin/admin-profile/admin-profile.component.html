@@ -1,0 +1,132 @@
+<div class="fade-in">
+    <div class="profile-header">
+        <div class="profile-avatar">
+            <i class="bi bi-shield-lock-fill"></i>
+        </div>
+        <h2 class="fw-bold mb-1">Admin Profile</h2>
+        <p class="text-muted mb-0">Manage your account settings</p>
+    </div>
+
+    <div class="row g-4 justify-content-center" *ngIf="user">
+        <!-- Profile Info Card -->
+        <div class="col-lg-6">
+            <div class="card profile-card">
+                <div class="card-header">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-person-circle me-2"></i>Profile Information</h5>
+                    <button class="btn btn-sm" [class]="editMode ? 'btn-outline-secondary' : 'btn-outline-primary'"
+                        (click)="toggleEdit()">
+                        <i class="bi" [class]="editMode ? 'bi-x-lg' : 'bi-pencil-square'"></i>
+                        {{ editMode ? 'Cancel' : 'Edit' }}
+                    </button>
+                </div>
+                <div class="card-body">
+                    <!-- View Mode -->
+                    <div *ngIf="!editMode" class="profile-info-list">
+                        <div class="info-row">
+                            <span class="info-label"><i class="bi bi-person me-2"></i>Name</span>
+                            <span class="info-value">{{ user.name }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label"><i class="bi bi-envelope me-2"></i>Email</span>
+                            <span class="info-value">{{ user.email }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label"><i class="bi bi-telephone me-2"></i>Phone</span>
+                            <span class="info-value">{{ user.phone || 'Not set' }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label"><i class="bi bi-shield-check me-2"></i>Role</span>
+                            <span class="role-badge">{{ user.role | uppercase }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Edit Mode -->
+                    <div *ngIf="editMode">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Name</label>
+                            <input type="text" class="form-control" [(ngModel)]="editForm.name"
+                                placeholder="Enter your name">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Phone</label>
+                            <input type="text" class="form-control" [(ngModel)]="editForm.phone"
+                                placeholder="Enter phone number">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Email</label>
+                            <input type="email" class="form-control" [value]="user.email" disabled>
+                            <small class="text-muted">Email cannot be changed</small>
+                        </div>
+                        <button class="btn btn-primary w-100" (click)="saveProfile()" [disabled]="saving">
+                            <span *ngIf="saving" class="spinner-border spinner-border-sm me-2"></span>
+                            <i *ngIf="!saving" class="bi bi-check2 me-2"></i>
+                            {{ saving ? 'Saving...' : 'Save Changes' }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Password Card -->
+        <div class="col-lg-6">
+            <div class="card profile-card">
+                <div class="card-header">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-key me-2"></i>Security</h5>
+                    <button class="btn btn-sm" [class]="passwordMode ? 'btn-outline-secondary' : 'btn-outline-warning'"
+                        (click)="togglePasswordMode()">
+                        <i class="bi" [class]="passwordMode ? 'bi-x-lg' : 'bi-pencil-square'"></i>
+                        {{ passwordMode ? 'Cancel' : 'Change Password' }}
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div *ngIf="!passwordMode" class="text-center py-4">
+                        <div class="security-icon">
+                            <i class="bi bi-shield-check"></i>
+                        </div>
+                        <p class="text-muted mt-3 mb-0">Your account is secured. Click "Change Password" to update your
+                            credentials.</p>
+                    </div>
+
+                    <div *ngIf="passwordMode">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Current Password</label>
+                            <input type="password" class="form-control" [(ngModel)]="passwordForm.currentPassword"
+                                placeholder="Enter current password">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">New Password</label>
+                            <input type="password" class="form-control" [(ngModel)]="passwordForm.newPassword"
+                                placeholder="Enter new password (min 6 chars)">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Confirm New Password</label>
+                            <input type="password" class="form-control" [(ngModel)]="passwordForm.confirmPassword"
+                                placeholder="Confirm new password">
+                        </div>
+                        <button class="btn btn-warning w-100" (click)="changePassword()" [disabled]="saving">
+                            <span *ngIf="saving" class="spinner-border spinner-border-sm me-2"></span>
+                            <i *ngIf="!saving" class="bi bi-check2 me-2"></i>
+                            {{ saving ? 'Updating...' : 'Update Password' }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="custom-toast-wrapper" *ngIf="toastVisible">
+        <div
+            [style.background]="toastType === 'success' ? 'linear-gradient(135deg, #28a745, #20c997)' : 'linear-gradient(135deg, #dc3545, #e74c3c)'">
+            <div class="toast-icon">
+                <i
+                    [class]="toastType === 'success' ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-triangle-fill'"></i>
+            </div>
+            <div class="toast-body">
+                <strong>{{ toastType === 'success' ? 'Success' : 'Error' }}</strong>
+                <p>{{ toastMessage }}</p>
+            </div>
+            <button class="toast-close" (click)="dismissToast()">&times;</button>
+        </div>
+    </div>
+</div>

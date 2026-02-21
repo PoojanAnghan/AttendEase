@@ -74,6 +74,10 @@ export const routes: Routes = [
       {
         path: 'promotion-history',
         loadComponent: () => import('./features/admin/promotion-history/promotion-history.component').then(m => m.PromotionHistoryComponent)
+      },
+      {
+        path: 'profile',
+        loadComponent: () => import('./features/admin/admin-profile/admin-profile.component').then(m => m.AdminProfileComponent)
       }
     ]
   },

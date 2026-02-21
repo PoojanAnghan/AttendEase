@@ -12,11 +12,20 @@ import { AuthService } from '../../../core/services/auth.service';
 })
 export class AdminDashboardComponent {
   user$ = this.authService.currentUser$;
+  sidebarOpen = false;
 
   constructor(
     private authService: AuthService,
     private router: Router
-  ) {}
+  ) { }
+
+  toggleSidebar(): void {
+    this.sidebarOpen = !this.sidebarOpen;
+  }
+
+  closeSidebar(): void {
+    this.sidebarOpen = false;
+  }
 
   logout(): void {
     this.authService.logout();

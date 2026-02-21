@@ -59,6 +59,17 @@ export class AuthService {
     return this.http.post<AuthResponse>(`${this.apiUrl}/auth/register`, userData);
   }
 
+  updateProfile(data: any): Observable<any> {
+    return this.http.put(`${this.apiUrl}/auth/update-profile`, data).pipe(
+      tap((response: any) => {
+        if (response.success && response.user) {
+          localStorage.setItem('user', JSON.stringify(response.user));
+          this.currentUserSubject.next(response.user);
+        }
+      })
+    );
+  }
+
   logout(): void {
     localStorage.removeItem('token');
     localStorage.removeItem('user');

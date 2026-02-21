@@ -1,1 +1,262 @@
-/* Dashboard specific styles */
+.fade-in {
+    animation: fadeIn 0.4s ease-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ===== GREETING ===== */
+.greeting-section {
+    margin-bottom: 1.5rem;
+}
+
+.greeting-section h2 {
+    font-size: 1.5rem;
+    color: #1a1a2e;
+}
+
+.greeting-section p {
+    font-size: 0.9rem;
+}
+
+/* ===== STAT CARDS ===== */
+.stat-card {
+    border-radius: 14px;
+    padding: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+.stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+}
+
+.stat-card::after {
+    content: '';
+    position: absolute;
+    right: -20px;
+    bottom: -20px;
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.stat-card.students {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+}
+
+.stat-card.teachers {
+    background: linear-gradient(135deg, #11998e, #38ef7d);
+}
+
+.stat-card.classes {
+    background: linear-gradient(135deg, #f093fb, #f5576c);
+}
+
+.stat-card.subjects {
+    background: linear-gradient(135deg, #4facfe, #00f2fe);
+}
+
+.stat-card.departments {
+    background: linear-gradient(135deg, #fa709a, #fee140);
+}
+
+.stat-card.courses {
+    background: linear-gradient(135deg, #a18cd1, #fbc2eb);
+}
+
+.stat-card.attendance {
+    background: linear-gradient(135deg, #0f3460, #16213e);
+    flex-wrap: wrap;
+}
+
+.stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    flex-shrink: 0;
+}
+
+.stat-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.stat-label {
+    font-size: 0.78rem;
+    opacity: 0.85;
+    font-weight: 500;
+}
+
+.stat-value {
+    font-size: 1.6rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.attendance-bar-mini {
+    width: 100%;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 3px;
+    margin-top: 4px;
+}
+
+.attendance-fill {
+    height: 100%;
+    background: #38ef7d;
+    border-radius: 3px;
+    transition: width 0.8s ease;
+}
+
+/* ===== DETAIL CARDS ===== */
+.detail-card {
+    border: none;
+    border-radius: 14px;
+    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.06);
+    overflow: hidden;
+}
+
+.detail-card .card-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+/* ===== DEPARTMENT BREAKDOWN ===== */
+.dept-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid #f5f5f5;
+}
+
+.dept-row:last-child {
+    border-bottom: none;
+}
+
+.dept-info {
+    min-width: 140px;
+    flex-shrink: 0;
+}
+
+.dept-name {
+    display: block;
+    font-weight: 600;
+    font-size: 0.88rem;
+    color: #333;
+}
+
+.dept-count {
+    font-size: 0.75rem;
+    color: #999;
+}
+
+.dept-bar-bg {
+    flex: 1;
+    height: 8px;
+    background: #f0f0f0;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.dept-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+    border-radius: 4px;
+    transition: width 0.8s ease;
+}
+
+.dept-pct {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #555;
+    min-width: 38px;
+    text-align: right;
+}
+
+/* ===== QUICK ACTIONS ===== */
+.quick-action-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0.85rem 1rem;
+    border: 1px solid #eee;
+    border-radius: 12px;
+    background: #fff;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.88rem;
+    color: #333;
+    transition: all 0.2s;
+    text-decoration: none;
+}
+
+.quick-action-btn:hover {
+    transform: translateX(4px);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+}
+
+.quick-action-btn i:first-child {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    color: #fff;
+    flex-shrink: 0;
+}
+
+.quick-action-btn.students i:first-child {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+}
+
+.quick-action-btn.teachers i:first-child {
+    background: linear-gradient(135deg, #11998e, #38ef7d);
+}
+
+.quick-action-btn.classes i:first-child {
+    background: linear-gradient(135deg, #f093fb, #f5576c);
+}
+
+.quick-action-btn.subjects i:first-child {
+    background: linear-gradient(135deg, #4facfe, #00f2fe);
+}
+
+.quick-action-btn.promotion i:first-child {
+    background: linear-gradient(135deg, #fa709a, #fee140);
+}
+
+@media (max-width: 768px) {
+    .stat-value {
+        font-size: 1.3rem;
+    }
+
+    .dept-info {
+        min-width: 100px;
+    }
+}
