@@ -21,6 +21,12 @@ export class TeacherFormComponent implements OnInit {
   departments: any[] = [];
   availableCourses: any[] = [];
 
+  // Toast notification state
+  toastVisible = false;
+  toastMessage = '';
+  toastType: 'success' | 'error' = 'success';
+  private toastTimer: any;
+
   teacherForm: any = {
     name: '',
     email: '',
@@ -256,11 +262,11 @@ export class TeacherFormComponent implements OnInit {
         next: () => {
           this.showModal = false;
           this.save.emit();
-          alert('Teacher updated successfully!');
+          this.showToast('Teacher updated successfully!', 'success');
         },
         error: (err) => {
           console.error('Error updating teacher:', err);
-          alert(err.error?.message || 'Error updating teacher');
+          this.showToast(err.error?.message || 'Error updating teacher', 'error');
         }
       });
     } else {
@@ -268,13 +274,29 @@ export class TeacherFormComponent implements OnInit {
         next: () => {
           this.showModal = false;
           this.save.emit();
-          alert('Teacher created successfully!');
+          this.showToast('Teacher created successfully!', 'success');
         },
         error: (err) => {
           console.error('Error creating teacher:', err);
-          alert(err.error?.message || 'Error creating teacher');
+          this.showToast(err.error?.message || 'Error creating teacher', 'error');
         }
       });
     }
+  }
+
+  showToast(message: string, type: 'success' | 'error'): void {
+    this.toastMessage = message;
+    this.toastType = type;
+    this.toastVisible = true;
+
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => {
+      this.toastVisible = false;
+    }, 3500);
+  }
+
+  dismissToast(): void {
+    this.toastVisible = false;
+    if (this.toastTimer) clearTimeout(this.toastTimer);
   }
 }

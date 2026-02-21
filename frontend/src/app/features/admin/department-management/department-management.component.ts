@@ -23,6 +23,19 @@ export class DepartmentManagementComponent implements OnInit {
     // Selection
     selectedDepartments: Set<string> = new Set();
 
+    // Confirm modal state
+    showConfirmModal = false;
+    confirmTitle = '';
+    confirmMessage = '';
+    confirmDetails: string[] = [];
+    confirmCallback: (() => void) | null = null;
+
+    // Toast notification state
+    toastVisible = false;
+    toastMessage = '';
+    toastType: 'success' | 'error' = 'success';
+    private toastTimer: any;
+
     constructor(private adminService: AdminService) { }
 
     ngOnInit(): void {
@@ -81,48 +94,74 @@ export class DepartmentManagementComponent implements OnInit {
         this.selectedDepartments.clear();
     }
 
-    // Actions
     deleteDepartment(id: string): void {
-        if (confirm('Are you sure you want to delete this department?')) {
-            this.adminService.deleteDepartment(id).subscribe({
-                next: () => {
-                    this.loadDepartments();
-                    alert('Department deleted successfully');
-                },
-                error: (err: any) => {
-                    console.error('Error deleting department:', err);
-                    alert(err.error?.message || 'Error deleting department');
-                }
-            });
-        }
+        const dept = this.departments.find(d => d._id === id);
+        const deptName = dept?.name || 'this department';
+
+        this.openConfirmModal(
+            'Delete Department',
+            'Are you sure you want to delete this department?',
+            [deptName],
+            () => {
+                this.adminService.deleteDepartment(id).subscribe({
+                    next: () => {
+                        this.showToast(`Department "${deptName}" deleted successfully!`, 'success');
+                        this.loadDepartments();
+                    },
+                    error: (err: any) => {
+                        console.error('Error deleting department:', err);
+                        this.showToast(err.error?.message || 'Error deleting department', 'error');
+                    }
+                });
+            }
+        );
     }
 
     deleteSelected(): void {
-        if (confirm(`Are you sure you want to delete ${this.selectedDepartments.size} departments?`)) {
-            let deletedCount = 0;
-            let errorCount = 0;
-            const total = this.selectedDepartments.size;
-            const idsToDelete = Array.from(this.selectedDepartments);
-
-            idsToDelete.forEach(id => {
-                this.adminService.deleteDepartment(id).subscribe({
-                    next: () => {
-                        deletedCount++;
-                        if (deletedCount + errorCount === total) {
-                            this.loadDepartments();
-                            alert(`Deleted ${deletedCount} departments.`);
-                        }
-                    },
-                    error: (err: any) => {
-                        errorCount++;
-                        if (deletedCount + errorCount === total) {
-                            this.loadDepartments();
-                            alert(`Deleted ${deletedCount} departments. Failed to delete ${errorCount}.`);
-                        }
-                    }
-                });
-            });
+        if (this.selectedDepartments.size === 0) {
+            this.showToast('Please select departments to delete', 'error');
+            return;
         }
+
+        const count = this.selectedDepartments.size;
+        const selectedNames = this.departments
+            .filter(d => this.selectedDepartments.has(d._id))
+            .map(d => d.name);
+
+        this.openConfirmModal(
+            'Delete Departments',
+            `Are you sure you want to delete ${count} department(s)?`,
+            selectedNames,
+            () => {
+                let deletedCount = 0;
+                let errorCount = 0;
+                const total = this.selectedDepartments.size;
+                const idsToDelete = Array.from(this.selectedDepartments);
+
+                idsToDelete.forEach(id => {
+                    this.adminService.deleteDepartment(id).subscribe({
+                        next: () => {
+                            deletedCount++;
+                            if (deletedCount + errorCount === total) {
+                                this.loadDepartments();
+                                if (errorCount > 0) {
+                                    this.showToast(`Deleted ${deletedCount} department(s). Failed to delete ${errorCount}.`, 'error');
+                                } else {
+                                    this.showToast(`${deletedCount} department(s) deleted successfully!`, 'success');
+                                }
+                            }
+                        },
+                        error: (err: any) => {
+                            errorCount++;
+                            if (deletedCount + errorCount === total) {
+                                this.loadDepartments();
+                                this.showToast(`Deleted ${deletedCount} department(s). Failed to delete ${errorCount}.`, 'error');
+                            }
+                        }
+                    });
+                });
+            }
+        );
     }
 
     toggleStatus(department: any): void {
@@ -130,11 +169,45 @@ export class DepartmentManagementComponent implements OnInit {
         this.adminService.updateDepartment(department._id, update).subscribe({
             next: () => {
                 this.loadDepartments();
+                this.showToast(`Department "${department.name}" ${update.isActive ? 'activated' : 'deactivated'} successfully!`, 'success');
             },
             error: (err: any) => {
                 console.error('Error updating status:', err);
-                alert('Failed to update status');
+                this.showToast('Failed to update status', 'error');
             }
         });
+    }
+
+    // --- Confirm Modal ---
+    openConfirmModal(title: string, message: string, details: string[], callback: () => void): void {
+        this.confirmTitle = title;
+        this.confirmMessage = message;
+        this.confirmDetails = details;
+        this.confirmCallback = callback;
+        this.showConfirmModal = true;
+    }
+
+    onConfirm(): void {
+        this.showConfirmModal = false;
+        if (this.confirmCallback) this.confirmCallback();
+    }
+
+    onCancelConfirm(): void {
+        this.showConfirmModal = false;
+        this.confirmCallback = null;
+    }
+
+    // --- Toast ---
+    showToast(message: string, type: 'success' | 'error'): void {
+        this.toastMessage = message;
+        this.toastType = type;
+        this.toastVisible = true;
+        if (this.toastTimer) clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => this.toastVisible = false, 3500);
+    }
+
+    dismissToast(): void {
+        this.toastVisible = false;
+        if (this.toastTimer) clearTimeout(this.toastTimer);
     }
 }

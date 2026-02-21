@@ -19,6 +19,12 @@ export class SubjectFormComponent implements OnInit {
     currentSubjectId = '';
     courses: any[] = [];
 
+    // Toast notification state
+    toastVisible = false;
+    toastMessage = '';
+    toastType: 'success' | 'error' = 'success';
+    private toastTimer: any;
+
     subjectForm = {
         code: '',
         name: '',
@@ -101,30 +107,29 @@ export class SubjectFormComponent implements OnInit {
     }
 
     saveSubject(): void {
-        // Validation: Subject Code
         const codePattern = /^[A-Za-z0-9_-]+$/;
         if (!this.subjectForm.code || !codePattern.test(this.subjectForm.code)) {
-            alert('Subject Code is required and can only contain letters, numbers, underscore (_) and hyphen (-).');
+            this.showToast('Subject Code is required and can only contain letters, numbers, underscore (_) and hyphen (-).', 'error');
             return;
         }
 
         if (!this.subjectForm.name) {
-            alert('Subject Name is required.');
+            this.showToast('Subject Name is required.', 'error');
             return;
         }
 
         if (!this.subjectForm.course) {
-            alert('Please select a course.');
+            this.showToast('Please select a course.', 'error');
             return;
         }
 
         if (!this.subjectForm.department) {
-            alert('Department is missing. Please re-select the course.');
+            this.showToast('Department is missing. Please re-select the course.', 'error');
             return;
         }
 
         if (!this.subjectForm.credits || this.subjectForm.credits <= 0) {
-            alert('Please enter valid credits.');
+            this.showToast('Please enter valid credits.', 'error');
             return;
         }
 
@@ -133,11 +138,11 @@ export class SubjectFormComponent implements OnInit {
                 next: () => {
                     this.showModal = false;
                     this.save.emit();
-                    alert('Subject updated successfully!');
+                    this.showToast(`Subject "${this.subjectForm.name}" updated successfully!`, 'success');
                 },
                 error: (err) => {
                     console.error(err);
-                    alert(err.error?.message || 'Error updating subject');
+                    this.showToast(err.error?.message || 'Error updating subject', 'error');
                 }
             });
         } else {
@@ -145,17 +150,16 @@ export class SubjectFormComponent implements OnInit {
                 next: () => {
                     this.showModal = false;
                     this.save.emit();
-                    alert('Subject created successfully!');
+                    this.showToast(`Subject "${this.subjectForm.name}" created successfully!`, 'success');
                 },
                 error: (err) => {
                     console.error(err);
-                    alert(err.error?.message || 'Error creating subject');
+                    this.showToast(err.error?.message || 'Error creating subject', 'error');
                 }
             });
         }
     }
 
-    // Helper for HTML template to get department name
     getDepartmentName(): string {
         if (!this.subjectForm.department) return '';
         const course = this.courses.find(c => c._id === this.subjectForm.course);
@@ -164,5 +168,19 @@ export class SubjectFormComponent implements OnInit {
             return typeof dept === 'object' ? dept.name : 'Unknown Department';
         }
         return '';
+    }
+
+    // --- Toast ---
+    showToast(message: string, type: 'success' | 'error'): void {
+        this.toastMessage = message;
+        this.toastType = type;
+        this.toastVisible = true;
+        if (this.toastTimer) clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => this.toastVisible = false, 3500);
+    }
+
+    dismissToast(): void {
+        this.toastVisible = false;
+        if (this.toastTimer) clearTimeout(this.toastTimer);
     }
 }

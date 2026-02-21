@@ -37,6 +37,13 @@ export class FilledAttendanceComponent implements OnInit {
   successMessage = '';
   errorMessage = '';
 
+  // Confirm modal state
+  showConfirmModal = false;
+  confirmTitle = '';
+  confirmMessage = '';
+  confirmDetails: string[] = [];
+  confirmCallback: (() => void) | null = null;
+
   constructor(private teacherService: TeacherService) { }
 
   ngOnInit(): void {
@@ -150,25 +157,52 @@ export class FilledAttendanceComponent implements OnInit {
   }
 
   deleteGroup(group: any): void {
-    if (!confirm(`Delete all attendance for ${group.subjectName} – ${group.className} on ${new Date(group.date).toLocaleDateString()}?`)) return;
-    this.deletingKey = group.key;
+    const detail = `${group.subjectName} – ${group.className} on ${new Date(group.date).toLocaleDateString()}`;
 
-    this.teacherService.deleteAttendance(
-      group.subjectId, group.classId, group.date, group.records[0]?.lectureNumber || 1
-    ).subscribe({
-      next: () => {
-        this.deletingKey = '';
-        this.allGroups = this.allGroups.filter(g => g.key !== group.key);
-        this.filteredGroups = this.filteredGroups.filter(g => g.key !== group.key);
-        this.computeStats();
-        this.successMessage = 'Attendance deleted successfully.';
-        setTimeout(() => this.successMessage = '', 3000);
-      },
-      error: (err) => {
-        this.deletingKey = '';
-        this.errorMessage = err.error?.message || 'Failed to delete attendance.';
-        setTimeout(() => this.errorMessage = '', 3000);
+    this.openConfirmModal(
+      'Delete Attendance',
+      'Are you sure you want to delete all attendance for this lecture?',
+      [detail],
+      () => {
+        this.deletingKey = group.key;
+
+        this.teacherService.deleteAttendance(
+          group.subjectId, group.classId, group.date, group.records[0]?.lectureNumber || 1
+        ).subscribe({
+          next: () => {
+            this.deletingKey = '';
+            this.allGroups = this.allGroups.filter(g => g.key !== group.key);
+            this.filteredGroups = this.filteredGroups.filter(g => g.key !== group.key);
+            this.computeStats();
+            this.successMessage = 'Attendance deleted successfully.';
+            setTimeout(() => this.successMessage = '', 3000);
+          },
+          error: (err) => {
+            this.deletingKey = '';
+            this.errorMessage = err.error?.message || 'Failed to delete attendance.';
+            setTimeout(() => this.errorMessage = '', 3000);
+          }
+        });
       }
-    });
+    );
+  }
+
+  // --- Confirm Modal ---
+  openConfirmModal(title: string, message: string, details: string[], callback: () => void): void {
+    this.confirmTitle = title;
+    this.confirmMessage = message;
+    this.confirmDetails = details;
+    this.confirmCallback = callback;
+    this.showConfirmModal = true;
+  }
+
+  onConfirm(): void {
+    this.showConfirmModal = false;
+    if (this.confirmCallback) this.confirmCallback();
+  }
+
+  onCancelConfirm(): void {
+    this.showConfirmModal = false;
+    this.confirmCallback = null;
   }
 }

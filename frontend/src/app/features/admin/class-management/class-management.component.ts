@@ -27,6 +27,19 @@ export class ClassManagementComponent implements OnInit {
   selectAll = false;
   showInactive = false;
 
+  // Confirm modal state
+  showConfirmModal = false;
+  confirmTitle = '';
+  confirmMessage = '';
+  confirmDetails: string[] = [];
+  private confirmCallback: (() => void) | null = null;
+
+  // Toast notification state
+  toastVisible = false;
+  toastMessage = '';
+  toastType: 'success' | 'error' = 'success';
+  private toastTimer: any;
+
   bulkAllowedSemesters: number[] = [];
   academicYears: string[] = [];
   courses: any[] = [];
@@ -160,49 +173,76 @@ export class ClassManagementComponent implements OnInit {
   toggleClassStatus(cls: any): void {
     const newStatus = !cls.isActive;
     const action = newStatus ? 'activate' : 'deactivate';
+    const className = cls.name || cls.className;
 
-    if (confirm(`Are you sure you want to ${action} this class?`)) {
-      this.adminService.updateClassStatus(cls._id, newStatus).subscribe({
-        next: () => {
-          this.loadClasses();
-        },
-        error: (err) => console.error(err)
-      });
-    }
+    this.openConfirmModal(
+      `${newStatus ? 'Activate' : 'Deactivate'} Class`,
+      `Are you sure you want to ${action} this class?`,
+      [className],
+      () => {
+        this.adminService.updateClassStatus(cls._id, newStatus).subscribe({
+          next: () => {
+            this.loadClasses();
+            this.showToast(`Class "${className}" ${action}d successfully!`, 'success');
+          },
+          error: (err) => {
+            console.error(err);
+            this.showToast(err.error?.message || `Error ${action.slice(0, -1)}ing class`, 'error');
+          }
+        });
+      }
+    );
   }
 
   deleteSelected(): void {
     if (this.selectedClasses.size === 0) {
-      alert('Please select classes to delete');
+      this.showToast('Please select classes to delete', 'error');
       return;
     }
 
-    if (confirm(`Delete ${this.selectedClasses.size} selected class(es)?`)) {
-      let deletedCount = 0;
-      const totalToDelete = this.selectedClasses.size;
+    const count = this.selectedClasses.size;
+    const selectedNames = this.classes
+      .filter(c => this.selectedClasses.has(c._id))
+      .map(c => c.name || c.className);
 
-      Array.from(this.selectedClasses).forEach(id => {
-        this.adminService.deleteClass(id).subscribe({
-          next: () => {
-            deletedCount++;
-            if (deletedCount === totalToDelete) {
-              this.selectedClasses.clear();
-              this.selectAll = false;
-              this.loadClasses();
+    this.openConfirmModal(
+      'Delete Classes',
+      `Are you sure you want to delete ${count} class(es)?`,
+      selectedNames,
+      () => {
+        let deletedCount = 0;
+        let errorCount = 0;
+        const totalToDelete = count;
+
+        Array.from(this.selectedClasses).forEach(id => {
+          this.adminService.deleteClass(id).subscribe({
+            next: () => {
+              deletedCount++;
+              if (deletedCount + errorCount === totalToDelete) {
+                this.selectedClasses.clear();
+                this.selectAll = false;
+                this.loadClasses();
+                if (errorCount === 0) {
+                  this.showToast(`${deletedCount} class(es) deleted successfully!`, 'success');
+                } else {
+                  this.showToast(`${deletedCount} deleted, ${errorCount} failed`, 'error');
+                }
+              }
+            },
+            error: (err) => {
+              console.error(err);
+              errorCount++;
+              if (deletedCount + errorCount === totalToDelete) {
+                this.selectedClasses.clear();
+                this.selectAll = false;
+                this.loadClasses();
+                this.showToast(`${deletedCount} deleted, ${errorCount} failed`, 'error');
+              }
             }
-          },
-          error: (err) => {
-            console.error(err);
-            deletedCount++;
-            if (deletedCount === totalToDelete) {
-              this.selectedClasses.clear();
-              this.selectAll = false;
-              this.loadClasses();
-            }
-          }
+          });
         });
-      });
-    }
+      }
+    );
   }
 
   openAddModal(): void {
@@ -214,12 +254,26 @@ export class ClassManagementComponent implements OnInit {
   }
 
   deleteClass(id: string): void {
-    if (confirm('Delete this class?')) {
-      this.adminService.deleteClass(id).subscribe({
-        next: () => this.loadClasses(),
-        error: (err) => console.error(err)
-      });
-    }
+    const cls = this.classes.find(c => c._id === id);
+    const className = cls?.name || cls?.className || 'this class';
+
+    this.openConfirmModal(
+      'Delete Class',
+      'Are you sure you want to permanently delete this class?',
+      [className],
+      () => {
+        this.adminService.deleteClass(id).subscribe({
+          next: () => {
+            this.loadClasses();
+            this.showToast(`Class "${className}" deleted successfully!`, 'success');
+          },
+          error: (err) => {
+            console.error(err);
+            this.showToast(err.error?.message || 'Error deleting class', 'error');
+          }
+        });
+      }
+    );
   }
 
   openBulkUpdateModal(): void {
@@ -270,13 +324,12 @@ export class ClassManagementComponent implements OnInit {
 
   bulkUpdateClasses(): void {
     if (this.selectedClasses.size === 0) {
-      alert('Please select classes to update');
+      this.showToast('Please select classes to update', 'error');
       return;
     }
 
     // Year–semester validation
     if (this.bulkUpdateForm.year !== null && this.bulkUpdateForm.semester !== null) {
-      // Both year and semester are being updated - validate compatibility
       const map: Record<number, number[]> = {
         1: [1, 2],
         2: [3, 4],
@@ -285,11 +338,10 @@ export class ClassManagementComponent implements OnInit {
       };
       const allowedForYear = map[this.bulkUpdateForm.year] || [];
       if (!allowedForYear.includes(this.bulkUpdateForm.semester)) {
-        alert('Selected semester does not match selected year');
+        this.showToast('Selected semester does not match selected year', 'error');
         return;
       }
     } else if (this.bulkUpdateForm.year === null && this.bulkUpdateForm.semester !== null) {
-      // Only semester is being updated - validate against each class's current year
       const selectedClassIds = Array.from(this.selectedClasses);
       const selectedClassObjects = this.classes.filter(c => selectedClassIds.includes(c._id));
 
@@ -306,7 +358,7 @@ export class ClassManagementComponent implements OnInit {
       });
 
       if (incompatibleClasses.length > 0) {
-        alert(`Cannot update semester to ${this.bulkUpdateForm.semester} for classes in year ${incompatibleClasses[0].year}. Please select a compatible semester or update the year as well.`);
+        this.showToast(`Cannot update semester to ${this.bulkUpdateForm.semester} for classes in year ${incompatibleClasses[0].year}. Please select a compatible semester or update the year as well.`, 'error');
         return;
       }
     }
@@ -315,7 +367,6 @@ export class ClassManagementComponent implements OnInit {
 
     if (this.bulkUpdateForm.course) {
       updateData.course = this.bulkUpdateForm.course;
-      // If course is updated, department must be updated too
       if (this.bulkUpdateForm.department) {
         updateData.department = this.bulkUpdateForm.department;
       }
@@ -331,35 +382,52 @@ export class ClassManagementComponent implements OnInit {
       updateData.academicYear = this.bulkUpdateForm.academicYear;
 
     if (Object.keys(updateData).length === 0) {
-      alert('Please fill at least one field to update');
+      this.showToast('Please fill at least one field to update', 'error');
       return;
     }
 
-    if (!confirm(`Update ${this.selectedClasses.size} selected class(es)?`)) return;
+    const count = this.selectedClasses.size;
+    const selectedNames = this.classes
+      .filter(c => this.selectedClasses.has(c._id))
+      .map(c => c.name || c.className);
 
-    let updatedCount = 0;
-    const total = this.selectedClasses.size;
+    this.openConfirmModal(
+      'Update Classes',
+      `Are you sure you want to update ${count} class(es)?`,
+      selectedNames,
+      () => {
+        let updatedCount = 0;
+        let errorCount = 0;
+        const total = count;
 
-    Array.from(this.selectedClasses).forEach(id => {
-      this.adminService.updateClass(id, updateData).subscribe({
-        next: () => {
-          updatedCount++;
-          if (updatedCount === total) {
-            this.selectedClasses.clear();
-            this.selectAll = false;
-            this.showBulkUpdateModal = false;
-            this.loadClasses();
-          }
-        },
-        error: () => {
-          updatedCount++;
-          if (updatedCount === total) {
-            alert('Some classes failed to update');
-            this.showBulkUpdateModal = false;
-          }
-        }
-      });
-    });
+        Array.from(this.selectedClasses).forEach(id => {
+          this.adminService.updateClass(id, updateData).subscribe({
+            next: () => {
+              updatedCount++;
+              if (updatedCount + errorCount === total) {
+                this.selectedClasses.clear();
+                this.selectAll = false;
+                this.showBulkUpdateModal = false;
+                this.loadClasses();
+                if (errorCount === 0) {
+                  this.showToast(`${updatedCount} class(es) updated successfully!`, 'success');
+                } else {
+                  this.showToast(`${updatedCount} updated, ${errorCount} failed`, 'error');
+                }
+              }
+            },
+            error: () => {
+              errorCount++;
+              if (updatedCount + errorCount === total) {
+                this.showBulkUpdateModal = false;
+                this.loadClasses();
+                this.showToast(`${updatedCount} updated, ${errorCount} failed`, 'error');
+              }
+            }
+          });
+        });
+      }
+    );
   }
 
 
@@ -376,5 +444,38 @@ export class ClassManagementComponent implements OnInit {
       },
       error: (err) => console.error(err)
     });
+  }
+
+  // --- Confirm Modal ---
+  openConfirmModal(title: string, message: string, details: string[], callback: () => void): void {
+    this.confirmTitle = title;
+    this.confirmMessage = message;
+    this.confirmDetails = details;
+    this.confirmCallback = callback;
+    this.showConfirmModal = true;
+  }
+
+  onConfirm(): void {
+    this.showConfirmModal = false;
+    if (this.confirmCallback) this.confirmCallback();
+  }
+
+  onCancelConfirm(): void {
+    this.showConfirmModal = false;
+    this.confirmCallback = null;
+  }
+
+  // --- Toast ---
+  showToast(message: string, type: 'success' | 'error'): void {
+    this.toastMessage = message;
+    this.toastType = type;
+    this.toastVisible = true;
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.toastVisible = false, 3500);
+  }
+
+  dismissToast(): void {
+    this.toastVisible = false;
+    if (this.toastTimer) clearTimeout(this.toastTimer);
   }
 }

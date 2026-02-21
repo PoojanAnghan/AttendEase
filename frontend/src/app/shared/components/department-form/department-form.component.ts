@@ -18,6 +18,12 @@ export class DepartmentFormComponent implements OnInit {
     isEdit = false;
     currentDepartmentId = '';
 
+    // Toast notification state
+    toastVisible = false;
+    toastMessage = '';
+    toastType: 'success' | 'error' = 'success';
+    private toastTimer: any;
+
     departmentForm = {
         name: '',
         code: '',
@@ -66,7 +72,7 @@ export class DepartmentFormComponent implements OnInit {
 
     saveDepartment(): void {
         if (!this.departmentForm.name || !this.departmentForm.code) {
-            alert('Please fill in Name and Code');
+            this.showToast('Please fill in Name and Code', 'error');
             return;
         }
 
@@ -75,11 +81,11 @@ export class DepartmentFormComponent implements OnInit {
                 next: () => {
                     this.showModal = false;
                     this.save.emit();
-                    alert('Department updated successfully!');
+                    this.showToast(`Department "${this.departmentForm.name}" updated successfully!`, 'success');
                 },
                 error: (err: any) => {
                     console.error(err);
-                    alert(err.error?.message || 'Error updating department');
+                    this.showToast(err.error?.message || 'Error updating department', 'error');
                 }
             });
         } else {
@@ -87,13 +93,27 @@ export class DepartmentFormComponent implements OnInit {
                 next: () => {
                     this.showModal = false;
                     this.save.emit();
-                    alert('Department created successfully!');
+                    this.showToast(`Department "${this.departmentForm.name}" created successfully!`, 'success');
                 },
                 error: (err: any) => {
                     console.error(err);
-                    alert(err.error?.message || 'Error creating department');
+                    this.showToast(err.error?.message || 'Error creating department', 'error');
                 }
             });
         }
+    }
+
+    // --- Toast ---
+    showToast(message: string, type: 'success' | 'error'): void {
+        this.toastMessage = message;
+        this.toastType = type;
+        this.toastVisible = true;
+        if (this.toastTimer) clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => this.toastVisible = false, 3500);
+    }
+
+    dismissToast(): void {
+        this.toastVisible = false;
+        if (this.toastTimer) clearTimeout(this.toastTimer);
     }
 }

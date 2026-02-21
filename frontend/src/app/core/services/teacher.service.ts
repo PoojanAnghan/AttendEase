@@ -9,7 +9,7 @@ import { environment } from '../../../environments/environment';
 export class TeacherService {
   private apiUrl = `${environment.apiUrl}/teacher`;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   getMySubjects(): Observable<any> {
     return this.http.get(`${this.apiUrl}/subjects`);
@@ -58,4 +58,39 @@ export class TeacherService {
   deleteAttendance(subjectId: string, classId: string, date: string, lectureNumber: number): Observable<any> {
     return this.http.delete(`${this.apiUrl}/attendance/${subjectId}/${classId}/${date}/${lectureNumber}`);
   }
+
+  // Lecture scheduling
+  selfAssignLecture(data: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/lectures`, data);
+  }
+
+  getMyLectures(): Observable<any> {
+    return this.http.get(`${this.apiUrl}/lectures`);
+  }
+
+  deleteMyLecture(id: string): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/lectures/${id}`);
+  }
+
+  // Class & subject lookup
+  getClasses(): Observable<any> {
+    return this.http.get(`${this.apiUrl}/classes`);
+  }
+
+  getSubjectsByClass(classId: string): Observable<any> {
+    return this.http.get(`${this.apiUrl}/classes/${classId}/subjects`);
+  }
+
+  getLectureStudents(lectureId: string): Observable<any> {
+    return this.http.get(`${this.apiUrl}/lectures/${lectureId}/students`);
+  }
+
+  markLectureAttendance(lectureId: string, attendance: any[]): Observable<any> {
+    return this.http.post(`${this.apiUrl}/lectures/${lectureId}/attendance`, { attendance });
+  }
+
+  getAttendanceLectures(): Observable<any> {
+    return this.http.get(`${this.apiUrl}/attendance-lectures`);
+  }
 }
+

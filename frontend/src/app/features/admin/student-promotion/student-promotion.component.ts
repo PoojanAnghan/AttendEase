@@ -71,7 +71,14 @@ export class StudentPromotionComponent implements OnInit {
     loading: boolean = false;
     error: string = '';
     success: string = '';
-    classValidationError: string = ''; // For class existence validation
+    classValidationError: string = '';
+
+    // Confirm modal state
+    showConfirmModal = false;
+    confirmTitle = '';
+    confirmMessage = '';
+    confirmDetails: string[] = [];
+    confirmCallback: (() => void) | null = null;
 
     constructor(private adminService: AdminService) { }
 
@@ -423,32 +430,35 @@ export class StudentPromotionComponent implements OnInit {
 
     // Step 3: Execute promotion
     executePromotionNow(): void {
-        if (!confirm('Are you sure you want to execute this promotion? This action cannot be easily undone.')) {
-            return;
-        }
+        this.openConfirmModal(
+            'Execute Promotion',
+            'Are you sure you want to execute this promotion? This action cannot be easily undone.',
+            [`${this.selectedStudentIds.length} student(s) will be promoted`],
+            () => {
+                this.loading = true;
+                this.error = '';
 
-        this.loading = true;
-        this.error = '';
+                const config = {
+                    studentIds: this.selectedStudentIds,
+                    targetConfig: this.targetConfig,
+                    academicYear: this.targetConfig.academicYear
+                };
 
-        const config = {
-            studentIds: this.selectedStudentIds,
-            targetConfig: this.targetConfig,
-            academicYear: this.targetConfig.academicYear
-        };
-
-        this.adminService.executePromotion(config).subscribe({
-            next: (res) => {
-                this.loading = false;
-                if (res.success) {
-                    this.success = res.message;
-                    this.currentStep = 4;
-                }
-            },
-            error: (err) => {
-                this.loading = false;
-                this.error = err.error?.message || 'Error executing promotion';
+                this.adminService.executePromotion(config).subscribe({
+                    next: (res) => {
+                        this.loading = false;
+                        if (res.success) {
+                            this.success = res.message;
+                            this.currentStep = 4;
+                        }
+                    },
+                    error: (err) => {
+                        this.loading = false;
+                        this.error = err.error?.message || 'Error executing promotion';
+                    }
+                });
             }
-        });
+        );
     }
 
     // Navigation
@@ -473,5 +483,24 @@ export class StudentPromotionComponent implements OnInit {
         this.previewData = null;
         this.error = '';
         this.success = '';
+    }
+
+    // --- Confirm Modal ---
+    openConfirmModal(title: string, message: string, details: string[], callback: () => void): void {
+        this.confirmTitle = title;
+        this.confirmMessage = message;
+        this.confirmDetails = details;
+        this.confirmCallback = callback;
+        this.showConfirmModal = true;
+    }
+
+    onConfirm(): void {
+        this.showConfirmModal = false;
+        if (this.confirmCallback) this.confirmCallback();
+    }
+
+    onCancelConfirm(): void {
+        this.showConfirmModal = false;
+        this.confirmCallback = null;
     }
 }

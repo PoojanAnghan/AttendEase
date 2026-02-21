@@ -122,3 +122,18 @@
     </div>
 </div>
 <div class="modal-backdrop fade" [class.show]="showModal" *ngIf="showModal"></div>
+
+<!-- Toast Notification -->
+<div class="custom-toast-wrapper" *ngIf="toastVisible">
+    <div class="custom-toast" [class.toast-success]="toastType === 'success'"
+        [class.toast-error]="toastType === 'error'">
+        <div class="toast-icon">
+            <i [class]="toastType === 'success' ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-triangle-fill'"></i>
+        </div>
+        <div class="toast-body">
+            <strong>{{ toastType === 'success' ? 'Success' : 'Error' }}</strong>
+            <p>{{ toastMessage }}</p>
+        </div>
+        <button class="toast-close" (click)="dismissToast()">&times;</button>
+    </div>
+</div>

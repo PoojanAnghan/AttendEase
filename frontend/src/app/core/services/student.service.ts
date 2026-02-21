@@ -9,7 +9,7 @@ import { environment } from '../../../environments/environment';
 export class StudentService {
   private apiUrl = `${environment.apiUrl}/student`;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   getMyAttendance(): Observable<any> {
     return this.http.get(`${this.apiUrl}/attendance`);
@@ -33,5 +33,9 @@ export class StudentService {
 
   getAttendanceStats(): Observable<any> {
     return this.http.get(`${this.apiUrl}/attendance/stats`);
+  }
+
+  getMyLectures(): Observable<any> {
+    return this.http.get(`${this.apiUrl}/lectures`);
   }
 }

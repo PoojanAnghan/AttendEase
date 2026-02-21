@@ -22,6 +22,12 @@ export class ClassFormComponent implements OnInit {
     classes: any[] = [];
     classValidationError: string = '';
 
+    // Toast notification state
+    toastVisible = false;
+    toastMessage = '';
+    toastType: 'success' | 'error' = 'success';
+    private toastTimer: any;
+
     classForm = {
         name: '',
         course: '',
@@ -211,11 +217,11 @@ export class ClassFormComponent implements OnInit {
 
     saveClass(): void {
         if (!this.classForm.course) {
-            alert('Please select a course.');
+            this.showToast('Please select a course.', 'error');
             return;
         }
         if (!this.classForm.department) {
-            alert('Department is missing. Please re-select the course.');
+            this.showToast('Department is missing. Please re-select the course.', 'error');
             return;
         }
 
@@ -226,7 +232,7 @@ export class ClassFormComponent implements OnInit {
 
         // Check validation before saving
         if (this.classValidationError) {
-            alert(this.classValidationError);
+            this.showToast(this.classValidationError, 'error');
             return;
         }
 
@@ -235,18 +241,21 @@ export class ClassFormComponent implements OnInit {
                 next: () => {
                     this.handleCascadingUpdates();
                 },
-                error: (err) => console.error(err)
+                error: (err) => {
+                    console.error(err);
+                    this.showToast(err.error?.message || 'Error updating class', 'error');
+                }
             });
         } else {
             this.adminService.createClass(this.classForm).subscribe({
                 next: () => {
                     this.showModal = false;
                     this.save.emit();
-                    alert('Class created successfully!');
+                    this.showToast(`Class "${this.classForm.name}" created successfully!`, 'success');
                 },
                 error: (err) => {
                     console.error('Error creating class:', err);
-                    alert(err.error?.message || 'Error creating class');
+                    this.showToast(err.error?.message || 'Error creating class', 'error');
                 }
             });
         }
@@ -271,7 +280,7 @@ export class ClassFormComponent implements OnInit {
                             next: () => {
                                 updatedCount++;
                                 if (updatedCount === studentsInClass.length) {
-                                    alert(`Class updated! ${studentsInClass.length} student(s) automatically updated.`);
+                                    this.showToast(`Class updated! ${studentsInClass.length} student(s) automatically updated.`, 'success');
                                     this.showModal = false;
                                     this.save.emit();
                                 }
@@ -280,7 +289,7 @@ export class ClassFormComponent implements OnInit {
                                 console.error('Error updating students:', err);
                                 updatedCount++;
                                 if (updatedCount === studentsInClass.length) {
-                                    alert('Class updated but some students may not have been updated.');
+                                    this.showToast('Class updated but some students may not have been updated.', 'error');
                                     this.showModal = false;
                                     this.save.emit();
                                 }
@@ -290,7 +299,7 @@ export class ClassFormComponent implements OnInit {
                 } else {
                     this.showModal = false;
                     this.save.emit();
-                    alert('Class updated successfully!');
+                    this.showToast(`Class "${this.classForm.name}" updated successfully!`, 'success');
                 }
             },
             error: (err) => {
@@ -309,5 +318,19 @@ export class ClassFormComponent implements OnInit {
             return typeof dept === 'object' ? dept.name : 'Unknown Department';
         }
         return '';
+    }
+
+    // --- Toast ---
+    showToast(message: string, type: 'success' | 'error'): void {
+        this.toastMessage = message;
+        this.toastType = type;
+        this.toastVisible = true;
+        if (this.toastTimer) clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => this.toastVisible = false, 3500);
+    }
+
+    dismissToast(): void {
+        this.toastVisible = false;
+        if (this.toastTimer) clearTimeout(this.toastTimer);
     }
 }

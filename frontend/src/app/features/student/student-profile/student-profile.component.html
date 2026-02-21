@@ -53,9 +53,7 @@
                   <p>{{ profile.className?.className || "Not assigned" }}</p>
                 </div>
                 <div class="col-md-6">
-                  <label class="fw-bold text-muted small"
-                    >Year & Semester</label
-                  >
+                  <label class="fw-bold text-muted small">Year & Semester</label>
                   <p>
                     Year {{ profile.year }}, Semester {{ profile.semester }}
                   </p>
@@ -77,11 +75,7 @@
                 <div class="col-md-6">
                   <label class="fw-bold text-muted small">Status</label>
                   <p>
-                    <span
-                      class="badge"
-                      [class.bg-success]="profile.isActive"
-                      [class.bg-danger]="!profile.isActive"
-                    >
+                    <span class="badge" [class.bg-success]="profile.isActive" [class.bg-danger]="!profile.isActive">
                       {{ profile.isActive ? "Active" : "Inactive" }}
                     </span>
                   </p>
@@ -101,54 +95,28 @@
                 <div class="row mb-3">
                   <div class="col-md-6">
                     <label class="form-label">Name</label>
-                    <input
-                      type="text"
-                      class="form-control"
-                      [(ngModel)]="editForm.name"
-                      name="name"
-                      required
-                    />
+                    <input type="text" class="form-control" [(ngModel)]="editForm.name" name="name" required />
                   </div>
                   <div class="col-md-6">
                     <label class="form-label">Email</label>
-                    <input
-                      type="email"
-                      class="form-control"
-                      [(ngModel)]="editForm.email"
-                      name="email"
-                      required
-                      readonly
-                    />
+                    <input type="email" class="form-control" [(ngModel)]="editForm.email" name="email" required
+                      readonly />
                   </div>
                 </div>
 
                 <div class="row mb-3">
                   <div class="col-md-6">
                     <label class="form-label">Phone</label>
-                    <input
-                      type="text"
-                      class="form-control"
-                      [(ngModel)]="editForm.phone"
-                      name="phone"
-                    />
+                    <input type="text" class="form-control" [(ngModel)]="editForm.phone" name="phone" />
                   </div>
                   <div class="col-md-6">
                     <label class="form-label">Parent Phone</label>
-                    <input
-                      type="text"
-                      class="form-control"
-                      [(ngModel)]="editForm.parentPhone"
-                      name="parentPhone"
-                    />
+                    <input type="text" class="form-control" [(ngModel)]="editForm.parentPhone" name="parentPhone" />
                   </div>
                 </div>
 
                 <div class="text-center mt-4">
-                  <button
-                    type="button"
-                    class="btn btn-secondary me-2"
-                    (click)="toggleEdit()"
-                  >
+                  <button type="button" class="btn btn-secondary me-2" (click)="toggleEdit()">
                     <i class="bi bi-x-circle me-1"></i>Cancel
                   </button>
                   <button type="submit" class="btn btn-info text-white">
@@ -161,5 +129,19 @@
         </div>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- Toast Notification -->
+<div class="custom-toast-wrapper" *ngIf="toastVisible">
+  <div class="custom-toast" [ngClass]="toastType === 'success' ? 'toast-success' : 'toast-error'">
+    <div class="toast-icon">
+      <i [class]="toastType === 'success' ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-triangle-fill'"></i>
+    </div>
+    <div class="toast-body">
+      <strong>{{ toastType === 'success' ? 'Success' : 'Error' }}</strong>
+      <p>{{ toastMessage }}</p>
+    </div>
+    <button class="toast-close" (click)="dismissToast()">&times;</button>
   </div>
 </div>

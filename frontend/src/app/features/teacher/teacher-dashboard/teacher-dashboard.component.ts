@@ -28,13 +28,18 @@ import { AuthService } from '../../../core/services/auth.service';
             </a>
           </li>
           <li class="nav-item">
-            <a class="nav-link" routerLink="/teacher/attendance" routerLinkActive="active">
-              <i class="bi bi-check2-square me-2"></i>Mark Attendance
+            <a class="nav-link" routerLink="/teacher/mark-attendance" routerLinkActive="active">
+              <i class="bi bi-clipboard2-check me-2"></i>Mark Attendance
             </a>
           </li>
           <li class="nav-item">
             <a class="nav-link" routerLink="/teacher/filled-attendance" routerLinkActive="active">
               <i class="bi bi-list-check me-2"></i>Filled Attendance
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/teacher/lectures" routerLinkActive="active">
+              <i class="bi bi-calendar-week me-2"></i>My Lectures
             </a>
           </li>
         </ul>
@@ -71,7 +76,7 @@ import { AuthService } from '../../../core/services/auth.service';
 export class TeacherDashboardComponent {
   user$ = this.authService.currentUser$;
 
-  constructor(private authService: AuthService) {}
+  constructor(private authService: AuthService) { }
 
   logout(): void {
     this.authService.logout();

@@ -149,8 +149,10 @@
                   assign.classId?.className
                   }}</span>
                 <span class="ms-2 badge bg-secondary">{{ assign.timeSlot }}</span>
-                <span class="ms-1 badge bg-info text-dark" *ngIf="assign.date">{{ assign.date | date:'mediumDate' }}</span>
-                <small class="text-muted d-block">Year {{ assign.year }}, Sem {{ assign.semester }} &bull; {{ assign.academicYear }}</small>
+                <span class="ms-1 badge bg-info text-dark" *ngIf="assign.date">{{ assign.date | date:'mediumDate'
+                  }}</span>
+                <small class="text-muted d-block">Year {{ assign.year }}, Sem {{ assign.semester }} &bull; {{
+                  assign.academicYear }}</small>
               </div>
               <button class="btn btn-sm btn-danger" (click)="deleteAssignment(assign._id)">
                 <i class="bi bi-trash"></i>
@@ -213,7 +215,8 @@
             <div class="alert alert-info" *ngIf="selectedClassDetails">
               <strong>Selected Class Details:</strong>
               <div class="mt-2">
-                <p class="mb-1"><strong>Class:</strong> {{ selectedClassDetails.className || selectedClassDetails.name }}</p>
+                <p class="mb-1"><strong>Class:</strong> {{ selectedClassDetails.className || selectedClassDetails.name
+                  }}</p>
                 <p class="mb-1"><strong>Year:</strong> {{ selectedClassDetails.year }}</p>
                 <p class="mb-1"><strong>Semester:</strong> {{ selectedClassDetails.semester }}</p>
                 <p class="mb-0"><strong>Academic Year:</strong> {{ selectedClassDetails.academicYear }}</p>
@@ -234,4 +237,49 @@
     </div>
   </div>
   <div class="modal-backdrop fade" [class.show]="showAssignmentModal" *ngIf="showAssignmentModal"></div>
+
+  <!-- Confirm Delete Modal -->
+  <div class="modal fade" [class.show]="showConfirmModal" [style.display]="showConfirmModal ? 'block' : 'none'">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content confirm-modal">
+        <div class="modal-body text-center py-4">
+          <div class="confirm-icon mb-3">
+            <i class="bi bi-exclamation-triangle-fill text-danger"></i>
+          </div>
+          <h5 class="fw-bold">{{ confirmTitle }}</h5>
+          <p class="text-muted mb-3">{{ confirmMessage }}</p>
+          <div class="confirm-details" *ngIf="confirmDetails.length > 0">
+            <div class="detail-list">
+              <span class="badge bg-light text-dark border me-1 mb-1" *ngFor="let name of confirmDetails">
+                <i class="bi bi-person me-1"></i>{{ name }}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer justify-content-center border-0 pt-0">
+          <button type="button" class="btn btn-secondary px-4" (click)="onCancelConfirm()">Cancel</button>
+          <button type="button" class="btn btn-danger px-4" (click)="onConfirm()">
+            <i class="bi bi-trash me-1"></i>Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade" [class.show]="showConfirmModal" *ngIf="showConfirmModal"></div>
+
+  <!-- Toast Notification -->
+  <div class="custom-toast-wrapper" *ngIf="toastVisible">
+    <div class="custom-toast" [class.toast-success]="toastType === 'success'"
+      [class.toast-error]="toastType === 'error'">
+      <div class="toast-icon">
+        <i [class]="toastType === 'success' ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-triangle-fill'"></i>
+      </div>
+      <div class="toast-body">
+        <strong>{{ toastType === 'success' ? 'Success' : 'Error' }}</strong>
+        <p>{{ toastMessage }}</p>
+      </div>
+      <button class="toast-close" (click)="dismissToast()">&times;</button>
+    </div>
+  </div>
+
 </div>

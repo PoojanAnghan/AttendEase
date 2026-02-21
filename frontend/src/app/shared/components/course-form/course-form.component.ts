@@ -18,6 +18,12 @@ export class CourseFormComponent implements OnInit {
     currentCourseId = '';
     departments: any[] = [];
 
+    // Toast notification state
+    toastVisible = false;
+    toastMessage = '';
+    toastType: 'success' | 'error' = 'success';
+    private toastTimer: any;
+
     courseForm = {
         name: '',
         code: '',
@@ -81,9 +87,8 @@ export class CourseFormComponent implements OnInit {
     }
 
     saveCourse(): void {
-        // Basic Validation
         if (!this.courseForm.name || !this.courseForm.code || !this.courseForm.department) {
-            alert('Please fill all required fields');
+            this.showToast('Please fill all required fields', 'error');
             return;
         }
 
@@ -92,11 +97,11 @@ export class CourseFormComponent implements OnInit {
                 next: () => {
                     this.showModal = false;
                     this.save.emit();
-                    alert('Course updated successfully');
+                    this.showToast(`Course "${this.courseForm.name}" updated successfully!`, 'success');
                 },
                 error: (err) => {
                     console.error(err);
-                    alert(err.error?.message || 'Error updating course');
+                    this.showToast(err.error?.message || 'Error updating course', 'error');
                 }
             });
         } else {
@@ -104,13 +109,27 @@ export class CourseFormComponent implements OnInit {
                 next: () => {
                     this.showModal = false;
                     this.save.emit();
-                    alert('Course created successfully');
+                    this.showToast(`Course "${this.courseForm.name}" created successfully!`, 'success');
                 },
                 error: (err) => {
                     console.error(err);
-                    alert(err.error?.message || 'Error creating course');
+                    this.showToast(err.error?.message || 'Error creating course', 'error');
                 }
             });
         }
+    }
+
+    // --- Toast ---
+    showToast(message: string, type: 'success' | 'error'): void {
+        this.toastMessage = message;
+        this.toastType = type;
+        this.toastVisible = true;
+        if (this.toastTimer) clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => this.toastVisible = false, 3500);
+    }
+
+    dismissToast(): void {
+        this.toastVisible = false;
+        if (this.toastTimer) clearTimeout(this.toastTimer);
     }
 }

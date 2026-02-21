@@ -22,6 +22,19 @@ export class LectureSchedulingComponent implements OnInit {
     saving = false;
     errorMessage = '';
 
+    // Confirm modal state
+    showConfirmModal = false;
+    confirmTitle = '';
+    confirmMessage = '';
+    confirmDetails: string[] = [];
+    confirmCallback: (() => void) | null = null;
+
+    // Toast notification state
+    toastVisible = false;
+    toastMessage = '';
+    toastType: 'success' | 'error' = 'success';
+    private toastTimer: any;
+
     readonly TIME_SLOTS = [
         '08:00-09:00', '09:00-10:00', '10:00-11:00', '11:00-12:00',
         '12:00-13:00', '13:00-14:00', '14:00-15:00', '15:00-16:00',
@@ -114,11 +127,23 @@ export class LectureSchedulingComponent implements OnInit {
     }
 
     deleteLecture(id: string): void {
-        if (!confirm('Are you sure you want to delete this scheduled lecture?')) return;
-        this.teacherService.deleteMyLecture(id).subscribe({
-            next: () => this.loadData(),
-            error: (err) => alert(err.error?.message || 'Failed to delete lecture.')
-        });
+        const lecture = this.lectures.find(l => l._id === id);
+        const lectureName = lecture ? `${lecture.subject?.name || 'Unknown'} – ${new Date(lecture.date).toLocaleDateString()}` : 'this lecture';
+
+        this.openConfirmModal(
+            'Delete Lecture',
+            'Are you sure you want to delete this scheduled lecture?',
+            [lectureName],
+            () => {
+                this.teacherService.deleteMyLecture(id).subscribe({
+                    next: () => {
+                        this.showToast('Lecture deleted successfully!', 'success');
+                        this.loadData();
+                    },
+                    error: (err) => this.showToast(err.error?.message || 'Failed to delete lecture.', 'error')
+                });
+            }
+        );
     }
 
     resetForm(): void {
@@ -139,5 +164,38 @@ export class LectureSchedulingComponent implements OnInit {
             map.get(d)!.push(l);
         });
         return Array.from(map.entries()).map(([date, items]) => ({ date, items }));
+    }
+
+    // --- Confirm Modal ---
+    openConfirmModal(title: string, message: string, details: string[], callback: () => void): void {
+        this.confirmTitle = title;
+        this.confirmMessage = message;
+        this.confirmDetails = details;
+        this.confirmCallback = callback;
+        this.showConfirmModal = true;
+    }
+
+    onConfirm(): void {
+        this.showConfirmModal = false;
+        if (this.confirmCallback) this.confirmCallback();
+    }
+
+    onCancelConfirm(): void {
+        this.showConfirmModal = false;
+        this.confirmCallback = null;
+    }
+
+    // --- Toast ---
+    showToast(message: string, type: 'success' | 'error'): void {
+        this.toastMessage = message;
+        this.toastType = type;
+        this.toastVisible = true;
+        if (this.toastTimer) clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => this.toastVisible = false, 3500);
+    }
+
+    dismissToast(): void {
+        this.toastVisible = false;
+        if (this.toastTimer) clearTimeout(this.toastTimer);
     }
 }

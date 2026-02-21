@@ -33,6 +33,19 @@ export class TeacherManagementComponent implements OnInit {
   selectAll = false;
   selectedClassDetails: any = null;
 
+  // Confirm modal state
+  showConfirmModal = false;
+  confirmTitle = '';
+  confirmMessage = '';
+  confirmDetails: string[] = [];
+  private confirmCallback: (() => void) | null = null;
+
+  // Toast notification state
+  toastVisible = false;
+  toastMessage = '';
+  toastType: 'success' | 'error' = 'success';
+  private toastTimer: any;
+
   // teacherForm removed
 
   TIME_SLOTS = [
@@ -131,11 +144,11 @@ export class TeacherManagementComponent implements OnInit {
 
   saveAssignment(): void {
     if (!this.assignmentForm.subjectId || !this.assignmentForm.classId) {
-      alert('Please select both a subject and a class.');
+      this.showToast('Please select both a subject and a class.', 'error');
       return;
     }
     if (!this.assignmentForm.date || !this.assignmentForm.timeSlot) {
-      alert('Please select a date and time slot for the lecture.');
+      this.showToast('Please select a date and time slot for the lecture.', 'error');
       return;
     }
     this.adminService.createTeacherAssignment(this.assignmentForm).subscribe({
@@ -143,20 +156,35 @@ export class TeacherManagementComponent implements OnInit {
         this.showAssignmentModal = false;
         this.resetAssignmentForm();
         this.loadData();
+        this.showToast('Assignment created successfully!', 'success');
       },
       error: (err) => {
-        alert(err.error?.message || 'Error creating assignment');
+        this.showToast(err.error?.message || 'Error creating assignment', 'error');
       }
     });
   }
 
   deleteAssignment(assignmentId: string): void {
-    if (confirm('Delete this assignment?')) {
-      this.adminService.deleteTeacherAssignment(assignmentId).subscribe({
-        next: () => this.loadData(),
-        error: (err) => console.error(err)
-      });
-    }
+    const assignment = this.assignments.find(a => a._id === assignmentId);
+    const subjectName = assignment?.subjectId?.name || 'this assignment';
+
+    this.openConfirmModal(
+      'Delete Assignment',
+      `Are you sure you want to delete this assignment?`,
+      [subjectName],
+      () => {
+        this.adminService.deleteTeacherAssignment(assignmentId).subscribe({
+          next: () => {
+            this.loadData();
+            this.showToast('Assignment deleted successfully!', 'success');
+          },
+          error: (err) => {
+            console.error(err);
+            this.showToast(err.error?.message || 'Error deleting assignment', 'error');
+          }
+        });
+      }
+    );
   }
 
   resetAssignmentForm(): void {
@@ -268,36 +296,53 @@ export class TeacherManagementComponent implements OnInit {
 
   deleteSelected(): void {
     if (this.selectedTeachers.size === 0) {
-      alert('Please select teachers to delete');
+      this.showToast('Please select teachers to delete', 'error');
       return;
     }
 
-    if (confirm(`Delete ${this.selectedTeachers.size} selected teacher(s)?`)) {
-      let deletedCount = 0;
-      const totalToDelete = this.selectedTeachers.size;
+    const count = this.selectedTeachers.size;
+    const selectedNames = this.teachers
+      .filter(t => this.selectedTeachers.has(t._id))
+      .map(t => t.userId?.name || t.employeeId);
 
-      Array.from(this.selectedTeachers).forEach(id => {
-        this.adminService.deleteTeacher(id).subscribe({
-          next: () => {
-            deletedCount++;
-            if (deletedCount === totalToDelete) {
-              this.selectedTeachers.clear();
-              this.selectAll = false;
-              this.loadTeachers();
+    this.openConfirmModal(
+      'Delete Teachers',
+      `Are you sure you want to delete ${count} teacher(s)?`,
+      selectedNames,
+      () => {
+        let deletedCount = 0;
+        let errorCount = 0;
+        const totalToDelete = count;
+
+        Array.from(this.selectedTeachers).forEach(id => {
+          this.adminService.deleteTeacher(id).subscribe({
+            next: () => {
+              deletedCount++;
+              if (deletedCount + errorCount === totalToDelete) {
+                this.selectedTeachers.clear();
+                this.selectAll = false;
+                this.loadTeachers();
+                if (errorCount === 0) {
+                  this.showToast(`${deletedCount} teacher(s) deleted successfully!`, 'success');
+                } else {
+                  this.showToast(`${deletedCount} deleted, ${errorCount} failed`, 'error');
+                }
+              }
+            },
+            error: (err) => {
+              console.error(err);
+              errorCount++;
+              if (deletedCount + errorCount === totalToDelete) {
+                this.selectedTeachers.clear();
+                this.selectAll = false;
+                this.loadTeachers();
+                this.showToast(`${deletedCount} deleted, ${errorCount} failed`, 'error');
+              }
             }
-          },
-          error: (err) => {
-            console.error(err);
-            deletedCount++;
-            if (deletedCount === totalToDelete) {
-              this.selectedTeachers.clear();
-              this.selectAll = false;
-              this.loadTeachers();
-            }
-          }
+          });
         });
-      });
-    }
+      }
+    );
   }
 
   openAddModal(): void {
@@ -313,11 +358,58 @@ export class TeacherManagementComponent implements OnInit {
   // saveTeacher removed
 
   deleteTeacher(id: string): void {
-    if (confirm('Delete this teacher?')) {
-      this.adminService.deleteTeacher(id).subscribe({
-        next: () => this.loadTeachers(),
-        error: (err) => console.error(err)
-      });
-    }
+    const teacher = this.teachers.find(t => t._id === id);
+    const name = teacher?.userId?.name || teacher?.employeeId || 'this teacher';
+
+    this.openConfirmModal(
+      'Delete Teacher',
+      `Are you sure you want to delete this teacher?`,
+      [name],
+      () => {
+        this.adminService.deleteTeacher(id).subscribe({
+          next: () => {
+            this.loadTeachers();
+            this.showToast('Teacher deleted successfully!', 'success');
+          },
+          error: (err) => {
+            console.error(err);
+            this.showToast(err.error?.message || 'Error deleting teacher', 'error');
+          }
+        });
+      }
+    );
+  }
+
+  // --- Confirm Modal ---
+  openConfirmModal(title: string, message: string, details: string[], callback: () => void): void {
+    this.confirmTitle = title;
+    this.confirmMessage = message;
+    this.confirmDetails = details;
+    this.confirmCallback = callback;
+    this.showConfirmModal = true;
+  }
+
+  onConfirm(): void {
+    this.showConfirmModal = false;
+    if (this.confirmCallback) this.confirmCallback();
+  }
+
+  onCancelConfirm(): void {
+    this.showConfirmModal = false;
+    this.confirmCallback = null;
+  }
+
+  // --- Toast ---
+  showToast(message: string, type: 'success' | 'error'): void {
+    this.toastMessage = message;
+    this.toastType = type;
+    this.toastVisible = true;
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.toastVisible = false, 3500);
+  }
+
+  dismissToast(): void {
+    this.toastVisible = false;
+    if (this.toastTimer) clearTimeout(this.toastTimer);
   }
 }

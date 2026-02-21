@@ -15,7 +15,7 @@ export class TeacherProfileComponent implements OnInit {
   profile: any = null;
   loading = true;
   isEditing = false;
-  
+
   editForm = {
     name: '',
     email: '',
@@ -24,10 +24,16 @@ export class TeacherProfileComponent implements OnInit {
     qualification: ''
   };
 
+  // Toast notification state
+  toastVisible = false;
+  toastMessage = '';
+  toastType: 'success' | 'error' = 'success';
+  private toastTimer: any;
+
   constructor(
     private authService: AuthService,
     private teacherService: TeacherService
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.loadProfile();
@@ -36,7 +42,7 @@ export class TeacherProfileComponent implements OnInit {
   loadProfile(): void {
     this.loading = true;
     const currentUser = this.authService.getCurrentUser();
-    
+
     if (currentUser && currentUser.profile) {
       this.profile = currentUser.profile;
       this.populateEditForm();
@@ -79,12 +85,26 @@ export class TeacherProfileComponent implements OnInit {
       next: (response: any) => {
         this.profile = response.teacher;
         this.isEditing = false;
-        alert('Profile updated successfully!');
+        this.showToast('Profile updated successfully!', 'success');
       },
       error: (err) => {
         console.error(err);
-        alert('Error updating profile');
+        this.showToast('Error updating profile', 'error');
       }
     });
+  }
+
+  // --- Toast ---
+  showToast(message: string, type: 'success' | 'error'): void {
+    this.toastMessage = message;
+    this.toastType = type;
+    this.toastVisible = true;
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.toastVisible = false, 3500);
+  }
+
+  dismissToast(): void {
+    this.toastVisible = false;
+    if (this.toastTimer) clearTimeout(this.toastTimer);
   }
 }

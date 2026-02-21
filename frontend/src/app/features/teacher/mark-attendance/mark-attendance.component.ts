@@ -92,6 +92,21 @@ import { TeacherService } from '../../../core/services/teacher.service';
         </div>
       </div>
     </div>
+
+    <!-- Toast Notification -->
+    <div class="custom-toast-wrapper" *ngIf="toastVisible" style="position:fixed;top:24px;right:24px;z-index:9999;animation:slideIn 0.35s ease-out">
+      <div [style.background]="toastType === 'success' ? 'linear-gradient(135deg, #28a745, #20c997)' : 'linear-gradient(135deg, #dc3545, #e74c3c)'"
+           style="display:flex;align-items:flex-start;gap:12px;min-width:320px;max-width:440px;padding:16px 20px;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,0.15);color:#fff">
+        <div style="font-size:1.5rem;line-height:1">
+          <i [class]="toastType === 'success' ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-triangle-fill'"></i>
+        </div>
+        <div style="flex:1">
+          <strong style="display:block;font-size:0.95rem;margin-bottom:2px">{{ toastType === 'success' ? 'Success' : 'Error' }}</strong>
+          <p style="margin:0;font-size:0.85rem;opacity:0.92">{{ toastMessage }}</p>
+        </div>
+        <button (click)="dismissToast()" style="background:none;border:none;color:#fff;font-size:1.3rem;cursor:pointer;opacity:0.7;padding:0;line-height:1">&times;</button>
+      </div>
+    </div>
   `
 })
 export class MarkAttendanceComponent implements OnInit {
@@ -106,23 +121,29 @@ export class MarkAttendanceComponent implements OnInit {
   existingAttendance = false;
   saving = false;
 
+  // Toast notification state
+  toastVisible = false;
+  toastMessage = '';
+  toastType: 'success' | 'error' = 'success';
+  private toastTimer: any;
+
   constructor(
     private teacherService: TeacherService,
     private router: Router,
     private route: ActivatedRoute
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.teacherService.getMySubjects().subscribe({
       next: (res) => {
         this.subjects = res.subjects || [];
-        
+
         // Check for query params (when editing existing attendance)
         this.route.queryParams.subscribe(params => {
           if (params['subject']) {
             this.selectedSubject = params['subject'];
             this.onSubjectChange();
-            
+
             if (params['class']) {
               this.selectedClass = params['class'];
             }
@@ -132,7 +153,7 @@ export class MarkAttendanceComponent implements OnInit {
             if (params['lecture']) {
               this.lectureNumber = parseInt(params['lecture']);
             }
-            
+
             // Auto-load students if all params are present
             if (params['subject'] && params['class'] && params['lecture']) {
               setTimeout(() => this.loadStudents(), 100);
@@ -148,10 +169,10 @@ export class MarkAttendanceComponent implements OnInit {
 
   onSubjectChange(): void {
     const subject = this.subjects.find(s => s._id === this.selectedSubject);
-    
+
     if (subject && subject.classes && subject.classes.length > 0) {
       this.availableClasses = subject.classes;
-      
+
       // Auto-select if only one class
       if (this.availableClasses.length === 1) {
         this.selectedClass = this.availableClasses[0]._id;
@@ -173,7 +194,7 @@ export class MarkAttendanceComponent implements OnInit {
             studentId: s._id,
             status: 'present'
           }));
-          
+
           // Check if attendance already exists for this lecture
           this.checkExistingAttendance();
         }
@@ -191,7 +212,7 @@ export class MarkAttendanceComponent implements OnInit {
           const lectureAttendance = res.attendance.filter(
             (a: any) => a.lectureNumber === this.lectureNumber
           );
-          
+
           if (lectureAttendance.length > 0) {
             this.existingAttendance = true;
             // Pre-fill with existing data
@@ -229,18 +250,32 @@ export class MarkAttendanceComponent implements OnInit {
     this.teacherService.markAttendance(records).subscribe({
       next: () => {
         this.saving = false;
-        const message = this.existingAttendance 
-          ? 'Attendance updated successfully!' 
+        const message = this.existingAttendance
+          ? 'Attendance updated successfully!'
           : 'Attendance saved successfully!';
-        alert(message);
-        
-        // Redirect to filled attendance page
-        this.router.navigate(['/teacher/filled-attendance']);
+        this.showToast(message, 'success');
+
+        // Redirect to filled attendance page after a short delay
+        setTimeout(() => this.router.navigate(['/teacher/filled-attendance']), 1500);
       },
       error: (err) => {
         this.saving = false;
-        alert('Error saving attendance: ' + (err.error?.message || 'Please try again'));
+        this.showToast('Error saving attendance: ' + (err.error?.message || 'Please try again'), 'error');
       }
     });
+  }
+
+  // --- Toast ---
+  showToast(message: string, type: 'success' | 'error'): void {
+    this.toastMessage = message;
+    this.toastType = type;
+    this.toastVisible = true;
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.toastVisible = false, 3500);
+  }
+
+  dismissToast(): void {
+    this.toastVisible = false;
+    if (this.toastTimer) clearTimeout(this.toastTimer);
   }
 }

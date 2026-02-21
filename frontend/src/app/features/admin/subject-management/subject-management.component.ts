@@ -28,6 +28,19 @@ export class SubjectManagementComponent implements OnInit {
 
   filteredBulkClasses: any[] = [];
 
+  // Confirm modal state
+  showConfirmModal = false;
+  confirmTitle = '';
+  confirmMessage = '';
+  confirmDetails: string[] = [];
+  confirmCallback: (() => void) | null = null;
+
+  // Toast notification state
+  toastVisible = false;
+  toastMessage = '';
+  toastType: 'success' | 'error' = 'success';
+  private toastTimer: any;
+
   // subjectForm removed
 
   bulkUpdateForm = {
@@ -191,36 +204,48 @@ export class SubjectManagementComponent implements OnInit {
 
   deleteSelected(): void {
     if (this.selectedSubjects.size === 0) {
-      alert('Please select subjects to delete');
+      this.showToast('Please select subjects to delete', 'error');
       return;
     }
 
-    if (confirm(`Delete ${this.selectedSubjects.size} selected subject(s)?`)) {
-      let deletedCount = 0;
-      const totalToDelete = this.selectedSubjects.size;
+    const count = this.selectedSubjects.size;
+    const selectedNames = this.subjects
+      .filter(s => this.selectedSubjects.has(s._id))
+      .map(s => s.name || s.code);
 
-      Array.from(this.selectedSubjects).forEach(id => {
-        this.adminService.deleteSubject(id).subscribe({
-          next: () => {
-            deletedCount++;
-            if (deletedCount === totalToDelete) {
-              this.selectedSubjects.clear();
-              this.selectAll = false;
-              this.loadData();
+    this.openConfirmModal(
+      'Delete Subjects',
+      `Are you sure you want to delete ${count} subject(s)?`,
+      selectedNames,
+      () => {
+        let deletedCount = 0;
+        const totalToDelete = this.selectedSubjects.size;
+
+        Array.from(this.selectedSubjects).forEach(id => {
+          this.adminService.deleteSubject(id).subscribe({
+            next: () => {
+              deletedCount++;
+              if (deletedCount === totalToDelete) {
+                this.showToast(`${deletedCount} subject(s) deleted successfully!`, 'success');
+                this.selectedSubjects.clear();
+                this.selectAll = false;
+                this.loadData();
+              }
+            },
+            error: (err) => {
+              console.error(err);
+              deletedCount++;
+              if (deletedCount === totalToDelete) {
+                this.showToast('Some subjects could not be deleted', 'error');
+                this.selectedSubjects.clear();
+                this.selectAll = false;
+                this.loadData();
+              }
             }
-          },
-          error: (err) => {
-            console.error(err);
-            deletedCount++;
-            if (deletedCount === totalToDelete) {
-              this.selectedSubjects.clear();
-              this.selectAll = false;
-              this.loadData();
-            }
-          }
+          });
         });
-      });
-    }
+      }
+    );
   }
 
   openAddModal(): void {
@@ -236,12 +261,26 @@ export class SubjectManagementComponent implements OnInit {
   // saveSubject removed
 
   deleteSubject(id: string): void {
-    if (confirm('Delete this subject?')) {
-      this.adminService.deleteSubject(id).subscribe({
-        next: () => this.loadData(),
-        error: (err) => console.error(err)
-      });
-    }
+    const subject = this.subjects.find(s => s._id === id);
+    const subjectName = subject?.name || subject?.code || 'this subject';
+
+    this.openConfirmModal(
+      'Delete Subject',
+      `Are you sure you want to delete this subject?`,
+      [subjectName],
+      () => {
+        this.adminService.deleteSubject(id).subscribe({
+          next: () => {
+            this.showToast(`Subject "${subjectName}" deleted successfully!`, 'success');
+            this.loadData();
+          },
+          error: (err) => {
+            console.error(err);
+            this.showToast(err.error?.message || 'Error deleting subject', 'error');
+          }
+        });
+      }
+    );
   }
 
   openBulkUpdateModal(): void {
@@ -256,46 +295,89 @@ export class SubjectManagementComponent implements OnInit {
 
   bulkUpdateSubjects(): void {
     if (this.selectedSubjects.size === 0) {
-      alert('Please select subjects to update');
+      this.showToast('Please select subjects to update', 'error');
       return;
     }
 
-    // Build update data only with filled fields
     const updateData: any = {};
     if (this.bulkUpdateForm.department) updateData.department = this.bulkUpdateForm.department;
     if (this.bulkUpdateForm.classes && this.bulkUpdateForm.classes.length > 0) updateData.classes = this.bulkUpdateForm.classes;
     if (this.bulkUpdateForm.credits !== null) updateData.credits = this.bulkUpdateForm.credits;
 
     if (Object.keys(updateData).length === 0) {
-      alert('Please fill at least one field to update');
+      this.showToast('Please fill at least one field to update', 'error');
       return;
     }
 
-    if (confirm(`Update ${this.selectedSubjects.size} selected subject(s)?`)) {
-      let updatedCount = 0;
-      const totalToUpdate = this.selectedSubjects.size;
+    const count = this.selectedSubjects.size;
+    const selectedNames = this.subjects
+      .filter(s => this.selectedSubjects.has(s._id))
+      .map(s => s.name || s.code);
 
-      Array.from(this.selectedSubjects).forEach(id => {
-        this.adminService.updateSubject(id, updateData).subscribe({
-          next: () => {
-            updatedCount++;
-            if (updatedCount === totalToUpdate) {
-              this.selectedSubjects.clear();
-              this.selectAll = false;
-              this.showBulkUpdateModal = false;
-              this.loadData();
+    this.openConfirmModal(
+      'Update Subjects',
+      `Are you sure you want to update ${count} subject(s)?`,
+      selectedNames,
+      () => {
+        let updatedCount = 0;
+        const totalToUpdate = this.selectedSubjects.size;
+
+        Array.from(this.selectedSubjects).forEach(id => {
+          this.adminService.updateSubject(id, updateData).subscribe({
+            next: () => {
+              updatedCount++;
+              if (updatedCount === totalToUpdate) {
+                this.showToast(`${updatedCount} subject(s) updated successfully!`, 'success');
+                this.selectedSubjects.clear();
+                this.selectAll = false;
+                this.showBulkUpdateModal = false;
+                this.loadData();
+              }
+            },
+            error: (err) => {
+              console.error(err);
+              updatedCount++;
+              if (updatedCount === totalToUpdate) {
+                this.showToast('Error updating some subjects', 'error');
+                this.showBulkUpdateModal = false;
+              }
             }
-          },
-          error: (err) => {
-            console.error(err);
-            updatedCount++;
-            if (updatedCount === totalToUpdate) {
-              alert('Error updating some subjects');
-              this.showBulkUpdateModal = false;
-            }
-          }
+          });
         });
-      });
-    }
+      }
+    );
+  }
+
+  // --- Confirm Modal ---
+  openConfirmModal(title: string, message: string, details: string[], callback: () => void): void {
+    this.confirmTitle = title;
+    this.confirmMessage = message;
+    this.confirmDetails = details;
+    this.confirmCallback = callback;
+    this.showConfirmModal = true;
+  }
+
+  onConfirm(): void {
+    this.showConfirmModal = false;
+    if (this.confirmCallback) this.confirmCallback();
+  }
+
+  onCancelConfirm(): void {
+    this.showConfirmModal = false;
+    this.confirmCallback = null;
+  }
+
+  // --- Toast ---
+  showToast(message: string, type: 'success' | 'error'): void {
+    this.toastMessage = message;
+    this.toastType = type;
+    this.toastVisible = true;
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.toastVisible = false, 3500);
+  }
+
+  dismissToast(): void {
+    this.toastVisible = false;
+    if (this.toastTimer) clearTimeout(this.toastTimer);
   }
 }

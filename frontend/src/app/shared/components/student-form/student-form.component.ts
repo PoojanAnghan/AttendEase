@@ -19,6 +19,12 @@ export class StudentFormComponent implements OnInit {
     isEdit = false;
     currentStudentId = '';
 
+    // Toast notification state
+    toastVisible = false;
+    toastMessage = '';
+    toastType: 'success' | 'error' = 'success';
+    private toastTimer: any;
+
     // Data Stores
     departments: any[] = [];
     courses: any[] = [];
@@ -275,11 +281,11 @@ export class StudentFormComponent implements OnInit {
                 next: () => {
                     this.showModal = false;
                     this.save.emit();
-                    alert('Student updated successfully!');
+                    this.showToast(`Student "${this.studentForm.name}" updated successfully!`, 'success');
                 },
                 error: (err: any) => {
                     console.error('Error updating student:', err);
-                    alert(err.error?.message || 'Error updating student');
+                    this.showToast(err.error?.message || 'Error updating student', 'error');
                 }
             });
         } else {
@@ -287,13 +293,29 @@ export class StudentFormComponent implements OnInit {
                 next: () => {
                     this.showModal = false;
                     this.save.emit();
-                    alert('Student created successfully!');
+                    this.showToast(`Student "${this.studentForm.name}" created successfully!`, 'success');
                 },
                 error: (err: any) => {
                     console.error('Error creating student:', err);
-                    alert(err.error?.message || 'Error creating student');
+                    this.showToast(err.error?.message || 'Error creating student', 'error');
                 }
             });
         }
+    }
+
+    showToast(message: string, type: 'success' | 'error'): void {
+        this.toastMessage = message;
+        this.toastType = type;
+        this.toastVisible = true;
+
+        if (this.toastTimer) clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => {
+            this.toastVisible = false;
+        }, 3500);
+    }
+
+    dismissToast(): void {
+        this.toastVisible = false;
+        if (this.toastTimer) clearTimeout(this.toastTimer);
     }
 }

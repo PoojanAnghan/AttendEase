@@ -34,6 +34,19 @@ export class StudentManagementComponent implements OnInit, OnDestroy {
   selectedStudents: Set<string> = new Set();
   selectAll = false;
 
+  // Confirm modal state
+  showConfirmModal = false;
+  confirmTitle = '';
+  confirmMessage = '';
+  confirmDetails: string[] = [];
+  private confirmCallback: (() => void) | null = null;
+
+  // Toast notification state
+  toastVisible = false;
+  toastMessage = '';
+  toastType: 'success' | 'error' = 'success';
+  private toastTimer: any;
+
   // Filter options
   allDepartments: any[] = [];
   filteredCoursesOptions: any[] = [];
@@ -216,36 +229,53 @@ export class StudentManagementComponent implements OnInit, OnDestroy {
 
   deleteSelected(): void {
     if (this.selectedStudents.size === 0) {
-      alert('Please select students to delete');
+      this.showToast('Please select students to delete', 'error');
       return;
     }
 
-    if (confirm(`Delete ${this.selectedStudents.size} selected student(s)?`)) {
-      let deletedCount = 0;
-      const totalToDelete = this.selectedStudents.size;
+    const count = this.selectedStudents.size;
+    const selectedNames = this.students
+      .filter(s => this.selectedStudents.has(s._id))
+      .map(s => s.userId?.name || s.rollNumber);
 
-      Array.from(this.selectedStudents).forEach(id => {
-        this.adminService.deleteStudent(id).subscribe({
-          next: () => {
-            deletedCount++;
-            if (deletedCount === totalToDelete) {
-              this.selectedStudents.clear();
-              this.selectAll = false;
-              this.loadData();
+    this.openConfirmModal(
+      'Delete Students',
+      `Are you sure you want to delete ${count} student(s)?`,
+      selectedNames,
+      () => {
+        let deletedCount = 0;
+        let errorCount = 0;
+        const totalToDelete = count;
+
+        Array.from(this.selectedStudents).forEach(id => {
+          this.adminService.deleteStudent(id).subscribe({
+            next: () => {
+              deletedCount++;
+              if (deletedCount + errorCount === totalToDelete) {
+                this.selectedStudents.clear();
+                this.selectAll = false;
+                this.loadData();
+                if (errorCount === 0) {
+                  this.showToast(`${deletedCount} student(s) deleted successfully!`, 'success');
+                } else {
+                  this.showToast(`${deletedCount} deleted, ${errorCount} failed`, 'error');
+                }
+              }
+            },
+            error: (err) => {
+              console.error(err);
+              errorCount++;
+              if (deletedCount + errorCount === totalToDelete) {
+                this.selectedStudents.clear();
+                this.selectAll = false;
+                this.loadData();
+                this.showToast(`${deletedCount} deleted, ${errorCount} failed`, 'error');
+              }
             }
-          },
-          error: (err) => {
-            console.error(err);
-            deletedCount++;
-            if (deletedCount === totalToDelete) {
-              this.selectedStudents.clear();
-              this.selectAll = false;
-              this.loadData();
-            }
-          }
+          });
         });
-      });
-    }
+      }
+    );
   }
 
   openAddModal(): void {
@@ -268,11 +298,58 @@ export class StudentManagementComponent implements OnInit, OnDestroy {
   // saveStudent removed
 
   deleteStudent(id: string): void {
-    if (confirm('Are you sure you want to delete this student?')) {
-      this.adminService.deleteStudent(id).subscribe({
-        next: () => this.loadData(),
-        error: (err) => console.error(err)
-      });
-    }
+    const student = this.students.find(s => s._id === id);
+    const name = student?.userId?.name || student?.rollNumber || 'this student';
+
+    this.openConfirmModal(
+      'Delete Student',
+      `Are you sure you want to delete this student?`,
+      [name],
+      () => {
+        this.adminService.deleteStudent(id).subscribe({
+          next: () => {
+            this.loadData();
+            this.showToast(`Student "${name}" deleted successfully!`, 'success');
+          },
+          error: (err) => {
+            console.error(err);
+            this.showToast(err.error?.message || 'Error deleting student', 'error');
+          }
+        });
+      }
+    );
+  }
+
+  // --- Confirm Modal ---
+  openConfirmModal(title: string, message: string, details: string[], callback: () => void): void {
+    this.confirmTitle = title;
+    this.confirmMessage = message;
+    this.confirmDetails = details;
+    this.confirmCallback = callback;
+    this.showConfirmModal = true;
+  }
+
+  onConfirm(): void {
+    this.showConfirmModal = false;
+    if (this.confirmCallback) this.confirmCallback();
+  }
+
+  onCancelConfirm(): void {
+    this.showConfirmModal = false;
+    this.confirmCallback = null;
+  }
+
+  // --- Toast ---
+  showToast(message: string, type: 'success' | 'error'): void {
+    this.toastMessage = message;
+    this.toastType = type;
+    this.toastVisible = true;
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.toastVisible = false, 3500);
+  }
+
+  dismissToast(): void {
+    this.toastVisible = false;
+    if (this.toastTimer) clearTimeout(this.toastTimer);
   }
 }
