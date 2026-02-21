@@ -8,7 +8,7 @@ import { AuthService } from '../../../core/services/auth.service';
     standalone: true,
     imports: [CommonModule, FormsModule],
     templateUrl: './admin-profile.component.html',
-    styleUrls: ['./admin-profile.component.css']
+    styleUrl: './admin-profile.component.css'
 })
 export class AdminProfileComponent implements OnInit {
     user: any = null;
