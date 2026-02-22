@@ -52,9 +52,7 @@ import { TeacherService } from '../../../core/services/teacher.service';
                 <td><span class="badge bg-success">{{ record.present }}</span></td>
                 <td><span class="badge bg-danger">{{ record.absent }}</span></td>
                 <td>
-                  <span class="badge" [class.bg-success]="record.percentage >= 75" 
-                        [class.bg-warning]="record.percentage >= 60 && record.percentage < 75"
-                        [class.bg-danger]="record.percentage < 60">
+                  <span class="badge" [ngClass]="getPercentageClass(record.percentage)">
                     {{ record.percentage }}%
                   </span>
                 </td>
@@ -71,7 +69,7 @@ export class AttendanceReportsComponent implements OnInit {
   report: any[] = [];
   selectedSubject = '';
 
-  constructor(private teacherService: TeacherService) {}
+  constructor(private teacherService: TeacherService) { }
 
   ngOnInit(): void {
     this.teacherService.getMySubjects().subscribe({
@@ -87,5 +85,13 @@ export class AttendanceReportsComponent implements OnInit {
         this.report = res.report || [];
       }
     });
+  }
+
+  getPercentageClass(percentage: number | string | null | undefined): string {
+    const p = Number(percentage);
+    if (isNaN(p) || p == null) return 'bg-secondary';
+    if (p >= 75) return 'bg-success';
+    if (p >= 60) return 'bg-warning text-dark';
+    return 'bg-danger';
   }
 }

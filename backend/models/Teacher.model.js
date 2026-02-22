@@ -21,6 +21,10 @@ const teacherSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Course',
     }],
+    phone: {
+      type: String,
+      trim: true,
+    },
     qualification: {
       type: String,
       trim: true,

@@ -66,6 +66,22 @@ export class MarkLectureAttendanceComponent implements OnInit {
         return this.students.filter(s => s.status === 'absent').length;
     }
 
+    // --- Confirm Modal ---
+    showConfirmModal = false;
+
+    confirmSubmit(): void {
+        this.showConfirmModal = true;
+    }
+
+    onConfirm(): void {
+        this.showConfirmModal = false;
+        this.submit();
+    }
+
+    onCancelConfirm(): void {
+        this.showConfirmModal = false;
+    }
+
     submit(): void {
         this.saving = true;
         this.errorMessage = '';

@@ -27,7 +27,12 @@ const teacherAssignmentSchema = new mongoose.Schema(
     },
     academicYear: {
       type: String,
-      default: "2025-2026",
+      default: function () {
+        const date = new Date();
+        const year = date.getFullYear();
+        // Assuming academic year starts around June (month index 5)
+        return date.getMonth() >= 5 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
+      }
     },
     date: {
       type: Date,

@@ -243,10 +243,9 @@ exports.getAttendanceReport = async (req, res) => {
 // @access  Private/Teacher
 exports.getMyProfile = async (req, res) => {
   try {
-    const teacher = await Teacher.findOne({ userId: req.user.id }).populate(
-      "userId",
-      "name email role"
-    );
+    const teacher = await Teacher.findOne({ userId: req.user.id })
+      .populate("userId", "name email role")
+      .populate("department", "name");
 
     if (!teacher) {
       return res.status(404).json({
@@ -331,10 +330,9 @@ exports.updateMyProfile = async (req, res) => {
       await User.findByIdAndUpdate(req.user.id, { name });
     }
 
-    const updatedTeacher = await Teacher.findById(teacher._id).populate(
-      "userId",
-      "name email role"
-    );
+    const updatedTeacher = await Teacher.findById(teacher._id)
+      .populate("userId", "name email role")
+      .populate("department", "name");
 
     res.status(200).json({
       success: true,
@@ -445,13 +443,16 @@ exports.selfAssignLecture = async (req, res) => {
       return res.status(404).json({ success: false, message: "Class not found" });
     }
 
+    const currentYear = new Date().getFullYear();
+    const dynamicAcademicYear = new Date().getMonth() >= 5 ? `${currentYear}-${currentYear + 1}` : `${currentYear - 1}-${currentYear}`;
+
     const assignment = await TeacherAssignment.create({
       teacherId: teacher._id,
       subjectId,
       classId,
       year: classObj.year,
       semester: classObj.semester,
-      academicYear: academicYear || classObj.academicYear || "2025-2026",
+      academicYear: academicYear || classObj.academicYear || dynamicAcademicYear,
       date: normalizedDate,
       timeSlot,
     });
@@ -776,7 +777,7 @@ exports.getPendingAttendanceLectures = async (req, res) => {
         let attendanceStatus = "";
 
         if (isFuture) {
-          studentCount = await Student.countDocuments({ class: lecture.classId._id }); // Optional: might not need count for future
+          studentCount = 0; // Optimized: skip DB count for future
           attendanceStatus = "upcoming";
         } else {
           [studentCount, attendanceCount] = await Promise.all([

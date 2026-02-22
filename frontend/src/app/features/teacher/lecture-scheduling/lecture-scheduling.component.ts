@@ -22,6 +22,9 @@ export class LectureSchedulingComponent implements OnInit {
     saving = false;
     errorMessage = '';
 
+    // Filter
+    filterDate = '';
+
     // Confirm modal state
     showConfirmModal = false;
     confirmTitle = '';
@@ -58,17 +61,22 @@ export class LectureSchedulingComponent implements OnInit {
 
     loadData(): void {
         this.loading = true;
-        let completed = 0;
-        const checkDone = () => { completed++; if (completed === 2) this.loading = false; };
 
-        this.teacherService.getMyLectures().subscribe({
-            next: (res) => { this.lectures = res.lectures || []; checkDone(); },
-            error: () => checkDone()
-        });
+        import('rxjs').then(({ forkJoin }) => {
+            const p1 = this.teacherService.getMyLectures();
+            const p2 = this.teacherService.getClasses();
 
-        this.teacherService.getClasses().subscribe({
-            next: (res) => { this.classes = res.classes || []; checkDone(); },
-            error: () => checkDone()
+            forkJoin([p1, p2]).subscribe({
+                next: ([lecturesRes, classesRes]) => {
+                    this.lectures = lecturesRes.lectures || [];
+                    this.classes = classesRes.classes || [];
+                    this.loading = false;
+                },
+                error: (err) => {
+                    this.showToast('Failed to load scheduling data.', 'error');
+                    this.loading = false;
+                }
+            });
         });
     }
 
@@ -158,12 +166,24 @@ export class LectureSchedulingComponent implements OnInit {
 
     groupByDate(): { date: string; items: any[] }[] {
         const map = new Map<string, any[]>();
-        this.lectures.forEach(l => {
+
+        let lecturesToGroup = this.lectures;
+        if (this.filterDate) {
+            lecturesToGroup = this.lectures.filter(l =>
+                new Date(l.date).toDateString() === new Date(this.filterDate).toDateString()
+            );
+        }
+
+        lecturesToGroup.forEach(l => {
             const d = new Date(l.date).toDateString();
             if (!map.has(d)) map.set(d, []);
             map.get(d)!.push(l);
         });
         return Array.from(map.entries()).map(([date, items]) => ({ date, items }));
+    }
+
+    clearFilter(): void {
+        this.filterDate = '';
     }
 
     // --- Confirm Modal ---
