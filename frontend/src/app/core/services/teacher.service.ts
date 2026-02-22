@@ -64,8 +64,14 @@ export class TeacherService {
     return this.http.post(`${this.apiUrl}/lectures`, data);
   }
 
-  getMyLectures(): Observable<any> {
-    return this.http.get(`${this.apiUrl}/lectures`);
+  getMyLectures(params?: any): Observable<any> {
+    let queryParams = '';
+    if (params) {
+      const searchParams = new URLSearchParams();
+      if (params.date) searchParams.append('date', params.date);
+      queryParams = searchParams.toString();
+    }
+    return this.http.get(`${this.apiUrl}/lectures${queryParams ? '?' + queryParams : ''}`);
   }
 
   deleteMyLecture(id: string): Observable<any> {

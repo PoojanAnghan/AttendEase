@@ -485,7 +485,23 @@ exports.getMyLectures = async (req, res) => {
       return res.status(404).json({ success: false, message: "Teacher profile not found" });
     }
 
-    const lectures = await TeacherAssignment.find({ teacherId: teacher._id })
+    const { date } = req.query;
+    const query = { teacherId: teacher._id };
+
+    if (date) {
+      const normalizedDate = new Date(date);
+      normalizedDate.setHours(0, 0, 0, 0);
+
+      const nextDay = new Date(normalizedDate);
+      nextDay.setDate(normalizedDate.getDate() + 1);
+
+      query.date = {
+        $gte: normalizedDate,
+        $lt: nextDay
+      };
+    }
+
+    const lectures = await TeacherAssignment.find(query)
       .populate("subjectId", "name code")
       .populate("classId", "name className year semester division")
       .sort({ date: 1, timeSlot: 1 });
