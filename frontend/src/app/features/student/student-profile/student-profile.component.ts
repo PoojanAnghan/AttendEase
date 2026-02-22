@@ -14,20 +14,20 @@ import { StudentService } from '../../../core/services/student.service';
 export class StudentProfileComponent implements OnInit {
   profile: any = null;
   loading = true;
-  isEditing = false;
+  saving = false;
 
-  editForm = {
-    name: '',
-    email: '',
-    phone: '',
-    parentPhone: ''
+  passwordMode = false;
+  passwordForm = {
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: ''
   };
 
   // Toast notification state
   toastVisible = false;
   toastMessage = '';
   toastType: 'success' | 'error' = 'success';
-  private toastTimer: any;
+  private toastTimeout: any;
 
   constructor(
     private authService: AuthService,
@@ -40,54 +40,62 @@ export class StudentProfileComponent implements OnInit {
 
   loadProfile(): void {
     this.loading = true;
-    const currentUser = this.authService.getCurrentUser();
-
-    if (currentUser && currentUser.profile) {
-      this.profile = currentUser.profile;
-      this.populateEditForm();
-      this.loading = false;
-    } else {
-      // If profile not in localStorage, fetch from API
-      this.studentService.getMyProfile().subscribe({
-        next: (response: any) => {
-          this.profile = response.student;
-          this.populateEditForm();
-          this.loading = false;
-        },
-        error: (err) => {
-          console.error(err);
-          this.loading = false;
-        }
-      });
-    }
-  }
-
-  populateEditForm(): void {
-    this.editForm = {
-      name: this.profile?.name || '',
-      email: this.profile?.email || '',
-      phone: this.profile?.phone || '',
-      parentPhone: this.profile?.parentPhone || ''
-    };
-  }
-
-  toggleEdit(): void {
-    this.isEditing = !this.isEditing;
-    if (!this.isEditing) {
-      this.populateEditForm(); // Reset form if cancelled
-    }
-  }
-
-  saveProfile(): void {
-    this.studentService.updateMyProfile(this.editForm).subscribe({
+    this.studentService.getMyProfile().subscribe({
       next: (response: any) => {
         this.profile = response.student;
-        this.isEditing = false;
-        this.showToast('Profile updated successfully!', 'success');
+        this.loading = false;
+
+        const currentUser = this.authService.getCurrentUser();
+        if (currentUser) {
+          currentUser.profile = this.profile;
+          localStorage.setItem('user', JSON.stringify(currentUser));
+        }
       },
       error: (err) => {
-        console.error(err);
-        this.showToast('Error updating profile', 'error');
+        console.error('Failed to fetch profile from API, falling back to local storage', err);
+        const currentUser = this.authService.getCurrentUser();
+        if (currentUser && currentUser.profile) {
+          this.profile = currentUser.profile;
+        }
+        this.loading = false;
+      }
+    });
+  }
+
+  togglePasswordMode(): void {
+    this.passwordMode = !this.passwordMode;
+    this.passwordForm = { currentPassword: '', newPassword: '', confirmPassword: '' };
+  }
+
+  changePassword(): void {
+    if (!this.passwordForm.currentPassword || !this.passwordForm.newPassword) {
+      this.showToast('All password fields are required', 'error');
+      return;
+    }
+    if (this.passwordForm.newPassword.length < 6) {
+      this.showToast('New password must be at least 6 characters', 'error');
+      return;
+    }
+    if (this.passwordForm.newPassword !== this.passwordForm.confirmPassword) {
+      this.showToast('New passwords do not match', 'error');
+      return;
+    }
+
+    this.saving = true;
+    this.authService.updateProfile({
+      currentPassword: this.passwordForm.currentPassword,
+      newPassword: this.passwordForm.newPassword
+    }).subscribe({
+      next: () => {
+        this.saving = false;
+        this.passwordMode = false;
+        this.passwordForm = { currentPassword: '', newPassword: '', confirmPassword: '' };
+        this.showToast('Password changed successfully', 'success');
+        this.loadProfile();
+      },
+      error: (err) => {
+        this.saving = false;
+        this.showToast(err.error?.message || 'Failed to change password', 'error');
       }
     });
   }
@@ -97,12 +105,12 @@ export class StudentProfileComponent implements OnInit {
     this.toastMessage = message;
     this.toastType = type;
     this.toastVisible = true;
-    if (this.toastTimer) clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => this.toastVisible = false, 3500);
+    clearTimeout(this.toastTimeout);
+    this.toastTimeout = setTimeout(() => this.dismissToast(), 4000);
   }
 
   dismissToast(): void {
     this.toastVisible = false;
-    if (this.toastTimer) clearTimeout(this.toastTimer);
+    clearTimeout(this.toastTimeout);
   }
 }

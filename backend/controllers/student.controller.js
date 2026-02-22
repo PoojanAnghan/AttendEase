@@ -252,8 +252,9 @@ exports.getAttendanceStats = async (req, res) => {
 exports.getMyProfile = async (req, res) => {
   try {
     const student = await Student.findOne({ userId: req.user.id })
-      .populate("userId", "name email role")
-      .populate("className");
+      .populate("userId", "name email role phone")
+      .populate("department", "name")
+      .populate("class", "name className year semester division academicYear");
 
     if (!student) {
       return res.status(404).json({
@@ -288,20 +289,23 @@ exports.updateMyProfile = async (req, res) => {
     }
 
     // Update student fields
-    if (phone !== undefined) student.phone = phone;
-    if (parentPhone !== undefined) student.parentPhone = parentPhone;
+    if (parentPhone !== undefined) student.parentContact = parentPhone;
 
     await student.save();
 
-    // Update user name if provided
-    if (name) {
+    // Update user name or phone if provided
+    if (name || phone !== undefined) {
       const User = require("../models/User.model");
-      await User.findByIdAndUpdate(req.user.id, { name });
+      const updateData = {};
+      if (name) updateData.name = name;
+      if (phone !== undefined) updateData.phone = phone;
+      await User.findByIdAndUpdate(req.user.id, updateData);
     }
 
     const updatedStudent = await Student.findById(student._id)
-      .populate("userId", "name email role")
-      .populate("className");
+      .populate("userId", "name email role phone")
+      .populate("department", "name")
+      .populate("class", "name className year semester division academicYear");
 
     res.status(200).json({
       success: true,
