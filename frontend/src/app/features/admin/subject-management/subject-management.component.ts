@@ -4,10 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
 import { SubjectFormComponent } from '../../../shared/components/subject-form/subject-form.component';
 
+
 @Component({
   selector: 'app-subject-management',
   standalone: true,
   imports: [CommonModule, FormsModule, SubjectFormComponent],
+
   templateUrl: './subject-management.component.html',
   styleUrls: ['./subject-management.component.css']
 })
@@ -25,6 +27,7 @@ export class SubjectManagementComponent implements OnInit {
   selectedSubjects: Set<string> = new Set();
   selectAll = false;
   showBulkClassDropdown = false;
+
 
   filteredBulkClasses: any[] = [];
 
@@ -60,14 +63,18 @@ export class SubjectManagementComponent implements OnInit {
     let subjectsLoaded = false;
     let classesLoaded = false;
 
-    this.adminService.getAllSubjects().subscribe({
-      next: (subjects) => {
-        this.subjects = subjects.subjects || [];
+    const params: any = {};
+    if (this.searchText) params.search = this.searchText;
+    if (this.filterDepartment) params.department = this.filterDepartment;
+    if (this.filterCourse) params.course = this.filterCourse;
+
+    this.adminService.getAllSubjects(params).subscribe({
+      next: (res) => {
+        this.subjects = res.subjects || [];
         this.filteredSubjects = [...this.subjects];
         subjectsLoaded = true;
         if (classesLoaded) {
           this.loading = false;
-          this.applyFilters();
         }
       }
     });
@@ -119,20 +126,9 @@ export class SubjectManagementComponent implements OnInit {
   }
 
   applyFilters(): void {
-    this.filteredSubjects = this.subjects.filter(subject => {
-      const matchesSearch = !this.searchText ||
-        subject.name?.toLowerCase().includes(this.searchText.toLowerCase()) ||
-        subject.code?.toLowerCase().includes(this.searchText.toLowerCase());
-
-      const matchesDepartment = !this.filterDepartment ||
-        subject.department?.name === this.filterDepartment;
-
-      const matchesCourse = !this.filterCourse ||
-        subject.course?.name === this.filterCourse;
-
-      return matchesSearch && matchesDepartment && matchesCourse;
-    });
+    this.loadData();
   }
+
 
   getCourses(): string[] {
     const courses = this.subjects.map(s => s.course?.name).filter(Boolean);

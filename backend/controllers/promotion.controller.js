@@ -3,6 +3,7 @@ const Student = require("../models/Student.model");
 const Class = require("../models/Class.model");
 const Course = require("../models/Course.model");
 const PromotionLog = require("../models/PromotionLog.model");
+const { isValidObjectId } = require("../utils/validation");
 
 // Helper: Validate batch homogeneity
 const validateBatchHomogeneity = async (studentIds) => {
@@ -56,24 +57,15 @@ const generateNewRollNumber = async (courseId, year, semester, division) => {
         throw new Error("Course not found");
     }
 
-    // Pattern: CourseCode_YEAR_SEM_DIVISION_NUMBER
     const prefix = `${course.code}_${year}_${semester}_${division}_`;
-    const regex = new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\d+)$`);
+    const Counter = require("../models/Counter.model");
+    const nextSeq = await Counter.findOneAndUpdate(
+        { id: prefix },
+        { $inc: { seq: 1 } },
+        { new: true, upsert: true }
+    );
 
-    const students = await Student.find({
-        rollNumber: { $regex: regex },
-    }).select("rollNumber");
-
-    let maxNumber = 0;
-    students.forEach((s) => {
-        const match = s.rollNumber.match(regex);
-        if (match && match[1]) {
-            const num = parseInt(match[1]);
-            if (num > maxNumber) maxNumber = num;
-        }
-    });
-
-    const nextNumber = (maxNumber + 1).toString().padStart(3, "0");
+    const nextNumber = nextSeq.seq.toString().padStart(3, "0");
     return `${prefix}${nextNumber}`;
 };
 
@@ -291,43 +283,75 @@ exports.executePromotion = async (req, res) => {
             academicYear
         );
 
-        // Track changes for logging
+        // Track changes for logging and potential rollback
         const rollNumberChanges = [];
         const graduatedStudentIds = [];
+        const rollbackData = [];
 
         // Update each student
-        for (const student of students) {
-            const oldRollNumber = student.rollNumber;
+        try {
+            for (const student of students) {
+                const oldRollNumber = student.rollNumber;
 
-            // Generate new roll number
-            const newRollNumber = await generateNewRollNumber(
-                student.course,
-                targetConfig.year,
-                targetConfig.semester,
-                targetConfig.division
-            );
+                // Store original state for rollback
+                rollbackData.push({
+                    id: student._id,
+                    year: student.year,
+                    semester: student.semester,
+                    division: student.division,
+                    class: student.class,
+                    rollNumber: student.rollNumber,
+                    isActive: student.isActive,
+                    lastSemesterUpdate: student.lastSemesterUpdate
+                });
 
-            // Update student
-            student.year = targetConfig.year;
-            student.semester = targetConfig.semester;
-            student.division = targetConfig.division;
-            student.class = targetClass._id;
-            student.rollNumber = newRollNumber;
-            student.lastSemesterUpdate = new Date();
+                // Generate new roll number
+                const newRollNumber = await generateNewRollNumber(
+                    student.course,
+                    targetConfig.year,
+                    targetConfig.semester,
+                    targetConfig.division
+                );
 
-            if (isGraduating) {
-                student.isActive = false;
-                graduatedStudentIds.push(student._id);
+                // Update student
+                student.year = targetConfig.year;
+                student.semester = targetConfig.semester;
+                student.division = targetConfig.division;
+                student.class = targetClass._id;
+                student.rollNumber = newRollNumber;
+                student.lastSemesterUpdate = new Date();
+
+                if (isGraduating) {
+                    student.isActive = false;
+                    graduatedStudentIds.push(student._id);
+                }
+
+                await student.save();
+
+                rollNumberChanges.push({
+                    studentId: student._id,
+                    oldRollNumber,
+                    newRollNumber,
+                });
             }
-
-            // Removed session
-            await student.save();
-
-            rollNumberChanges.push({
-                studentId: student._id,
-                oldRollNumber,
-                newRollNumber,
-            });
+        } catch (error) {
+            console.error("Promotion failed, attempting rollback...", error);
+            for (const old of rollbackData) {
+                try {
+                    await Student.findByIdAndUpdate(old.id, {
+                        year: old.year,
+                        semester: old.semester,
+                        division: old.division,
+                        class: old.class,
+                        rollNumber: old.rollNumber,
+                        isActive: old.isActive,
+                        lastSemesterUpdate: old.lastSemesterUpdate
+                    });
+                } catch (rollbackError) {
+                    console.error(`Rollback failed for student ${old.id}:`, rollbackError);
+                }
+            }
+            throw error; // Re-throw to be caught by the outer catch block
         }
 
         // Create promotion log
@@ -451,6 +475,9 @@ exports.getPromotionHistory = async (req, res) => {
 // @access  Private/Admin
 exports.getPromotionLogDetails = async (req, res) => {
     try {
+        if (!isValidObjectId(req.params.id)) {
+            return res.status(400).json({ success: false, message: "Invalid Log ID" });
+        }
         const log = await PromotionLog.findById(req.params.id)
             .populate("adminId", "name email")
             .populate("sourceFilters.course", "name code")

@@ -47,7 +47,7 @@ export class DashboardHomeComponent implements OnInit {
     this.setGreeting();
     this.authService.currentUser$.subscribe(user => {
       if (user) {
-        this.userName = user.name?.split(' ')[0] || 'Admin';
+        this.userName = user.name.split(' ')[0] || 'Admin';
       }
     });
     this.loadDashboardData();

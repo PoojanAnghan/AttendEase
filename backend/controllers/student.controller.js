@@ -1,6 +1,7 @@
 const Attendance = require("../models/Attendance.model");
 const Student = require("../models/Student.model");
 const TeacherAssignment = require("../models/TeacherAssignment.model");
+const { isValidObjectId } = require("../utils/validation");
 
 // @desc    Get all lectures for student's class with attendance status
 // @route   GET /api/student/lectures
@@ -108,6 +109,9 @@ exports.getAttendanceBySubject = async (req, res) => {
         .json({ success: false, message: "Student profile not found" });
     }
 
+    if (!isValidObjectId(req.params.subjectId)) {
+      return res.status(400).json({ success: false, message: "Invalid Subject ID" });
+    }
     const attendance = await Attendance.find({
       student: student._id,
       subject: req.params.subjectId,
@@ -151,6 +155,9 @@ exports.getMonthlyAttendance = async (req, res) => {
     }
 
     const { year, month } = req.params;
+    if (!isValidObjectId(student._id)) { // Just being safe
+      return res.status(400).json({ success: false, message: "Invalid Student ID" });
+    }
     const startDate = new Date(year, month - 1, 1);
     const endDate = new Date(year, month, 0);
 

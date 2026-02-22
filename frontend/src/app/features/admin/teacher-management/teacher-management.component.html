@@ -56,7 +56,6 @@
               <th>Employee ID</th>
               <th>Name</th>
               <th>Email</th>
-              <th>Password</th>
               <th>Department</th>
               <th>Course</th>
               <th>Qualification</th>
@@ -65,7 +64,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let teacher of filteredTeachers">
+            <tr *ngFor="let teacher of teachers">
               <td>
                 <input type="checkbox" [checked]="selectedTeachers.has(teacher._id)"
                   (change)="toggleSelection(teacher._id)" />
@@ -75,11 +74,6 @@
               </td>
               <td>{{ teacher.userId?.name }}</td>
               <td>{{ teacher.userId?.email }}</td>
-              <td>
-                <span class="badge bg-secondary">{{
-                  teacher.plainPassword || "••••••"
-                  }}</span>
-              </td>
               <td>
                 <span *ngFor="let d of getTeacherDepartments(teacher); let last = last">
                   {{ d.name }}{{ !last ? ', ' : '' }}
@@ -107,8 +101,8 @@
                 </button>
               </td>
             </tr>
-            <tr *ngIf="filteredTeachers.length === 0">
-              <td colspan="8" class="text-center text-muted">
+            <tr *ngIf="teachers.length === 0">
+              <td colspan="9" class="text-center text-muted">
                 {{
                 searchText || filterDepartment
                 ? "No teachers found matching criteria"
@@ -119,6 +113,7 @@
           </tbody>
         </table>
       </div>
+
     </div>
   </div>
 

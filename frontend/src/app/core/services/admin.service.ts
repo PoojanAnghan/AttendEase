@@ -35,8 +35,8 @@ export class AdminService {
   }
 
   // Teachers
-  getAllTeachers(): Observable<any> {
-    return this.http.get(`${this.apiUrl}/teachers`);
+  getAllTeachers(params?: any): Observable<any> {
+    return this.http.get(`${this.apiUrl}/teachers`, { params });
   }
 
   createTeacher(data: any): Observable<any> {
@@ -52,11 +52,7 @@ export class AdminService {
   }
 
   // Classes
-  getAllClasses(includeInactive: boolean = false): Observable<any> {
-    let params = new HttpParams();
-    if (includeInactive) {
-      params = params.set('includeInactive', 'true');
-    }
+  getAllClasses(params?: any): Observable<any> {
     return this.http.get(`${this.apiUrl}/classes`, { params });
   }
 
@@ -65,8 +61,8 @@ export class AdminService {
   }
 
   // Subjects
-  getAllSubjects(): Observable<any> {
-    return this.http.get(`${this.apiUrl}/subjects`);
+  getAllSubjects(params?: any): Observable<any> {
+    return this.http.get(`${this.apiUrl}/subjects`, { params });
   }
 
   createSubject(data: any): Observable<any> {
@@ -83,11 +79,8 @@ export class AdminService {
   }
 
   // Teacher Assignments
-  getAllTeacherAssignments(teacherId?: string): Observable<any> {
-    const url = teacherId
-      ? `${this.apiUrl}/teacher-assignments?teacherId=${teacherId}`
-      : `${this.apiUrl}/teacher-assignments`;
-    return this.http.get(url);
+  getAllTeacherAssignments(params?: any): Observable<any> {
+    return this.http.get(`${this.apiUrl}/teacher-assignments`, { params });
   }
 
   createTeacherAssignment(data: any): Observable<any> {
@@ -121,11 +114,7 @@ export class AdminService {
   }
 
   // Departments
-  getAllDepartments(activeOnly?: boolean): Observable<any> {
-    let params: any = {};
-    if (activeOnly) {
-      params.activeOnly = 'true';
-    }
+  getAllDepartments(params?: any): Observable<any> {
     return this.http.get(`${this.apiUrl}/departments`, { params });
   }
 

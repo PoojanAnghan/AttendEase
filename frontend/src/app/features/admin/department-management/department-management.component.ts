@@ -4,10 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
 import { DepartmentFormComponent } from '../../../shared/components/department-form/department-form.component';
 
+
 @Component({
     selector: 'app-department-management',
     standalone: true,
     imports: [CommonModule, FormsModule, DepartmentFormComponent],
+
     templateUrl: './department-management.component.html',
     styleUrls: ['./department-management.component.css']
 })
@@ -19,6 +21,7 @@ export class DepartmentManagementComponent implements OnInit {
     searchText = '';
     filterStatus = ''; // '' (all), 'active', 'inactive'
     loading = false;
+
 
     // Selection
     selectedDepartments: Set<string> = new Set();
@@ -44,10 +47,14 @@ export class DepartmentManagementComponent implements OnInit {
 
     loadDepartments(): void {
         this.loading = true;
-        this.adminService.getAllDepartments().subscribe({
+        const params: any = {};
+        if (this.searchText) params.search = this.searchText;
+        if (this.filterStatus) params.status = this.filterStatus;
+
+        this.adminService.getAllDepartments(params).subscribe({
             next: (res) => {
-                this.departments = res.departments;
-                this.applyFilters();
+                this.departments = res.departments || [];
+                this.filteredDepartments = [...this.departments];
                 this.loading = false;
             },
             error: (err: any) => {
@@ -58,19 +65,9 @@ export class DepartmentManagementComponent implements OnInit {
     }
 
     applyFilters(): void {
-        this.filteredDepartments = this.departments.filter(dept => {
-            const matchSearch = (dept.name.toLowerCase().includes(this.searchText.toLowerCase()) ||
-                dept.code.toLowerCase().includes(this.searchText.toLowerCase()) ||
-                (dept.description && dept.description.toLowerCase().includes(this.searchText.toLowerCase())));
-
-            let matchStatus = true;
-            if (this.filterStatus === 'active') matchStatus = dept.isActive;
-            if (this.filterStatus === 'inactive') matchStatus = !dept.isActive;
-
-            return matchSearch && matchStatus;
-        });
-        this.clearSelection();
+        this.loadDepartments();
     }
+
 
     // Modal Actions
     openAddModal(): void {

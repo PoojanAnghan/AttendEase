@@ -7,9 +7,9 @@ const {
   logout,
   updateProfile,
 } = require("../controllers/auth.controller");
-const { protect } = require("../middleware/auth.middleware");
+const { protect, authorize } = require("../middleware/auth.middleware");
 
-router.post("/register", register);
+router.post("/register", protect, authorize("admin"), register);
 router.post("/login", login);
 router.get("/me", protect, getMe);
 router.put("/update-profile", protect, updateProfile);

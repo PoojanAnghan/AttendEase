@@ -4,10 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
 import { ClassFormComponent } from '../../../shared/components/class-form/class-form.component';
 
+
 @Component({
   selector: 'app-class-management',
   standalone: true,
   imports: [CommonModule, FormsModule, ClassFormComponent],
+
   templateUrl: './class-management.component.html',
   styleUrls: ['./class-management.component.css']
 })
@@ -26,6 +28,7 @@ export class ClassManagementComponent implements OnInit {
   selectedClasses: Set<string> = new Set();
   selectAll = false;
   showInactive = false;
+
 
   // Confirm modal state
   showConfirmModal = false;
@@ -119,12 +122,17 @@ export class ClassManagementComponent implements OnInit {
 
 
   loadClasses(): void {
-    this.adminService.getAllClasses(this.showInactive).subscribe({
+    this.loading = true;
+    const params: any = {};
+    if (this.showInactive) params.includeInactive = 'true';
+    if (this.searchText) params.search = this.searchText;
+    if (this.filterYear) params.year = this.filterYear;
+
+    this.adminService.getAllClasses(params).subscribe({
       next: (res) => {
         this.classes = res.classes || [];
         this.filteredClasses = [...this.classes];
         this.loading = false;
-        this.applyFilters();
       },
       error: (err) => {
         console.error('Error loading classes:', err);
@@ -134,19 +142,9 @@ export class ClassManagementComponent implements OnInit {
   }
 
   applyFilters(): void {
-    this.filteredClasses = this.classes.filter(cls => {
-      const matchesSearch = !this.searchText ||
-        (cls.name && cls.name.toLowerCase().includes(this.searchText.toLowerCase())) ||
-        (cls.course?.name && cls.course.name.toLowerCase().includes(this.searchText.toLowerCase())) ||
-        (cls.department?.name && cls.department.name.toLowerCase().includes(this.searchText.toLowerCase())) ||
-        (typeof cls.department === 'string' && cls.department.toLowerCase().includes(this.searchText.toLowerCase()));
-
-      const matchesYear = !this.filterYear ||
-        cls.year === parseInt(this.filterYear);
-
-      return matchesSearch && matchesYear;
-    });
+    this.loadClasses();
   }
+
 
   getYears(): number[] {
     const years = this.classes.map(c => c.year).filter(Boolean);

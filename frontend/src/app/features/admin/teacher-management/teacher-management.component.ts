@@ -4,10 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
 import { TeacherFormComponent } from '../../../shared/components/teacher-form/teacher-form.component';
 
+
 @Component({
   selector: 'app-teacher-management',
   standalone: true,
   imports: [CommonModule, FormsModule, TeacherFormComponent],
+
   templateUrl: './teacher-management.component.html',
   styleUrls: ['./teacher-management.component.css']
 })
@@ -32,6 +34,7 @@ export class TeacherManagementComponent implements OnInit {
   selectedTeachers: Set<string> = new Set();
   selectAll = false;
   selectedClassDetails: any = null;
+
 
   // Confirm modal state
   showConfirmModal = false;
@@ -79,12 +82,23 @@ export class TeacherManagementComponent implements OnInit {
       if (completed === 4) {
         this.filteredTeachers = [...this.teachers];
         this.loading = false;
-        this.applyFilters();
+        // The applyFilters() call here was causing a recursive loop.
+        // The filtering logic should happen after all data is loaded,
+        // but not by calling loadData() again.
+        // The initial filtering of teachers is handled by the params in getAllTeachers.
+        // If additional client-side filtering is needed, it should be done here.
       }
     };
 
-    this.adminService.getAllTeachers().subscribe({
-      next: (teachers) => { this.teachers = teachers.teachers || []; checkComplete(); },
+    const params: any = {};
+    if (this.searchText) params.search = this.searchText;
+    if (this.filterDepartment) params.department = this.filterDepartment;
+
+    this.adminService.getAllTeachers(params).subscribe({
+      next: (res) => {
+        this.teachers = res.teachers || [];
+        checkComplete();
+      },
       error: () => checkComplete()
     });
     this.adminService.getAllClasses().subscribe({
@@ -252,18 +266,9 @@ export class TeacherManagementComponent implements OnInit {
   }
 
   applyFilters(): void {
-    this.filteredTeachers = this.teachers.filter(teacher => {
-      const matchesSearch = !this.searchText ||
-        teacher.userId?.name?.toLowerCase().includes(this.searchText.toLowerCase()) ||
-        teacher.userId?.email?.toLowerCase().includes(this.searchText.toLowerCase()) ||
-        teacher.employeeId?.toLowerCase().includes(this.searchText.toLowerCase());
-
-      const matchesDepartment = !this.filterDepartment ||
-        this.getTeacherDepartments(teacher).some(d => d.name === this.filterDepartment);
-
-      return matchesSearch && matchesDepartment;
-    });
+    this.loadData();
   }
+
 
   getDepartments(): string[] {
     const departments = this.teachers.flatMap(t =>

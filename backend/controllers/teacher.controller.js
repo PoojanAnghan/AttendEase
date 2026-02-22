@@ -3,6 +3,7 @@ const Teacher = require("../models/Teacher.model");
 const Student = require("../models/Student.model");
 const Subject = require("../models/Subject.model");
 const TeacherAssignment = require("../models/TeacherAssignment.model");
+const { isValidObjectId } = require("../utils/validation");
 const Class = require("../models/Class.model");
 
 // @desc    Get teacher's subjects
@@ -60,6 +61,9 @@ exports.getMySubjects = async (req, res) => {
 // @access  Private/Teacher
 exports.getStudentsByClass = async (req, res) => {
   try {
+    if (!isValidObjectId(req.params.classId)) {
+      return res.status(400).json({ success: false, message: "Invalid Class ID" });
+    }
     const students = await Student.find({
       class: req.params.classId,
       isActive: true,
@@ -150,6 +154,9 @@ exports.getAttendanceByDate = async (req, res) => {
     const normalizedDate = new Date(date);
     normalizedDate.setHours(0, 0, 0, 0);
 
+    if (!isValidObjectId(req.params.subjectId)) {
+      return res.status(400).json({ success: false, message: "Invalid Subject ID" });
+    }
     const attendance = await Attendance.find({
       subject: subjectId,
       date: normalizedDate,

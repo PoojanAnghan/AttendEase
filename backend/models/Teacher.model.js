@@ -39,9 +39,6 @@ const teacherSchema = new mongoose.Schema(
       type: Date,
       default: Date.now,
     },
-    plainPassword: {
-      type: String,
-    },
     isActive: {
       type: Boolean,
       default: true,

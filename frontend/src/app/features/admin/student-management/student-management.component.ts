@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
 import { ActivatedRoute } from '@angular/router';
 import { StudentFormComponent } from '../../../shared/components/student-form/student-form.component';
+
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
@@ -11,6 +12,7 @@ import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
   selector: 'app-student-management',
   standalone: true,
   imports: [CommonModule, FormsModule, StudentFormComponent],
+
   templateUrl: './student-management.component.html',
   styleUrls: ['./student-management.component.css']
 })
@@ -33,6 +35,7 @@ export class StudentManagementComponent implements OnInit, OnDestroy {
   filterUnassigned = false;
   selectedStudents: Set<string> = new Set();
   selectAll = false;
+
 
   // Confirm modal state
   showConfirmModal = false;
@@ -204,6 +207,7 @@ export class StudentManagementComponent implements OnInit, OnDestroy {
   applyFilters(): void {
     this.loadData();
   }
+
 
   toggleSelectAll(): void {
     this.selectAll = !this.selectAll;

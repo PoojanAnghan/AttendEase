@@ -4,10 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
 import { CourseFormComponent } from '../../../shared/components/course-form/course-form.component';
 
+
 @Component({
     selector: 'app-course-management',
     standalone: true,
     imports: [CommonModule, FormsModule, CourseFormComponent],
+
     templateUrl: './course-management.component.html',
     styleUrls: ['./course-management.component.css']
 })
@@ -17,6 +19,7 @@ export class CourseManagementComponent implements OnInit {
     deptFilter = '';
     searchQuery = '';
     isLoading = false;
+
 
     // For selecting multiple courses
     selectedCourses: string[] = [];
@@ -43,10 +46,15 @@ export class CourseManagementComponent implements OnInit {
 
     loadCourses(): void {
         this.isLoading = true;
-        this.adminService.getAllCourses().subscribe({
+        const params: any = {};
+        // Add existing filters to params
+        if (this.searchQuery) params.search = this.searchQuery;
+        if (this.deptFilter) params.department = this.deptFilter;
+
+        this.adminService.getAllCourses(params).subscribe({
             next: (res) => {
-                this.courses = res.courses;
-                this.applyFilter();
+                this.courses = res.courses || [];
+                this.filteredCourses = [...this.courses];
                 this.isLoading = false;
             },
             error: (err) => {
@@ -57,14 +65,10 @@ export class CourseManagementComponent implements OnInit {
     }
 
     applyFilter(): void {
-        this.filteredCourses = this.courses.filter(course => {
-            const matchSearch = (course.name.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
-                course.code.toLowerCase().includes(this.searchQuery.toLowerCase()));
-            const matchDept = this.deptFilter ? (course.department?._id === this.deptFilter || course.department?.name === this.deptFilter) : true;
-            return matchSearch && matchDept;
-        });
+        this.loadCourses();
         this.clearSelection();
     }
+
 
     // Selection Logic
     toggleSelection(courseId: string): void {
