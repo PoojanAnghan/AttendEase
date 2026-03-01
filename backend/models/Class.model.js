@@ -17,6 +17,11 @@ const classSchema = new mongoose.Schema(
       ref: 'Course',
       required: true,
     },
+    institute: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Institute",
+      required: true,
+    },
     year: {
       type: Number,
       required: true,
@@ -50,5 +55,8 @@ const classSchema = new mongoose.Schema(
 classSchema.virtual("className").get(function () {
   return this.name || `${this.department}-Year${this.year}-Sem${this.semester}`;
 });
+
+// Compound unique: Prevent identical classes within the same institute
+classSchema.index({ name: 1, department: 1, course: 1, year: 1, semester: 1, division: 1, institute: 1 }, { unique: true });
 
 module.exports = mongoose.model("Class", classSchema);

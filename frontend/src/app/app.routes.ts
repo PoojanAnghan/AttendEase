@@ -29,6 +29,42 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/signup/signup.component').then(m => m.SignupComponent)
   },
   {
+    path: 'superadmin',
+    canActivate: [authGuard, roleGuard],
+    data: { role: 'superadmin' },
+    children: [
+      {
+        path: '',
+        redirectTo: 'dashboard',
+        pathMatch: 'full'
+      },
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./features/superadmin/superadmin-dashboard/superadmin-dashboard.component').then(m => m.SuperadminDashboardComponent),
+      },
+      {
+        path: 'institutes/:id/overview',
+        loadComponent: () => import('./features/superadmin/institute-overview/institute-overview.component').then(m => m.InstituteOverviewComponent),
+      },
+    ],
+  },
+  {
+    path: 'institute-owner',
+    canActivate: [authGuard, roleGuard],
+    data: { role: 'institute_owner' },
+    children: [
+      {
+        path: '',
+        redirectTo: 'dashboard',
+        pathMatch: 'full'
+      },
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./features/institute-owner/institute-owner-dashboard/institute-owner-dashboard.component').then(m => m.InstituteOwnerDashboardComponent),
+      },
+    ],
+  },
+  {
     path: 'admin',
     canActivate: [authGuard, roleGuard],
     data: { role: 'admin' },
@@ -42,6 +78,10 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         loadComponent: () => import('./features/admin/dashboard-home/dashboard-home.component').then(m => m.DashboardHomeComponent)
+      },
+      {
+        path: 'admins',
+        loadComponent: () => import('./features/admin/admin-management/admin-management.component').then(m => m.AdminManagementComponent)
       },
       {
         path: 'students',

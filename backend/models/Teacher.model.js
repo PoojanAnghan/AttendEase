@@ -10,8 +10,12 @@ const teacherSchema = new mongoose.Schema(
     employeeId: {
       type: String,
       required: true,
-      unique: true,
       trim: true,
+    },
+    institute: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Institute",
+      required: true,
     },
     department: [{
       type: mongoose.Schema.Types.ObjectId,
@@ -50,5 +54,8 @@ const teacherSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+// Compound unique: same employeeId allowed across different institutes
+teacherSchema.index({ employeeId: 1, institute: 1 }, { unique: true });
 
 module.exports = mongoose.model("Teacher", teacherSchema);

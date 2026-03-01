@@ -22,6 +22,15 @@ const attendanceSchema = new mongoose.Schema(
       ref: "Teacher",
       required: true,
     },
+    lecture: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "TeacherAssignment",
+    },
+    institute: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Institute",
+      required: true,
+    },
     date: {
       type: Date,
       required: true,
@@ -29,7 +38,7 @@ const attendanceSchema = new mongoose.Schema(
     lectureNumber: {
       type: Number,
       required: true,
-      min: 1,
+      min: 1, 
       default: 1,
     },
     status: {
@@ -52,9 +61,9 @@ const attendanceSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Compound index to prevent duplicate attendance for same student, subject, date, and lecture
+// Compound index to prevent duplicate attendance for same student and lecture
 attendanceSchema.index(
-  { student: 1, subject: 1, date: 1, lectureNumber: 1 },
+  { student: 1, lecture: 1 },
   { unique: true }
 );
 

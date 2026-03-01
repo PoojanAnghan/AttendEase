@@ -10,6 +10,7 @@ const {
   updateMyProfile,
   getMyFilledAttendance,
   deleteAttendance,
+  deleteAttendanceById,
   selfAssignLecture,
   getMyLectures,
   deleteMyLecture,
@@ -19,11 +20,12 @@ const {
   markLectureAttendance,
   getPendingAttendanceLectures,
 } = require("../controllers/teacher.controller");
-const { protect, authorize } = require("../middleware/auth.middleware");
+const { protect, authorize, attachInstitute } = require("../middleware/auth.middleware");
 
 // All routes require authentication and teacher role
 router.use(protect);
 router.use(authorize("teacher"));
+router.use(attachInstitute);
 
 router.get("/profile", getMyProfile);
 router.put("/profile", updateMyProfile);
@@ -33,6 +35,7 @@ router.post("/attendance", markAttendance);
 router.get("/filled-attendance", getMyFilledAttendance);
 router.get("/attendance/:subjectId/:date", getAttendanceByDate);
 router.get("/attendance/report/:subjectId", getAttendanceReport);
+router.delete("/attendance/:lectureId", deleteAttendanceById);
 router.delete(
   "/attendance/:subjectId/:classId/:date/:lectureNumber",
   deleteAttendance

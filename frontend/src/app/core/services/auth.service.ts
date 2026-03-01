@@ -8,7 +8,8 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  role: string;
+  role: 'superadmin' | 'institute_owner' | 'admin' | 'teacher' | 'student';
+  instituteId?: string;
   phone?: string;
   profile?: any;
 }
@@ -25,6 +26,8 @@ export interface AuthResponse {
 export class AuthService {
   private currentUserSubject = new BehaviorSubject<User | null>(null);
   public currentUser$ = this.currentUserSubject.asObservable();
+  private isAuthenticatedSubject = new BehaviorSubject<boolean>(false);
+  public isAuthenticated$ = this.isAuthenticatedSubject.asObservable();
   private apiUrl = environment.apiUrl;
 
   constructor(
@@ -37,26 +40,50 @@ export class AuthService {
   private loadCurrentUser(): void {
     const token = this.getToken();
     const user = localStorage.getItem('user');
+    const instituteId = localStorage.getItem('instituteId');
     if (token && user) {
-      this.currentUserSubject.next(JSON.parse(user));
+      const parsedUser: User = JSON.parse(user);
+      if (instituteId && !parsedUser.instituteId) {
+        parsedUser.instituteId = instituteId;
+      }
+      this.currentUserSubject.next(parsedUser);
+      this.isAuthenticatedSubject.next(true);
+    } else {
+      this.isAuthenticatedSubject.next(false);
     }
   }
 
   login(email: string, password: string): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/auth/login`, { email, password })
       .pipe(
+        tap((response: any) => {
+          if (response.token) {
+            localStorage.setItem('token', response.token);
+            localStorage.setItem('user', JSON.stringify(response.user));
+            if (response.user?.instituteId) {
+              localStorage.setItem('instituteId', response.user.instituteId);
+            }
+            this.currentUserSubject.next(response.user);
+            this.isAuthenticatedSubject.next(true);
+          }
+        }));
+  }
+
+  register(userData: any): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.apiUrl}/auth/register`, userData)
+      .pipe(
         tap(response => {
           if (response.success) {
             localStorage.setItem('token', response.token);
             localStorage.setItem('user', JSON.stringify(response.user));
+            if (response.user?.instituteId) {
+              localStorage.setItem('instituteId', response.user.instituteId);
+            }
             this.currentUserSubject.next(response.user);
+            this.isAuthenticatedSubject.next(true);
           }
         })
       );
-  }
-
-  register(userData: any): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.apiUrl}/auth/register`, userData);
   }
 
   updateProfile(data: any): Observable<any> {
@@ -64,6 +91,9 @@ export class AuthService {
       tap((response: any) => {
         if (response.success && response.user) {
           localStorage.setItem('user', JSON.stringify(response.user));
+          if (response.user?.instituteId) {
+            localStorage.setItem('instituteId', response.user.instituteId);
+          }
           this.currentUserSubject.next(response.user);
         }
       })
@@ -73,8 +103,10 @@ export class AuthService {
   logout(): void {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    localStorage.removeItem('instituteId');
     this.currentUserSubject.next(null);
-    this.router.navigate(['/login']);
+    this.isAuthenticatedSubject.next(false);
+    this.router.navigate(['/']);
   }
 
   getToken(): string | null {

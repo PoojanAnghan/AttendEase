@@ -1,0 +1,201 @@
+<div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" [class.open]="sidebarOpen">
+        <div class="sidebar-header">
+            <h2 class="d-flex align-items-center gap-2 mb-0">
+                <i class="bi bi-clipboard-check text-primary fs-4"></i>
+                Super Admin
+            </h2>
+            <button class="close-btn" (click)="closeSidebar()">✕</button>
+        </div>
+        <nav class="sidebar-nav">
+            <a class="nav-item active">
+                <i class="bi bi-grid-1x2-fill nav-icon"></i> Dashboard
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="logout-btn" (click)="logout()">
+                <i class="bi bi-box-arrow-right"></i> Logout
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="top-bar">
+            <button class="menu-btn" (click)="toggleSidebar()">☰</button>
+            <h1>Super Admin Dashboard</h1>
+            <div class="user-info" *ngIf="user$ | async as user">
+                <span>{{ user.name }}</span>
+            </div>
+        </header>
+
+        <div class="content">
+            <!-- Stats Cards -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <i class="bi bi-building stat-icon"></i>
+                    <div class="stat-value">{{ stats.totalInstitutes || 0 }}</div>
+                    <div class="stat-label">Institutes</div>
+                </div>
+                <div class="stat-card">
+                    <i class="bi bi-check-circle-fill stat-icon text-success"></i>
+                    <div class="stat-value">{{ stats.activeInstitutes || 0 }}</div>
+                    <div class="stat-label">Active</div>
+                </div>
+                <div class="stat-card">
+                    <i class="bi bi-people-fill stat-icon text-warning"></i>
+                    <div class="stat-value">{{ stats.totalUsers || 0 }}</div>
+                    <div class="stat-label">Users</div>
+                </div>
+                <div class="stat-card">
+                    <i class="bi bi-mortarboard-fill stat-icon text-info"></i>
+                    <div class="stat-value">{{ stats.totalStudents || 0 }}</div>
+                    <div class="stat-label">Students</div>
+                </div>
+                <div class="stat-card">
+                    <i class="bi bi-person-video3 stat-icon text-danger"></i>
+                    <div class="stat-value">{{ stats.totalTeachers || 0 }}</div>
+                    <div class="stat-label">Teachers</div>
+                </div>
+            </div>
+
+            <!-- Institute Management -->
+            <div class="section">
+                <div class="section-header" style="flex-wrap: wrap; gap: 15px;">
+                    <h2>Institutes</h2>
+                    <div class="d-flex align-items-center" style="gap: 10px; margin-left: auto;">
+                        <input type="text" class="form-control" placeholder="Search by name, code, email..."
+                            [(ngModel)]="searchQuery" (ngModelChange)="onSearchChange()" style="max-width: 250px;">
+                        <select class="form-select" [(ngModel)]="statusFilter" (ngModelChange)="onFilterChange()"
+                            style="max-width: 150px;">
+                            <option value="All">All Status</option>
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                        </select>
+                        <button class="btn btn-primary" (click)="showCreateModal = true">
+                            <i class="bi bi-plus-lg"></i> New Institute
+                        </button>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Code</th>
+                                <th>Email</th>
+                                <th>Status</th>
+                                <th>Users</th>
+                                <th>Students</th>
+                                <th>Teachers</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr *ngFor="let inst of institutes">
+                                <td>{{ inst.name }}</td>
+                                <td><span class="badge">{{ inst.code }}</span></td>
+                                <td>{{ inst.email || '-' }}</td>
+                                <td>
+                                    <span class="status-badge" [class.active]="inst.isActive"
+                                        [class.inactive]="!inst.isActive">
+                                        {{ inst.isActive ? 'Active' : 'Inactive' }}
+                                    </span>
+                                </td>
+                                <td>{{ inst.userCount || 0 }}</td>
+                                <td>{{ inst.studentCount || 0 }}</td>
+                                <td>{{ inst.teacherCount || 0 }}</td>
+                                <td class="actions">
+                                    <button class="btn btn-sm btn-secondary" (click)="openOwnerModal(inst._id)"
+                                        title="Add Owner">
+                                        <i class="bi bi-person-plus"></i></button>
+                                    <button class="btn btn-sm btn-danger" (click)="deactivateInstitute(inst._id)"
+                                        *ngIf="inst.isActive" title="Deactivate"><i
+                                            class="bi bi-pause-circle"></i></button>
+                                    <button class="btn btn-sm btn-success" (click)="reactivateInstitute(inst._id)"
+                                        *ngIf="!inst.isActive" title="Reactivate"><i
+                                            class="bi bi-play-circle"></i></button>
+                                    <button class="btn btn-sm btn-danger" (click)="deleteInstitute(inst._id)"
+                                        title="Hard Delete">
+                                        <i class="bi bi-trash"></i></button>
+                                    <button class="btn btn-sm btn-info text-white"
+                                        [routerLink]="['/superadmin/institutes', inst._id, 'overview']"
+                                        title="View Full Details">
+                                        <i class="bi bi-eye"></i> Details</button>
+                                </td>
+                            </tr>
+                            <tr *ngIf="institutes.length === 0">
+                                <td colspan="8" class="empty-row">No institutes found matching criteria.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Create Institute Modal -->
+    <div class="modal-overlay" *ngIf="showCreateModal" (click)="showCreateModal = false">
+        <div class="app-modal" (click)="$event.stopPropagation()">
+            <h2>Create New Institute</h2>
+            <form (ngSubmit)="openOwnerModalForNewInstitute()">
+                <div class="form-group">
+                    <label>Name *</label>
+                    <input type="text" [(ngModel)]="newInstitute.name" name="name" required>
+                </div>
+                <div class="form-group">
+                    <label>Code *</label>
+                    <input type="text" [(ngModel)]="newInstitute.code" name="code" required placeholder="e.g. MIT">
+                </div>
+                <div class="form-group">
+                    <label>Address</label>
+                    <input type="text" [(ngModel)]="newInstitute.address" name="address">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" [(ngModel)]="newInstitute.email" name="email">
+                </div>
+                <div class="form-group">
+                    <label>Phone</label>
+                    <input type="text" [(ngModel)]="newInstitute.phone" name="phone">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" (click)="showCreateModal = false">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Next</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Create Owner Modal -->
+    <div class="modal-overlay" *ngIf="showOwnerModal" (click)="showOwnerModal = false">
+        <div class="app-modal" (click)="$event.stopPropagation()">
+            <h2>Create Institute Owner</h2>
+            <form (ngSubmit)="submitOwnerForm()">
+                <div class="form-group">
+                    <label>Name *</label>
+                    <input type="text" [(ngModel)]="newOwner.name" name="ownerName" required>
+                </div>
+                <div class="form-group">
+                    <label>Email *</label>
+                    <input type="email" [(ngModel)]="newOwner.email" name="ownerEmail" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" [(ngModel)]="newOwner.password" name="ownerPassword"
+                        placeholder="Default: owner123">
+                </div>
+                <div class="form-group">
+                    <label>Phone</label>
+                    <input type="text" [(ngModel)]="newOwner.phone" name="ownerPhone">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" (click)="showOwnerModal = false">Cancel</button>
+                    <button type="submit" class="btn btn-primary">{{ creatingNewInstitute ? 'Create Institute & Owner' :
+                        'Create Owner' }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

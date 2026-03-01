@@ -1,0 +1,265 @@
+<div class="overview-container" *ngIf="!loading && institute">
+    <div class="header-section glass-card mb-4 p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="mb-0 fw-bold">
+                <span class="text-primary">{{ institute.name }}</span> ({{ institute.code }})
+            </h2>
+            <button class="btn btn-primary" routerLink="/superadmin/dashboard">
+                <i class="bi bi-arrow-left"></i> Back to Dashboard
+            </button>
+        </div>
+        <p class="text-muted mb-0"><i class="bi bi-envelope text-primary"></i> {{ institute.email }} &nbsp;|&nbsp; <i
+                class="bi bi-telephone text-primary"></i> {{
+            institute.phone }}</p>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <ul class="nav nav-tabs mb-4">
+        <li class="nav-item">
+            <a class="nav-link" [class.active]="activeTab === 'summary'" (click)="setTab('summary')"
+                style="cursor:pointer">Summary</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" [class.active]="activeTab === 'owners'" (click)="setTab('owners')"
+                style="cursor:pointer">
+                Owners <span class="badge bg-secondary">{{ overview?.owners?.length || 0 }}</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" [class.active]="activeTab === 'teachers'" (click)="setTab('teachers')"
+                style="cursor:pointer">
+                Teachers <span class="badge bg-secondary">{{ overview?.teachers?.length || 0 }}</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" [class.active]="activeTab === 'students'" (click)="setTab('students')"
+                style="cursor:pointer">
+                Students <span class="badge bg-secondary">{{ overview?.students?.length || 0 }}</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" [class.active]="activeTab === 'departments'" (click)="setTab('departments')"
+                style="cursor:pointer">
+                Curriculum Data
+            </a>
+        </li>
+    </ul>
+
+    <!-- Tab Content -->
+    <div class="tab-content">
+        <!-- Summary Tab -->
+        <div *ngIf="activeTab === 'summary'">
+            <div class="row g-4">
+                <div class="col-md-3">
+                    <div class="stat-card p-4">
+                        <div class="text-center">
+                            <h5 class="text-muted text-uppercase" style="font-size: 0.85rem; letter-spacing: 0.5px;">
+                                Departments</h5>
+                            <h2 class="fw-bold text-dark mb-0">{{ overview?.departments?.length || 0 }}</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card p-4">
+                        <div class="text-center">
+                            <h5 class="text-muted text-uppercase" style="font-size: 0.85rem; letter-spacing: 0.5px;">
+                                Courses</h5>
+                            <h2 class="fw-bold text-dark mb-0">{{ overview?.courses?.length || 0 }}</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card p-4">
+                        <div class="text-center">
+                            <h5 class="text-muted text-uppercase" style="font-size: 0.85rem; letter-spacing: 0.5px;">
+                                Classes</h5>
+                            <h2 class="fw-bold text-dark mb-0">{{ overview?.classes?.length || 0 }}</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card p-4">
+                        <div class="text-center">
+                            <h5 class="text-muted text-uppercase" style="font-size: 0.85rem; letter-spacing: 0.5px;">
+                                Subjects</h5>
+                            <h2 class="fw-bold text-dark mb-0">{{ overview?.subjects?.length || 0 }}</h2>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card mt-5">
+                <div class="p-3 border-bottom border-light">
+                    <h5 class="mb-0 fw-bold">Recent Action Logs <span class="text-muted fw-normal"
+                            style="font-size:0.9rem;">(Promotions)</span></h5>
+                </div>
+                <div class="table-responsive">
+                    <table class="table mb-0 w-100">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Admin</th>
+                                <th>Students Affected</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr *ngFor="let log of overview?.recentPromotionLogs">
+                                <td><i class="bi bi-clock-history text-muted"></i> {{ log.createdAt | date:'medium' }}
+                                </td>
+                                <td>{{ log.adminId?.name || 'Unknown' }}</td>
+                                <td><span class="badge bg-secondary">{{ log.studentCount }}</span></td>
+                                <td>
+                                    <span class="badge"
+                                        [ngClass]="{'bg-success': log.status==='SUCCESS', 'bg-danger': log.status==='FAILED'}">
+                                        {{ log.status }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr *ngIf="!overview?.recentPromotionLogs?.length">
+                                <td colspan="4" class="text-center text-muted py-4 font-italic">No recent logs found.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Owners Tab -->
+        <div *ngIf="activeTab === 'owners'">
+            <div class="row">
+                <div class="col-md-4 mb-3" *ngFor="let owner of overview?.owners">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">{{ owner.name }}</h5>
+                            <p class="text-muted mb-1"><i class="bi bi-envelope"></i> {{ owner.email }}</p>
+                            <p class="text-muted mb-0"><i class="bi bi-telephone"></i> {{ owner.phone || 'N/A' }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div *ngIf="!overview?.owners?.length" class="alert alert-light">No owners assigned to this institute.</div>
+        </div>
+
+        <div *ngIf="activeTab === 'teachers'">
+            <div class="glass-card table-responsive">
+                <table class="table mb-0 w-100">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Employee ID</th>
+                            <th>Department</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let teacher of overview?.teachers">
+                            <td class="fw-medium">{{ teacher.userId?.name }}</td>
+                            <td><i class="bi bi-envelope text-muted"></i> {{ teacher.userId?.email }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ teacher.employeeId }}</span></td>
+                            <td>{{ teacher.department?.name || 'N/A' }}</td>
+                            <td>
+                                <span class="badge"
+                                    [ngClass]="{'bg-success': teacher.userId?.isActive, 'bg-danger': !teacher.userId?.isActive}">
+                                    {{ teacher.userId?.isActive ? 'Active' : 'Inactive' }}
+                                </span>
+                            </td>
+                        </tr>
+                        <tr *ngIf="!overview?.teachers?.length">
+                            <td colspan="5" class="text-center text-muted py-4 font-italic">No teachers found.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Students Tab -->
+        <div *ngIf="activeTab === 'students'">
+            <div class="alert alert-info" *ngIf="overview?.students?.length === 500">
+                <i class="bi bi-info-circle"></i> Showing the first 500 students.
+            </div>
+            <div class="table-responsive bg-white rounded shadow-sm">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Name</th>
+                            <th>Roll Number</th>
+                            <th>Course</th>
+                            <th>Current Class</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let student of overview?.students">
+                            <td>{{ student.userId?.name }}</td>
+                            <td>{{ student.rollNumber }}</td>
+                            <td>{{ student.course?.name || 'N/A' }}</td>
+                            <td>{{ student.class?.name || 'N/A' }}</td>
+                            <td>
+                                <span class="badge"
+                                    [ngClass]="{'bg-success': student.userId?.isActive, 'bg-danger': !student.userId?.isActive}">
+                                    {{ student.userId?.isActive ? 'Active' : 'Inactive' }}
+                                </span>
+                            </td>
+                        </tr>
+                        <tr *ngIf="!overview?.students?.length">
+                            <td colspan="5" class="text-center text-muted py-3">No students found.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Curriculum Tab -->
+        <div *ngIf="activeTab === 'departments'">
+            <div class="row">
+                <div class="col-md-6 mb-4">
+                    <h4 class="mb-3">Departments</h4>
+                    <ul class="list-group shadow-sm">
+                        <li class="list-group-item d-flex justify-content-between align-items-center"
+                            *ngFor="let dept of overview?.departments">
+                            <div>
+                                <strong>{{ dept.name }}</strong>
+                                <br><small class="text-muted">{{ dept.code }}</small>
+                            </div>
+                        </li>
+                        <li class="list-group-item text-muted text-center py-3" *ngIf="!overview?.departments?.length">
+                            No Departments Found
+                        </li>
+                    </ul>
+                </div>
+                <div class="col-md-6 mb-4">
+                    <h4 class="mb-3">Courses</h4>
+                    <ul class="list-group shadow-sm">
+                        <li class="list-group-item d-flex justify-content-between align-items-center"
+                            *ngFor="let course of overview?.courses">
+                            <div>
+                                <strong>{{ course.name }}</strong>
+                                <br><small class="text-muted">{{ course.code }} | {{ course.department?.name }}</small>
+                            </div>
+                            <span class="badge bg-primary rounded-pill">{{ course.durationYears }} Yrs</span>
+                        </li>
+                        <li class="list-group-item text-muted text-center py-3" *ngIf="!overview?.courses?.length">
+                            No Courses Found
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="text-center p-5" *ngIf="loading">
+    <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+    <div class="mt-2 text-muted">Aggregating Institute Data...</div>
+</div>
+
+<div class="alert alert-danger m-4 shadow-sm" *ngIf="!loading && error">
+    <i class="bi bi-exclamation-triangle"></i> {{ error }}
+    <br><br>
+    <button class="btn btn-outline-danger" routerLink="/superadmin/dashboard">Go Back</button>
+</div>

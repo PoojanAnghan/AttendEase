@@ -78,10 +78,10 @@ export class FilledAttendanceComponent implements OnInit {
 
     const groups = new Map<string, any>();
     records.forEach(r => {
-      const key = `${r.subject?._id}_${r.class?._id}_${new Date(r.date).toDateString()}`;
-
-      // Try to find matching lecture ID
-      const lectureId = lectureMap.get(key);
+      // Prefer exact lecture mapping, fallback to legacy grouping
+      const fallbackKey = `${r.subject?._id}_${r.class?._id}_${new Date(r.date).toDateString()}`;
+      const lectureId = r.lecture || lectureMap.get(fallbackKey);
+      const key = lectureId || fallbackKey;
 
       if (!groups.has(key)) {
         groups.set(key, {
@@ -91,7 +91,7 @@ export class FilledAttendanceComponent implements OnInit {
           classId: r.class?._id,
           className: r.class?.className || r.class?.name || '—',
           date: r.date,
-          lectureId: lectureId, // <--- Added this
+          lectureId: lectureId,
           records: []
         });
       }
@@ -167,7 +167,7 @@ export class FilledAttendanceComponent implements OnInit {
         this.deletingKey = group.key;
 
         this.teacherService.deleteAttendance(
-          group.subjectId, group.classId, group.date, group.records[0]?.lectureNumber || 1
+          group.subjectId, group.classId, group.date, group.records[0]?.lectureNumber || 1, group.lectureId
         ).subscribe({
           next: () => {
             this.deletingKey = '';

@@ -257,9 +257,9 @@ export class StudentFormComponent implements OnInit {
     }
 
     fetchGeneratedRollNumber(): void {
-        const { course, year, semester, division } = this.studentForm;
-        if (course && year !== null && semester !== null && division) {
-            this.adminService.getNextRollNumber(course, year, semester, division).subscribe({
+        const { classId } = this.studentForm;
+        if (classId) {
+            this.adminService.getNextRollNumber(classId).subscribe({
                 next: (res) => {
                     this.studentForm.rollNumber = res.nextRollNumber;
                 },

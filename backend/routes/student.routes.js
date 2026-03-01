@@ -9,11 +9,12 @@ const {
   updateMyProfile,
   getMyLectures,
 } = require("../controllers/student.controller");
-const { protect, authorize } = require("../middleware/auth.middleware");
+const { protect, authorize, attachInstitute } = require("../middleware/auth.middleware");
 
 // All routes require authentication and student role
 router.use(protect);
 router.use(authorize("student"));
+router.use(attachInstitute);
 
 router.get("/profile", getMyProfile);
 router.put("/profile", updateMyProfile);

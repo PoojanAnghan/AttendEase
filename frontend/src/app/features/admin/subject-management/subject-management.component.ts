@@ -55,13 +55,20 @@ export class SubjectManagementComponent implements OnInit {
   constructor(private adminService: AdminService) { }
 
   ngOnInit(): void {
-    this.loadData();
+    this.loadClasses();
+    this.loadSubjects();
   }
 
-  loadData(): void {
+  loadClasses(): void {
+    this.adminService.getAllClasses().subscribe({
+      next: (classes) => {
+        this.classes = classes.classes || [];
+      }
+    });
+  }
+
+  loadSubjects(): void {
     this.loading = true;
-    let subjectsLoaded = false;
-    let classesLoaded = false;
 
     const params: any = {};
     if (this.searchText) params.search = this.searchText;
@@ -72,23 +79,13 @@ export class SubjectManagementComponent implements OnInit {
       next: (res) => {
         this.subjects = res.subjects || [];
         this.filteredSubjects = [...this.subjects];
-        subjectsLoaded = true;
-        if (classesLoaded) {
-          this.loading = false;
-        }
+        this.loading = false;
       }
     });
+  }
 
-    this.adminService.getAllClasses().subscribe({
-      next: (classes) => {
-        this.classes = classes.classes || [];
-        classesLoaded = true;
-        if (subjectsLoaded) {
-          this.loading = false;
-          this.applyFilters();
-        }
-      }
-    });
+  loadData(): void {
+    this.loadSubjects();
   }
 
   onBulkDepartmentChange(): void {
@@ -126,7 +123,7 @@ export class SubjectManagementComponent implements OnInit {
   }
 
   applyFilters(): void {
-    this.loadData();
+    this.loadSubjects();
   }
 
 

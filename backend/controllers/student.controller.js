@@ -13,6 +13,15 @@ exports.getMyLectures = async (req, res) => {
       return res.status(404).json({ success: false, message: "Student profile not found" });
     }
 
+    if (!student.class) {
+      return res.status(200).json({
+        success: true,
+        count: 0,
+        lectures: [],
+        message: "You are not assigned to a class yet. No lectures available.",
+      });
+    }
+
     // All scheduled lectures for this student's class
     const lectures = await TeacherAssignment.find({ classId: student.class })
       .populate("subjectId", "name code")
@@ -24,13 +33,16 @@ exports.getMyLectures = async (req, res) => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    // Fetch this student's attendance records to cross-reference
     const attendanceRecords = await Attendance.find({ student: student._id });
     const attendanceMap = new Map();
     attendanceRecords.forEach((a) => {
-      // Key: subjectId + date string
-      const key = `${a.subject}_${new Date(a.date).toDateString()}`;
-      attendanceMap.set(key, a.status);
+      // Support new lecture-based architecture, fallback to legacy
+      if (a.lecture) {
+        attendanceMap.set(a.lecture.toString(), a.status);
+      } else {
+        const key = `${a.subject}_${new Date(a.date).toDateString()}`;
+        attendanceMap.set(key, a.status);
+      }
     });
 
     const lecturesWithStatus = lectures.map((lecture) => {
@@ -41,8 +53,9 @@ exports.getMyLectures = async (req, res) => {
       if (lectureDate > today) {
         status = "upcoming";
       } else {
-        const key = `${lecture.subjectId?._id}_${lectureDate.toDateString()}`;
-        status = attendanceMap.get(key) || "not_marked";
+        const newKey = lecture._id.toString();
+        const oldKey = `${lecture.subjectId?._id}_${lectureDate.toDateString()}`;
+        status = attendanceMap.get(newKey) || attendanceMap.get(oldKey) || "not_marked";
       }
 
       return {

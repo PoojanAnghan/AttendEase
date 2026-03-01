@@ -50,23 +50,45 @@ const validateBatchHomogeneity = async (studentIds) => {
     return { students, reference };
 };
 
-// Helper: Generate new roll number for target configuration
-const generateNewRollNumber = async (courseId, year, semester, division) => {
-    const course = await Course.findById(courseId);
-    if (!course) {
-        throw new Error("Course not found");
+// Helper: Generate new roll number for target class (plain sequential, gap-filling)
+const generateNewRollNumber = async (courseId, year, semester, division, instituteId) => {
+    // Find the target class
+    const targetClass = await Class.findOne({
+        course: courseId,
+        year,
+        semester,
+        division,
+        institute: instituteId,
+    });
+
+    if (!targetClass) {
+        // If class doesn't exist yet, start at 1
+        return "1";
     }
 
-    const prefix = `${course.code}_${year}_${semester}_${division}_`;
-    const Counter = require("../models/Counter.model");
-    const nextSeq = await Counter.findOneAndUpdate(
-        { id: prefix },
-        { $inc: { seq: 1 } },
-        { new: true, upsert: true }
-    );
+    // Fetch all existing roll numbers in the target class
+    const existing = await Student.find(
+        { class: targetClass._id, institute: instituteId },
+        { rollNumber: 1 }
+    ).lean();
 
-    const nextNumber = nextSeq.seq.toString().padStart(3, "0");
-    return `${prefix}${nextNumber}`;
+    // Parse as integers, ignore non-numeric
+    const usedNumbers = existing
+        .map(s => parseInt(s.rollNumber, 10))
+        .filter(n => !isNaN(n) && n > 0)
+        .sort((a, b) => a - b);
+
+    // Find the first gap starting from 1
+    let nextNum = 1;
+    for (const num of usedNumbers) {
+        if (num === nextNum) {
+            nextNum++;
+        } else if (num > nextNum) {
+            break;
+        }
+    }
+
+    return String(nextNum);
 };
 
 // Helper: Check if student is graduating
@@ -86,8 +108,10 @@ const findOrCreateTargetClass = async (
     year,
     semester,
     division,
-    academicYear
+    academicYear,
+    instituteId
 ) => {
+    let isNew = false;
     // Try to find existing class
     let targetClass = await Class.findOne({
         course: courseId,
@@ -113,12 +137,14 @@ const findOrCreateTargetClass = async (
             division,
             academicYear,
             isActive: true,
+            institute: instituteId,
         });
 
+        isNew = true;
         console.log(`Created new class: ${className}`);
     }
 
-    return targetClass;
+    return { targetClass, isNew };
 };
 
 // @desc    Get students eligible for promotion
@@ -142,6 +168,7 @@ exports.getEligibleStudents = async (req, res) => {
             semester: parseInt(semester),
             division,
             isActive: true,
+            institute: req.institute,
         };
 
         const students = await Student.find(filter)
@@ -201,7 +228,8 @@ exports.previewPromotion = async (req, res) => {
                 student.course,
                 targetConfig.year,
                 targetConfig.semester,
-                targetConfig.division
+                targetConfig.division,
+                req.institute
             );
 
             const previewItem = {
@@ -274,13 +302,14 @@ exports.executePromotion = async (req, res) => {
         );
 
         // Find or create target class
-        const targetClass = await findOrCreateTargetClass(
+        const { targetClass, isNew: isNewTargetClass } = await findOrCreateTargetClass(
             reference.course,
             reference.department,
             targetConfig.year,
             targetConfig.semester,
             targetConfig.division,
-            academicYear
+            academicYear,
+            req.institute
         );
 
         // Track changes for logging and potential rollback
@@ -310,7 +339,8 @@ exports.executePromotion = async (req, res) => {
                     student.course,
                     targetConfig.year,
                     targetConfig.semester,
-                    targetConfig.division
+                    targetConfig.division,
+                    req.institute
                 );
 
                 // Update student
@@ -351,6 +381,17 @@ exports.executePromotion = async (req, res) => {
                     console.error(`Rollback failed for student ${old.id}:`, rollbackError);
                 }
             }
+
+            // Cleanup ghost target class if it was newly created
+            if (isNewTargetClass) {
+                try {
+                    await Class.findByIdAndDelete(targetClass._id);
+                    console.log(`Rollback: Deleted newly created ghost class ${targetClass.name}`);
+                } catch (classRollbackError) {
+                    console.error("Rollback failed for ghost target class:", classRollbackError);
+                }
+            }
+
             throw error; // Re-throw to be caught by the outer catch block
         }
 
@@ -359,6 +400,7 @@ exports.executePromotion = async (req, res) => {
             { // Changed from array to object
                 timestamp: new Date(),
                 adminId,
+                institute: req.institute,
                 sourceFilters: {
                     course: reference.course,
                     department: reference.department,
@@ -444,7 +486,7 @@ exports.getPromotionHistory = async (req, res) => {
     try {
         const { status, startDate, endDate, limit = 50 } = req.query;
 
-        const filter = {};
+        const filter = { institute: req.institute };
         if (status) filter.status = status;
         if (startDate || endDate) {
             filter.timestamp = {};

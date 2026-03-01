@@ -5,7 +5,7 @@ import { AuthService } from '../services/auth.service';
 export const roleGuard = (route: ActivatedRouteSnapshot) => {
   const authService = inject(AuthService);
   const router = inject(Router);
-  
+
   const requiredRole = route.data['role'];
   const user = authService.getCurrentUser();
 
@@ -13,12 +13,25 @@ export const roleGuard = (route: ActivatedRouteSnapshot) => {
     return true;
   }
 
+  // Allow institute_owner to access admin routes
+  if (user && user.role === 'institute_owner' && requiredRole === 'admin') {
+    return true;
+  }
+
   // Redirect to appropriate dashboard based on user role
   if (user) {
-    router.navigate([`/${user.role}/dashboard`]);
+    const roleRouteMap: Record<string, string> = {
+      superadmin: '/superadmin/dashboard',
+      institute_owner: '/admin/dashboard',
+      admin: '/admin/dashboard',
+      teacher: '/teacher/dashboard',
+      student: '/student/dashboard',
+    };
+    const redirectPath = roleRouteMap[user.role] || '/auth/login';
+    router.navigate([redirectPath]);
   } else {
-    router.navigate(['/login']);
+    router.navigate(['/']);
   }
-  
+
   return false;
 };

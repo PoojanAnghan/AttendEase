@@ -20,7 +20,7 @@ export class AdminLoginComponent {
   constructor(
     private authService: AuthService,
     private router: Router
-  ) {}
+  ) { }
 
   onSubmit(): void {
     this.loading = true;
@@ -30,10 +30,17 @@ export class AdminLoginComponent {
       next: (response) => {
         this.loading = false;
         if (response.success) {
-          if (response.user.role === 'admin') {
-            this.router.navigate(['/admin/dashboard']);
+          const role = response.user.role;
+          const roleRouteMap: Record<string, string> = {
+            superadmin: '/superadmin/dashboard',
+            institute_owner: '/admin/dashboard',
+            admin: '/admin/dashboard',
+          };
+          const targetRoute = roleRouteMap[role];
+          if (targetRoute) {
+            this.router.navigate([targetRoute]);
           } else {
-            this.error = 'Invalid admin credentials. Please use admin account.';
+            this.error = 'Invalid admin credentials. Please use the correct login page for your role.';
           }
         }
       },

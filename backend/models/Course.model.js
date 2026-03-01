@@ -10,13 +10,17 @@ const courseSchema = new mongoose.Schema(
         code: {
             type: String,
             required: true,
-            unique: true,
             trim: true,
             uppercase: true,
         },
         department: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Department",
+            required: true,
+        },
+        institute: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Institute",
             required: true,
         },
         description: {
@@ -40,5 +44,8 @@ const courseSchema = new mongoose.Schema(
     },
     { timestamps: true }
 );
+
+// Compound unique: same code allowed across different institutes
+courseSchema.index({ code: 1, institute: 1 }, { unique: true });
 
 module.exports = mongoose.model("Course", courseSchema);

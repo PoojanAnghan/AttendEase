@@ -4,15 +4,17 @@ const Teacher = require("../models/Teacher.model");
 const jwt = require("jsonwebtoken");
 
 // Generate JWT Token
-const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET, {
+const generateToken = (id, instituteId) => {
+  const payload = { id };
+  if (instituteId) payload.instituteId = instituteId;
+  return jwt.sign(payload, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRE,
   });
 };
 
 // @desc    Register user
 // @route   POST /api/auth/register
-// @access  Public
+// @access  Private (Admin creates users)
 exports.register = async (req, res) => {
   try {
     const { name, email, password, role } = req.body;
@@ -26,15 +28,19 @@ exports.register = async (req, res) => {
       });
     }
 
+    // Institute comes from the authenticated admin's institute
+    const institute = req.user.institute;
+
     // Create user
     const user = await User.create({
       name,
       email,
       password,
       role: role || "student",
+      institute,
     });
 
-    const token = generateToken(user._id);
+    const token = generateToken(user._id, user.institute);
 
     res.status(201).json({
       success: true,
@@ -44,6 +50,7 @@ exports.register = async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
+        instituteId: user.institute,
       },
     });
   } catch (error) {
@@ -90,14 +97,26 @@ exports.login = async (req, res) => {
     }
 
     // Check if user is active
-    if (!user.isActive) {
+    if (user.isActive === false) {
       return res.status(401).json({
         success: false,
         message: "Account is inactive. Please contact administrator.",
       });
     }
 
-    const token = generateToken(user._id);
+    // Check if the user's institute is active
+    if (user.role !== "superadmin" && user.institute) {
+      const mongoose = require("mongoose");
+      const instituteData = await mongoose.model("Institute").findById(user.institute);
+      if (instituteData && instituteData.isActive === false) {
+        return res.status(401).json({
+          success: false,
+          message: "Your institute's account has been deactivated. Please contact support.",
+        });
+      }
+    }
+
+    const token = generateToken(user._id, user.institute);
 
     // Get additional profile data based on role
     let profileData = null;
@@ -119,6 +138,7 @@ exports.login = async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
+        instituteId: user.institute,
         phone: user.phone,
         profile: profileData,
       },
@@ -136,7 +156,7 @@ exports.login = async (req, res) => {
 // @access  Private
 exports.getMe = async (req, res) => {
   try {
-    const user = await User.findById(req.user.id);
+    const user = await User.findById(req.user.id).populate("institute", "name code");
 
     res.status(200).json({
       success: true,
@@ -164,6 +184,13 @@ exports.updateProfile = async (req, res) => {
 
     // Update basic fields
     if (name) user.name = name;
+    if (req.body.email && req.body.email !== user.email) {
+      const existingUser = await User.findOne({ email: req.body.email });
+      if (existingUser && existingUser._id.toString() !== user._id.toString()) {
+        return res.status(400).json({ success: false, message: "Email is already in use by another user" });
+      }
+      user.email = req.body.email;
+    }
     if (phone !== undefined) user.phone = phone;
 
     // Password change
@@ -188,6 +215,7 @@ exports.updateProfile = async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
+        instituteId: user.institute,
         phone: user.phone,
       },
     });

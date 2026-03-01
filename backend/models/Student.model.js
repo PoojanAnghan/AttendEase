@@ -10,8 +10,12 @@ const studentSchema = new mongoose.Schema(
     rollNumber: {
       type: String,
       required: true,
-      unique: true,
       trim: true,
+    },
+    institute: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Institute",
+      required: true,
     },
     class: {
       type: mongoose.Schema.Types.ObjectId,
@@ -68,5 +72,8 @@ const studentSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+// Compound unique: same rollNumber allowed across different classes/institutes
+studentSchema.index({ rollNumber: 1, class: 1, institute: 1 }, { unique: true });
 
 module.exports = mongoose.model("Student", studentSchema);

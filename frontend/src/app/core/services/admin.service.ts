@@ -28,9 +28,9 @@ export class AdminService {
     return this.http.delete(`${this.apiUrl}/students/${id}`);
   }
 
-  getNextRollNumber(courseId: string, year: number, semester: number, division: string): Observable<any> {
+  getNextRollNumber(classId: string): Observable<any> {
     return this.http.get(`${this.apiUrl}/students/next-roll-number`, {
-      params: { courseId, year: year.toString(), semester: semester.toString(), division }
+      params: { classId }
     });
   }
 

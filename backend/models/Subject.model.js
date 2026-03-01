@@ -10,8 +10,12 @@ const subjectSchema = new mongoose.Schema(
     code: {
       type: String,
       required: true,
-      unique: true,
       trim: true,
+    },
+    institute: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Institute",
+      required: true,
     },
     classes: [
       {
@@ -40,5 +44,8 @@ const subjectSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+// Compound unique: same code allowed across different institutes
+subjectSchema.index({ code: 1, institute: 1 }, { unique: true });
 
 module.exports = mongoose.model("Subject", subjectSchema);

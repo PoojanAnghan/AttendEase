@@ -43,11 +43,12 @@ const {
   getPromotionHistory,
   getPromotionLogDetails
 } = require("../controllers/promotion.controller");
-const { protect, authorize } = require("../middleware/auth.middleware");
+const { protect, authorize, attachInstitute } = require("../middleware/auth.middleware");
 
 // Apply protection and admin authorization to all routes
 router.use(protect);
-router.use(authorize('admin'));
+router.use(authorize('admin', 'institute_owner'));
+router.use(attachInstitute);
 
 // User routes
 router.get("/users", getAllUsers);

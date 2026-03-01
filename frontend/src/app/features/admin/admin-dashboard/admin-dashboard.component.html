@@ -26,6 +26,11 @@
       <!-- People -->
       <div class="nav-section-label">People</div>
       <ul class="nav flex-column">
+        <li class="nav-item" *ngIf="userRole === 'institute_owner'">
+          <a class="nav-link" routerLink="/admin/admins" routerLinkActive="active" (click)="closeSidebar()">
+            <i class="bi bi-shield-lock"></i><span>Admins</span>
+          </a>
+        </li>
         <li class="nav-item">
           <a class="nav-link" routerLink="/admin/students" routerLinkActive="active" (click)="closeSidebar()">
             <i class="bi bi-people"></i><span>Students</span>

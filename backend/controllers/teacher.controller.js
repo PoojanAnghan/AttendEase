@@ -125,6 +125,7 @@ exports.markAttendance = async (req, res) => {
           subject: record.subjectId,
           class: record.classId,
           teacher: teacher._id,
+          institute: req.institute,
           date: normalizedDate,
           lectureNumber: record.lectureNumber || 1,
           status: record.status,
@@ -387,6 +388,37 @@ exports.deleteAttendance = async (req, res) => {
   }
 };
 
+// @desc    Delete attendance precisely by lecture ID
+// @route   DELETE /api/teacher/attendance/:lectureId
+// @access  Private/Teacher
+exports.deleteAttendanceById = async (req, res) => {
+  try {
+    const { lectureId } = req.params;
+
+    const teacher = await Teacher.findOne({ userId: req.user.id });
+    if (!teacher) {
+      return res.status(404).json({ success: false, message: "Teacher profile not found" });
+    }
+
+    const result = await Attendance.deleteMany({
+      lecture: lectureId,
+      teacher: teacher._id,
+    });
+
+    if (result.deletedCount === 0) {
+      return res.status(404).json({ success: false, message: "No attendance records found for this lecture" });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: `Successfully deleted ${result.deletedCount} attendance record(s)`,
+      deletedCount: result.deletedCount,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 // @desc    Teacher self-assigns a lecture
 // @route   POST /api/teacher/lectures
 // @access  Private/Teacher
@@ -408,6 +440,16 @@ exports.selfAssignLecture = async (req, res) => {
 
     const normalizedDate = new Date(date);
     normalizedDate.setHours(0, 0, 0, 0);
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (normalizedDate > today) {
+      return res.status(400).json({
+        success: false,
+        message: "Cannot assign lectures for future dates",
+      });
+    }
 
     // Check teacher conflict
     const teacherConflict = await TeacherAssignment.findOne({
@@ -443,6 +485,27 @@ exports.selfAssignLecture = async (req, res) => {
       return res.status(404).json({ success: false, message: "Class not found" });
     }
 
+    // Security Check 1: Verify this teacher is authorized to teach the requested subject
+    if (!teacher.subjects.some(s => s.toString() === subjectId.toString())) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not authorized to teach this subject",
+      });
+    }
+
+    // Security Check 2: Verify the subject actually belongs to the target class's curriculum
+    const subjectObj = await Subject.findById(subjectId);
+    if (!subjectObj) {
+      return res.status(404).json({ success: false, message: "Subject not found" });
+    }
+
+    if (subjectObj.course.toString() !== classObj.course.toString()) {
+      return res.status(400).json({
+        success: false,
+        message: "This subject does not belong to the curriculum for the selected class.",
+      });
+    }
+
     const currentYear = new Date().getFullYear();
     const dynamicAcademicYear = new Date().getMonth() >= 5 ? `${currentYear}-${currentYear + 1}` : `${currentYear - 1}-${currentYear}`;
 
@@ -455,6 +518,7 @@ exports.selfAssignLecture = async (req, res) => {
       academicYear: academicYear || classObj.academicYear || dynamicAcademicYear,
       date: normalizedDate,
       timeSlot,
+      institute: req.institute,
     });
 
     const populatedAssignment = await TeacherAssignment.findById(assignment._id)
@@ -540,6 +604,12 @@ exports.deleteMyLecture = async (req, res) => {
     }
 
     await TeacherAssignment.findByIdAndDelete(req.params.id);
+
+    // Cascade delete any corresponding attendance records strictly tied to this lecture
+    await Attendance.deleteMany({
+      lecture: req.params.id,
+      teacher: teacher._id,
+    });
 
     res.status(200).json({
       success: true,
@@ -701,14 +771,34 @@ exports.markLectureAttendance = async (req, res) => {
     const lectureDate = new Date(lecture.date);
     lectureDate.setHours(0, 0, 0, 0);
 
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (lectureDate > today) {
+      return res.status(400).json({ success: false, message: "Cannot mark attendance for future dates" });
+    }
+
+    // Vulnerability Fix: Verify all submitted students actually belong to the lecture's class
+    const submittedStudentIds = attendance.map(a => a.studentId);
+    const validStudentsCount = await Student.countDocuments({
+      _id: { $in: submittedStudentIds },
+      class: lecture.classId._id
+    });
+
+    if (validStudentsCount !== submittedStudentIds.length) {
+      return res.status(400).json({
+        success: false,
+        message: "One or more students do not belong to this class",
+      });
+    }
+
     const results = [];
 
     for (const record of attendance) {
+      // Find existing exactly by lecture to seamlessly handle multiple timeslots
       const existing = await Attendance.findOne({
         student: record.studentId,
-        subject: lecture.subjectId._id,
-        date: lectureDate,
-        teacher: teacher._id,
+        lecture: lecture._id,
       });
 
       if (existing) {
@@ -723,6 +813,8 @@ exports.markLectureAttendance = async (req, res) => {
           subject: lecture.subjectId._id,
           class: lecture.classId._id,
           teacher: teacher._id,
+          lecture: lecture._id,
+          institute: req.institute,
           date: lectureDate,
           lectureNumber: 1,
           status: record.status,

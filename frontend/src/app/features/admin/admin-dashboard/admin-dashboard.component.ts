@@ -13,6 +13,7 @@ import { AuthService } from '../../../core/services/auth.service';
 export class AdminDashboardComponent {
   user$ = this.authService.currentUser$;
   sidebarOpen = false;
+  userRole = this.authService.getCurrentUser()?.role;
 
   constructor(
     private authService: AuthService,

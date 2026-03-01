@@ -10,6 +10,42 @@ const Course = require("../models/Course.model");
 const Counter = require("../models/Counter.model");
 const { isValidObjectId } = require("../utils/validation");
 
+/**
+ * Generate a gap-filling roll number as a plain sequential number (1, 2, 3...)
+ * scoped per class + institute.
+ *
+ * Algorithm:
+ *   1. Fetch all existing roll numbers for this class + institute
+ *   2. Parse them as integers and sort
+ *   3. Find the first gap (1, 2, ... N)
+ *   4. If no gap, use max + 1
+ */
+const generateRollNumber = async (classId, instituteId) => {
+  // Fetch all existing roll numbers in this class + institute
+  const existing = await Student.find(
+    { class: classId, institute: instituteId },
+    { rollNumber: 1 }
+  ).lean();
+
+  // Parse as integers, ignore non-numeric
+  const usedNumbers = existing
+    .map(s => parseInt(s.rollNumber, 10))
+    .filter(n => !isNaN(n) && n > 0)
+    .sort((a, b) => a - b);
+
+  // Find the first gap starting from 1
+  let nextNum = 1;
+  for (const num of usedNumbers) {
+    if (num === nextNum) {
+      nextNum++;
+    } else if (num > nextNum) {
+      break;
+    }
+  }
+
+  return String(nextNum);
+};
+
 // ... existing code ...
 
 // @desc    Create course
@@ -29,7 +65,8 @@ exports.createCourse = async (req, res) => {
       department,
       description,
       duration,
-      semesters
+      semesters,
+      institute: req.institute,
     });
 
     const populatedCourse = await Course.findById(course._id).populate("department");
@@ -52,7 +89,7 @@ exports.createCourse = async (req, res) => {
 exports.getAllCourses = async (req, res) => {
   try {
     const { activeOnly, department } = req.query; // department can be a comma-separated string
-    const query = {};
+    const query = { institute: req.institute };
 
     if (activeOnly === 'true') {
       query.isActive = true;
@@ -84,7 +121,7 @@ exports.getCourseById = async (req, res) => {
     if (!isValidObjectId(req.params.id)) {
       return res.status(400).json({ success: false, message: "Invalid Course ID" });
     }
-    const course = await Course.findById(req.params.id).populate("department", "name code");
+    const course = await Course.findOne({ _id: req.params.id, institute: req.institute }).populate("department", "name code");
 
     if (!course) {
       return res.status(404).json({ success: false, message: "Course not found" });
@@ -104,10 +141,11 @@ exports.getCourseById = async (req, res) => {
 // @access  Private/Admin
 exports.updateCourse = async (req, res) => {
   try {
-    const course = await Course.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true,
-    }).populate("department", "name code");
+    const course = await Course.findOneAndUpdate(
+      { _id: req.params.id, institute: req.institute },
+      req.body,
+      { new: true, runValidators: true }
+    ).populate("department", "name code");
 
     if (!course) {
       return res.status(404).json({ success: false, message: "Course not found" });
@@ -130,7 +168,7 @@ exports.updateCourse = async (req, res) => {
 // @access  Private/Admin
 exports.deleteCourse = async (req, res) => {
   try {
-    const course = await Course.findById(req.params.id);
+    const course = await Course.findOne({ _id: req.params.id, institute: req.institute });
 
     if (!course) {
       return res.status(404).json({ success: false, message: "Course not found" });
@@ -145,7 +183,7 @@ exports.deleteCourse = async (req, res) => {
     //   });
     // }
 
-    await Course.findByIdAndDelete(req.params.id);
+    await Course.findOneAndDelete({ _id: req.params.id, institute: req.institute });
 
     res.status(200).json({
       success: true,
@@ -161,7 +199,7 @@ exports.deleteCourse = async (req, res) => {
 // @access  Private/Admin
 exports.getAllUsers = async (req, res) => {
   try {
-    const users = await User.find().select("-password");
+    const users = await User.find({ institute: req.institute }).select("-password");
     res.status(200).json({
       success: true,
       count: users.length,
@@ -206,28 +244,32 @@ exports.createStudent = async (req, res) => {
       return res.status(400).json({ success: false, message: "Phone number must be 10 digits" });
     }
 
-    // Auto-generate roll number if not provided
-    let finalRollNumber = rollNumber;
-    if (!finalRollNumber) {
-      const counter = await Counter.findOneAndUpdate(
-        { id: "student_roll_number" },
-        { $inc: { seq: 1 } },
-        { new: true, upsert: true }
-      );
-      finalRollNumber = `STU${String(counter.seq).padStart(4, "0")}`;
-    }
-
-    // Auto-generate default password if not provided (format: rollNumber123)
-    const finalPassword = password || `${finalRollNumber.toLowerCase()}123`;
-
-    // Get course from class if classId is provided
+    // Get course and class details
     let courseId = undefined;
+    let classObj = null;
     if (classId) {
-      const classObj = await Class.findById(classId);
+      classObj = await Class.findById(classId);
       if (classObj) {
         courseId = classObj.course;
       }
     }
+
+    // Auto-generate roll number if not provided
+    let finalRollNumber = rollNumber;
+    if (!finalRollNumber) {
+      if (classId) {
+        // Sequential per class with gap-filling
+        finalRollNumber = await generateRollNumber(classId, req.institute);
+      } else {
+        // Last resort: count all students in institute + 1
+        const count = await Student.countDocuments({ institute: req.institute });
+        finalRollNumber = String(count + 1);
+      }
+    }
+
+    // Auto-generate default password if not provided (format: rollNumber(padded)123)
+    const prefix = finalRollNumber.toLowerCase().padStart(3, '0');
+    const finalPassword = password || `${prefix}123`;
 
     // Create user account
     const user = await User.create({
@@ -236,12 +278,14 @@ exports.createStudent = async (req, res) => {
       password: finalPassword,
       phone,
       role: "student",
+      institute: req.institute,
     });
 
     // Create student profile
     const student = await Student.create({
       userId: user._id,
       rollNumber: finalRollNumber,
+      institute: req.institute,
       class: classId || undefined,
       division: division || undefined,
       department: department || undefined,
@@ -276,7 +320,7 @@ exports.getAllStudents = async (req, res) => {
   try {
     const { search, courseId, classId, department, year, semester, division } = req.query;
 
-    const query = {};
+    const query = { institute: req.institute };
 
     // Determine if search term is numeric (for strictly numeric fields)
     const isNumericSearch = search && !isNaN(search);
@@ -345,38 +389,18 @@ exports.getAllStudents = async (req, res) => {
   }
 };
 
-// @desc    Get next roll number
+// @desc    Get next roll number (plain sequential, gap-filling)
 // @route   GET /api/admin/students/next-roll-number
 // @access  Private/Admin
 exports.getNextRollNumber = async (req, res) => {
   try {
-    const { courseId, year, semester, division } = req.query;
+    const { classId } = req.query;
 
-    if (!courseId || !year || !semester || !division) {
-      return res.status(400).json({ success: false, message: "Course, Year, Semester, and Division are required" });
+    if (!classId) {
+      return res.status(400).json({ success: false, message: "Class is required" });
     }
 
-    const course = await Course.findById(courseId);
-    if (!course) {
-      return res.status(404).json({ success: false, message: "Course not found" });
-    }
-
-    // Pattern: CourseCode_YEAR_SEM_DIVISION_NUMBER
-    const prefix = `${course.code}_${year}_${semester}_${division}_`;
-    const regex = new RegExp(`^${prefix}(\\d+)$`);
-
-    const nextSeq = await Counter.findOneAndUpdate(
-      { id: prefix },
-      { $inc: { seq: 1 } },
-      { new: true, upsert: true }
-    );
-
-    // If there's an existing max in DB that is higher than our counter, we should sync
-    // But for simplicity in this migration, we assume the counter will handle it.
-    // In a real migration, we'd seed the Counter table first.
-
-    const nextNumber = nextSeq.seq.toString().padStart(3, '0');
-    const nextRollNumber = `${prefix}${nextNumber}`;
+    const nextRollNumber = await generateRollNumber(classId, req.institute);
 
     res.status(200).json({
       success: true,
@@ -405,12 +429,13 @@ exports.updateStudent = async (req, res) => {
       dateOfBirth,
       address,
       parentContact,
+      isActive,
     } = req.body;
 
     if (!isValidObjectId(req.params.id)) {
       return res.status(400).json({ success: false, message: "Invalid Student ID" });
     }
-    let student = await Student.findById(req.params.id);
+    let student = await Student.findOne({ _id: req.params.id, institute: req.institute });
 
     if (!student) {
       return res
@@ -419,11 +444,19 @@ exports.updateStudent = async (req, res) => {
     }
 
     // Update User related fields
-    if (name || email || phone) {
+    if (name || email || phone || isActive !== undefined) {
+      if (email) {
+        const existingUser = await User.findOne({ email });
+        if (existingUser && existingUser._id.toString() !== student.userId.toString()) {
+          return res.status(400).json({ success: false, message: "Email is already in use by another user" });
+        }
+      }
+
       const userUpdate = {};
       if (name) userUpdate.name = name;
       if (email) userUpdate.email = email;
       if (phone) userUpdate.phone = phone;
+      if (isActive !== undefined) userUpdate.isActive = isActive;
 
       await User.findByIdAndUpdate(student.userId, userUpdate, {
         new: true,
@@ -433,6 +466,7 @@ exports.updateStudent = async (req, res) => {
 
     // Update Student fields
     if (rollNumber !== undefined) student.rollNumber = rollNumber;
+    if (isActive !== undefined) student.isActive = isActive;
 
     // Handle Class and Department assignment
     const providedClassId = classId || req.body.class;
@@ -489,7 +523,7 @@ exports.deleteStudent = async (req, res) => {
     if (!isValidObjectId(req.params.id)) {
       return res.status(400).json({ success: false, message: "Invalid Student ID" });
     }
-    const student = await Student.findById(req.params.id);
+    const student = await Student.findOne({ _id: req.params.id, institute: req.institute });
 
     if (!student) {
       return res
@@ -551,8 +585,9 @@ exports.createTeacher = async (req, res) => {
       finalEmployeeId = `TCH${String(lastNumber + 1).padStart(4, "0")}`;
     }
 
-    // Auto-generate default password if not provided (format: employeeId123)
-    const finalPassword = password || `${finalEmployeeId.toLowerCase()}123`;
+    // Auto-generate default password if not provided (format: employeeId(padded)123)
+    const prefix = finalEmployeeId.toLowerCase().padStart(3, '0');
+    const finalPassword = password || `${prefix}123`;
 
     // Create user account
     const user = await User.create({
@@ -561,12 +596,14 @@ exports.createTeacher = async (req, res) => {
       password: finalPassword,
       phone,
       role: "teacher",
+      institute: req.institute,
     });
 
     // Create teacher profile
     const teacher = await Teacher.create({
       userId: user._id,
       employeeId: finalEmployeeId,
+      institute: req.institute,
       department: Array.isArray(department) ? department : [department],
       course: course ? (Array.isArray(course) ? course : [course]) : [],
       qualification,
@@ -591,7 +628,7 @@ exports.createTeacher = async (req, res) => {
 // @access  Private/Admin
 exports.getAllTeachers = async (req, res) => {
   try {
-    const teachers = await Teacher.find()
+    const teachers = await Teacher.find({ institute: req.institute })
       .populate("userId", "name email phone isActive")
       .populate("subjects")
       .populate("department", "name")
@@ -621,9 +658,10 @@ exports.updateTeacher = async (req, res) => {
       qualification,
       specialization,
       phone,
+      isActive,
     } = req.body;
 
-    const teacher = await Teacher.findById(req.params.id);
+    const teacher = await Teacher.findOne({ _id: req.params.id, institute: req.institute });
 
     if (!teacher) {
       return res.status(404).json({ success: false, message: "Teacher not found" });
@@ -632,14 +670,22 @@ exports.updateTeacher = async (req, res) => {
     // Update user details
     const user = await User.findById(teacher.userId);
     if (user) {
+      if (email && email !== user.email) {
+        const existingUser = await User.findOne({ email });
+        if (existingUser && existingUser._id.toString() !== user._id.toString()) {
+          return res.status(400).json({ success: false, message: "Email is already in use by another user" });
+        }
+      }
       user.name = name || user.name;
       user.email = email || user.email;
       user.phone = phone || user.phone;
+      if (isActive !== undefined) user.isActive = isActive;
       await user.save();
     }
 
     // Update teacher details
     teacher.employeeId = employeeId || teacher.employeeId;
+    if (isActive !== undefined) teacher.isActive = isActive;
     if (department) teacher.department = Array.isArray(department) ? department : [department];
     if (course) teacher.course = Array.isArray(course) ? course : [course];
     teacher.qualification = qualification || teacher.qualification;
@@ -667,13 +713,16 @@ exports.updateTeacher = async (req, res) => {
 // @access  Private/Admin
 exports.deleteTeacher = async (req, res) => {
   try {
-    const teacher = await Teacher.findById(req.params.id);
+    const teacher = await Teacher.findOne({ _id: req.params.id, institute: req.institute });
 
     if (!teacher) {
       return res
         .status(404)
         .json({ success: false, message: "Teacher not found" });
     }
+
+    // Cascade delete any teacher assignments
+    await TeacherAssignment.deleteMany({ teacherId: teacher._id });
 
     await User.findByIdAndDelete(teacher.userId);
     await Teacher.findByIdAndDelete(req.params.id);
@@ -699,7 +748,14 @@ exports.createClass = async (req, res) => {
       return res.status(400).json({ success: false, message: "All class details are required" });
     }
 
-    const classData = await Class.create(req.body);
+    const existingClass = await Class.findOne({
+      name, department, course, year, semester, division, institute: req.institute
+    });
+    if (existingClass) {
+      return res.status(400).json({ success: false, message: "A class with these exact details already exists in your institute." });
+    }
+
+    const classData = await Class.create({ ...req.body, institute: req.institute });
     console.log(req.body)
 
     res.status(201).json({
@@ -725,7 +781,7 @@ exports.getAllClasses = async (req, res) => {
     // "By default, the Class List page should display only active classes"
     // So if includeInactive is NOT 'true', we filter by isActive: true
 
-    const query = {};
+    const query = { institute: req.institute };
     if (includeInactive !== 'true') {
       query.isActive = true;
     }
@@ -756,8 +812,8 @@ exports.updateClassStatus = async (req, res) => {
       return res.status(400).json({ success: false, message: "isActive status is required" });
     }
 
-    const classData = await Class.findByIdAndUpdate(
-      req.params.id,
+    const classData = await Class.findOneAndUpdate(
+      { _id: req.params.id, institute: req.institute },
       { isActive },
       { new: true }
     );
@@ -781,10 +837,11 @@ exports.updateClassStatus = async (req, res) => {
 // @access  Private/Admin
 exports.updateClass = async (req, res) => {
   try {
-    const classData = await Class.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true,
-    });
+    const classData = await Class.findOneAndUpdate(
+      { _id: req.params.id, institute: req.institute },
+      req.body,
+      { new: true, runValidators: true }
+    );
 
     if (!classData) {
       return res
@@ -794,6 +851,9 @@ exports.updateClass = async (req, res) => {
 
     res.status(200).json({ success: true, class: classData });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(400).json({ success: false, message: "Update failed: A class with these exact details already exists in your institute." });
+    }
     res.status(400).json({ success: false, message: error.message });
   }
 };
@@ -803,13 +863,27 @@ exports.updateClass = async (req, res) => {
 // @access  Private/Admin
 exports.deleteClass = async (req, res) => {
   try {
-    const classData = await Class.findByIdAndDelete(req.params.id);
+    const classId = req.params.id;
+
+    // Preventative Guard: Ensure class is empty before deleting
+    const studentCount = await Student.countDocuments({ class: classId, institute: req.institute });
+    if (studentCount > 0) {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot delete class because it contains ${studentCount} active student(s). Reassign or delete the students first.`,
+      });
+    }
+
+    const classData = await Class.findOneAndDelete({ _id: classId, institute: req.institute });
 
     if (!classData) {
       return res
         .status(404)
         .json({ success: false, message: "Class not found" });
     }
+
+    // Cascade delete any teacher assignments tied exclusively to this class
+    await TeacherAssignment.deleteMany({ classId: classData._id });
 
     res.status(200).json({
       success: true,
@@ -829,7 +903,7 @@ exports.createSubject = async (req, res) => {
     }
 
     // Check for duplicate subject name within the SAME course
-    const existingSubject = await Subject.findOne({ name, course });
+    const existingSubject = await Subject.findOne({ name, course, institute: req.institute });
     if (existingSubject) {
       return res.status(400).json({
         success: false,
@@ -843,7 +917,8 @@ exports.createSubject = async (req, res) => {
       department,
       course,
       credits,
-      classes
+      classes,
+      institute: req.institute,
     });
 
     const populatedSubject = await Subject.findById(subject._id)
@@ -877,10 +952,11 @@ exports.updateSubject = async (req, res) => {
       const newName = name || subjectToUpdate.name;
       const newCourse = course || subjectToUpdate.course;
 
-      // Check if ANOTHER subject exists with same name & course
+      // Check if ANOTHER subject exists with same name & course in this institute
       const duplicate = await Subject.findOne({
         name: newName,
         course: newCourse,
+        institute: req.institute,
         _id: { $ne: req.params.id }
       });
 
@@ -892,10 +968,11 @@ exports.updateSubject = async (req, res) => {
       }
     }
 
-    const subject = await Subject.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true,
-    })
+    const subject = await Subject.findOneAndUpdate(
+      { _id: req.params.id, institute: req.institute },
+      req.body,
+      { new: true, runValidators: true }
+    )
       .populate("classes")
       .populate("department")
       .populate("course");
@@ -920,6 +997,15 @@ exports.updateSubject = async (req, res) => {
 // @access  Private/Admin
 exports.deleteSubject = async (req, res) => {
   try {
+    // Preventative Guard: check if subject is assigned to any teacher lectures
+    const assignmentCount = await TeacherAssignment.countDocuments({ subjectId: req.params.id });
+    if (assignmentCount > 0) {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot delete subject because it is actively assigned to ${assignmentCount} lecture(s).`,
+      });
+    }
+
     const subject = await Subject.findByIdAndDelete(req.params.id);
 
     if (!subject) {
@@ -942,7 +1028,7 @@ exports.deleteSubject = async (req, res) => {
 // @access  Private/Admin
 exports.getAllSubjects = async (req, res) => {
   try {
-    const subjects = await Subject.find()
+    const subjects = await Subject.find({ institute: req.institute })
       .populate("classes")
       .populate("department", "name")
       .populate("course", "name code");
@@ -962,10 +1048,10 @@ exports.getAllSubjects = async (req, res) => {
 // @access  Private/Admin
 exports.getAttendanceStats = async (req, res) => {
   try {
-    const totalAttendance = await Attendance.countDocuments();
-    const presentCount = await Attendance.countDocuments({ status: "present" });
-    const absentCount = await Attendance.countDocuments({ status: "absent" });
-    const lateCount = await Attendance.countDocuments({ status: "late" });
+    const totalAttendance = await Attendance.countDocuments({ institute: req.institute });
+    const presentCount = await Attendance.countDocuments({ status: "present", institute: req.institute });
+    const absentCount = await Attendance.countDocuments({ status: "absent", institute: req.institute });
+    const lateCount = await Attendance.countDocuments({ status: "late", institute: req.institute });
 
     res.status(200).json({
       success: true,
@@ -1083,12 +1169,29 @@ exports.createTeacherAssignment = async (req, res) => {
     // Auto-resolve year/semester from class if not provided
     let resolvedYear = year;
     let resolvedSemester = semester;
-    if ((!resolvedYear || !resolvedSemester) && classId) {
-      const classObj = await Class.findById(classId);
+    let classObj = null;
+
+    if (classId) {
+      classObj = await Class.findById(classId);
       if (classObj) {
-        resolvedYear = classObj.year;
-        resolvedSemester = classObj.semester;
+        resolvedYear = resolvedYear || classObj.year;
+        resolvedSemester = resolvedSemester || classObj.semester;
+      } else {
+        return res.status(404).json({ success: false, message: "Class not found" });
       }
+    }
+
+    // Curriculum validation: ensure the subject belongs to the class's course
+    const subject = await Subject.findById(subjectId);
+    if (!subject) {
+      return res.status(404).json({ success: false, message: "Subject not found" });
+    }
+
+    if (classObj && subject.course.toString() !== classObj.course.toString()) {
+      return res.status(400).json({
+        success: false,
+        message: "This subject does not belong to the curriculum for the selected class's course.",
+      });
     }
 
     const assignment = await TeacherAssignment.create({
@@ -1100,6 +1203,7 @@ exports.createTeacherAssignment = async (req, res) => {
       academicYear,
       date: normalizedDate,
       timeSlot,
+      institute: req.institute,
     });
 
     const populatedAssignment = await TeacherAssignment.findById(assignment._id)
@@ -1129,7 +1233,7 @@ exports.getAllTeacherAssignments = async (req, res) => {
   try {
     const { teacherId, date } = req.query;
 
-    const filter = {};
+    const filter = { institute: req.institute };
     if (teacherId) filter.teacherId = teacherId;
     if (date) {
       const d = new Date(date);
@@ -1161,7 +1265,7 @@ exports.getAllTeacherAssignments = async (req, res) => {
 // @access  Private/Admin
 exports.deleteTeacherAssignment = async (req, res) => {
   try {
-    const assignment = await TeacherAssignment.findByIdAndDelete(req.params.id);
+    const assignment = await TeacherAssignment.findOneAndDelete({ _id: req.params.id, institute: req.institute });
 
     if (!assignment) {
       return res.status(404).json({
@@ -1169,6 +1273,13 @@ exports.deleteTeacherAssignment = async (req, res) => {
         message: "Assignment not found",
       });
     }
+
+    // Cascade delete any corresponding attendance records
+    await Attendance.deleteMany({
+      class: assignment.classId,
+      subject: assignment.subjectId,
+      date: new Date(assignment.date).setHours(0, 0, 0, 0),
+    });
 
     res.status(200).json({
       success: true,
@@ -1193,7 +1304,8 @@ exports.createDepartment = async (req, res) => {
     const department = await Department.create({
       name,
       code: code.toUpperCase(),
-      description
+      description,
+      institute: req.institute,
     });
     res.status(201).json({
       success: true,
@@ -1210,7 +1322,7 @@ exports.createDepartment = async (req, res) => {
 exports.getAllDepartments = async (req, res) => {
   try {
     const { activeOnly } = req.query;
-    const filter = activeOnly === 'true' ? { isActive: true } : {};
+    const filter = activeOnly === 'true' ? { isActive: true, institute: req.institute } : { institute: req.institute };
 
     const departments = await Department.find(filter);
     res.status(200).json({
@@ -1228,7 +1340,7 @@ exports.getAllDepartments = async (req, res) => {
 // @access  Private/Admin
 exports.getDepartmentById = async (req, res) => {
   try {
-    const department = await Department.findById(req.params.id);
+    const department = await Department.findOne({ _id: req.params.id, institute: req.institute });
 
     if (!department) {
       return res.status(404).json({
@@ -1251,8 +1363,8 @@ exports.getDepartmentById = async (req, res) => {
 // @access  Private/Admin
 exports.updateDepartment = async (req, res) => {
   try {
-    const department = await Department.findByIdAndUpdate(
-      req.params.id,
+    const department = await Department.findOneAndUpdate(
+      { _id: req.params.id, institute: req.institute },
       req.body,
       { new: true, runValidators: true }
     );
@@ -1291,7 +1403,7 @@ exports.deleteDepartment = async (req, res) => {
       });
     }
 
-    const department = await Department.findByIdAndDelete(req.params.id);
+    const department = await Department.findOneAndDelete({ _id: req.params.id, institute: req.institute });
 
     if (!department) {
       return res.status(404).json({

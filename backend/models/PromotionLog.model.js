@@ -12,6 +12,11 @@ const promotionLogSchema = new mongoose.Schema(
             ref: "User",
             required: true,
         },
+        institute: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Institute",
+            required: true,
+        },
         sourceFilters: {
             course: {
                 type: mongoose.Schema.Types.ObjectId,

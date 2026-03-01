@@ -1,0 +1,142 @@
+<div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" [class.open]="sidebarOpen">
+        <div class="sidebar-header">
+            <h2>Institute Owner</h2>
+            <button class="close-btn" (click)="closeSidebar()">✕</button>
+        </div>
+        <nav class="sidebar-nav">
+            <a class="nav-item active">
+                <span class="nav-icon">📊</span> Dashboard
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="logout-btn" (click)="logout()">
+                <span>🚪</span> Logout
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="top-bar">
+            <button class="menu-btn" (click)="toggleSidebar()">☰</button>
+            <h1>Institute Owner Dashboard</h1>
+            <div class="user-info" *ngIf="user$ | async as user">
+                <span>{{ user.name }}</span>
+            </div>
+        </header>
+
+        <div class="content">
+            <!-- Institute Info -->
+            <div class="institute-card" *ngIf="institute">
+                <h3>{{ institute.name }}</h3>
+                <p class="institute-code">Code: <span class="badge">{{ institute.code }}</span></p>
+                <p *ngIf="institute.email">Email: {{ institute.email }}</p>
+                <p *ngIf="institute.phone">Phone: {{ institute.phone }}</p>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value">{{ stats.totalAdmins || 0 }}</div>
+                    <div class="stat-label">Admins</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ stats.totalTeachers || 0 }}</div>
+                    <div class="stat-label">Teachers</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ stats.totalStudents || 0 }}</div>
+                    <div class="stat-label">Students</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ stats.totalDepartments || 0 }}</div>
+                    <div class="stat-label">Departments</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ stats.totalCourses || 0 }}</div>
+                    <div class="stat-label">Courses</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ stats.totalClasses || 0 }}</div>
+                    <div class="stat-label">Classes</div>
+                </div>
+            </div>
+
+            <!-- Admin Management -->
+            <div class="section">
+                <div class="section-header">
+                    <h2>Admins</h2>
+                    <button class="btn btn-primary" (click)="showCreateAdminModal = true">+ Add Admin</button>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Phone</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr *ngFor="let admin of admins">
+                                <td>{{ admin.name }}</td>
+                                <td>{{ admin.email }}</td>
+                                <td>{{ admin.phone || '-' }}</td>
+                                <td>
+                                    <span class="status-badge" [class.active]="admin.isActive"
+                                        [class.inactive]="!admin.isActive">
+                                        {{ admin.isActive ? 'Active' : 'Inactive' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-danger" (click)="deactivateAdmin(admin._id)"
+                                        *ngIf="admin.isActive">Deactivate</button>
+                                    <button class="btn btn-sm btn-success" (click)="reactivateAdmin(admin._id)"
+                                        *ngIf="!admin.isActive">Activate</button>
+                                </td>
+                            </tr>
+                            <tr *ngIf="admins.length === 0">
+                                <td colspan="5" class="empty-row">No admins found. Add one to get started.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Create Admin Modal -->
+    <div class="modal-overlay" *ngIf="showCreateAdminModal" (click)="showCreateAdminModal = false">
+        <div class="modal" (click)="$event.stopPropagation()">
+            <h2>Create Admin</h2>
+            <form (ngSubmit)="createAdmin()">
+                <div class="form-group">
+                    <label>Name *</label>
+                    <input type="text" [(ngModel)]="newAdmin.name" name="adminName" required>
+                </div>
+                <div class="form-group">
+                    <label>Email *</label>
+                    <input type="email" [(ngModel)]="newAdmin.email" name="adminEmail" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" [(ngModel)]="newAdmin.password" name="adminPassword"
+                        placeholder="Default: admin123">
+                </div>
+                <div class="form-group">
+                    <label>Phone</label>
+                    <input type="text" [(ngModel)]="newAdmin.phone" name="adminPhone">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary"
+                        (click)="showCreateAdminModal = false">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Admin</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

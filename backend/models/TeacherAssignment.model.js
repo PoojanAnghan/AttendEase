@@ -17,6 +17,11 @@ const teacherAssignmentSchema = new mongoose.Schema(
       ref: "Class",
       required: true,
     },
+    institute: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Institute",
+      required: true,
+    },
     year: {
       type: Number,
       required: true,

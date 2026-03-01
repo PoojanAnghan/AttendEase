@@ -22,8 +22,15 @@ const userSchema = new mongoose.Schema({
   },
   role: {
     type: String,
-    enum: ["admin", "teacher", "student"],
+    enum: ["superadmin", "institute_owner", "admin", "teacher", "student"],
     default: "student",
+  },
+  institute: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Institute",
+    required: function () {
+      return this.role !== "superadmin";
+    },
   },
   phone: {
     type: String,

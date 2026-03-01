@@ -55,7 +55,10 @@ export class TeacherService {
     return this.http.get(url);
   }
 
-  deleteAttendance(subjectId: string, classId: string, date: string, lectureNumber: number): Observable<any> {
+  deleteAttendance(subjectId: string, classId: string, date: string, lectureNumber: number, lectureId?: string): Observable<any> {
+    if (lectureId) {
+      return this.http.delete(`${this.apiUrl}/attendance/${lectureId}`);
+    }
     return this.http.delete(`${this.apiUrl}/attendance/${subjectId}/${classId}/${date}/${lectureNumber}`);
   }
 

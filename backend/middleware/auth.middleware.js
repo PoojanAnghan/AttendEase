@@ -33,6 +33,24 @@ exports.protect = async (req, res, next) => {
         });
       }
 
+      if (req.user.isActive === false) {
+        return res.status(401).json({
+          success: false,
+          message: "Account is inactive. Please contact administrator.",
+        });
+      }
+
+      if (req.user.role !== "superadmin" && req.user.institute) {
+        const mongoose = require("mongoose");
+        const instituteData = await mongoose.model("Institute").findById(req.user.institute);
+        if (instituteData && instituteData.isActive === false) {
+          return res.status(401).json({
+            success: false,
+            message: "Your institute's account has been deactivated. Please contact support.",
+          });
+        }
+      }
+
       next();
     } catch (error) {
       return res.status(401).json({
@@ -59,4 +77,13 @@ exports.authorize = (...roles) => {
     }
     next();
   };
+};
+
+// Attach institute ID from authenticated user to req.institute
+// This is used by downstream controllers to scope queries to the user's institute
+exports.attachInstitute = (req, res, next) => {
+  if (req.user && req.user.institute) {
+    req.institute = req.user.institute;
+  }
+  next();
 };
