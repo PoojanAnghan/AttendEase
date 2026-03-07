@@ -61,13 +61,13 @@ export class StudentFormComponent implements OnInit {
 
     loadData(): void {
         // Load Departments
-        this.adminService.getAllDepartments().subscribe({
+        this.adminService.getAllDepartments({ activeOnly: true }).subscribe({
             next: (res) => this.departments = res.departments || [],
             error: (err) => console.error('Error loading departments', err)
         });
 
         // Load Courses
-        this.adminService.getAllCourses(true).subscribe({
+        this.adminService.getAllCourses({ activeOnly: true }).subscribe({
             next: (res) => this.courses = res.courses || [],
             error: (err) => console.error('Error loading courses', err)
         });

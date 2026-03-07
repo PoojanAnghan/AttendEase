@@ -20,10 +20,20 @@ const instituteSchema = new mongoose.Schema(
         },
         phone: {
             type: String,
+            required: [true, "Please provide an institute phone number"],
+            match: [
+                /^[\d\+\-\(\)\s]{10,15}$/,
+                "Please provide a valid 10-15 digit phone number"
+            ],
             trim: true,
         },
         email: {
             type: String,
+            required: [true, "Please provide an institute email address"],
+            match: [
+                /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/,
+                "Please provide a valid email address"
+            ],
             lowercase: true,
             trim: true,
         },

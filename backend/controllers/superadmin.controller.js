@@ -51,6 +51,29 @@ exports.createInstitute = async (req, res) => {
             });
         }
 
+        if (!email || !phone) {
+            return res.status(400).json({
+                success: false,
+                message: "Email and Phone are required",
+            });
+        }
+
+        const emailRegex = /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/;
+        if (!emailRegex.test(email)) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide a valid email address",
+            });
+        }
+
+        const phoneRegex = /^[\d\+\-\(\)\s]{10,15}$/;
+        if (!phoneRegex.test(phone)) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide a valid 10-15 digit phone number",
+            });
+        }
+
         // Validate owner pre-emptively if provided
         if (owner) {
             if (!owner.name || !owner.email) {
@@ -203,6 +226,28 @@ exports.getInstituteById = async (req, res) => {
 // @access  Private/SuperAdmin
 exports.updateInstitute = async (req, res) => {
     try {
+        const { name, code, email, phone } = req.body;
+
+        if (email) {
+            const emailRegex = /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/;
+            if (!emailRegex.test(email)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Please provide a valid email address",
+                });
+            }
+        }
+
+        if (phone) {
+            const phoneRegex = /^[\d\+\-\(\)\s]{10,15}$/;
+            if (!phoneRegex.test(phone)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Please provide a valid 10-15 digit phone number",
+                });
+            }
+        }
+
         const institute = await Institute.findByIdAndUpdate(
             req.params.id,
             req.body,

@@ -59,6 +59,15 @@ exports.createCourse = async (req, res) => {
       return res.status(400).json({ success: false, message: "Name, Code, and Department are required" });
     }
 
+    // Validate that the selected department is active
+    const dept = await Department.findOne({ _id: department, institute: req.institute });
+    if (!dept) {
+      return res.status(404).json({ success: false, message: "Selected Department not found" });
+    }
+    if (!dept.isActive) {
+      return res.status(400).json({ success: false, message: "Cannot create a course under a deactivated department. Please activate the department first." });
+    }
+
     const course = await Course.create({
       name,
       code: code.toUpperCase(),
@@ -746,6 +755,18 @@ exports.createClass = async (req, res) => {
 
     if (!name || !department || !course || !year || !semester || !division || !academicYear) {
       return res.status(400).json({ success: false, message: "All class details are required" });
+    }
+
+    // Validate that the selected course and department are active
+    const selectedCourse = await Course.findOne({ _id: course, institute: req.institute }).populate('department');
+    if (!selectedCourse) {
+      return res.status(404).json({ success: false, message: "Selected Course not found" });
+    }
+    if (!selectedCourse.isActive) {
+      return res.status(400).json({ success: false, message: "Cannot create a class under a deactivated course. Please activate the course first." });
+    }
+    if (selectedCourse.department && !selectedCourse.department.isActive) {
+      return res.status(400).json({ success: false, message: "Cannot create a class under a deactivated department. Please activate the department first." });
     }
 
     const existingClass = await Class.findOne({

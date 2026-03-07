@@ -47,7 +47,7 @@ export class TeacherFormComponent implements OnInit {
   }
 
   loadDepartments(): void {
-    this.adminService.getAllDepartments().subscribe({
+    this.adminService.getAllDepartments({ activeOnly: true }).subscribe({
       next: (res) => {
         this.departments = res.departments || [];
       },
@@ -56,7 +56,7 @@ export class TeacherFormComponent implements OnInit {
   }
 
   loadCourses(deptIds?: string[]): void {
-    const params: any = {};
+    const params: any = { activeOnly: true };
     if (deptIds && deptIds.length > 0) {
       params.department = deptIds.join(',');
     }

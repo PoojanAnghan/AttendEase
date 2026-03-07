@@ -38,7 +38,7 @@ export class CourseFormComponent implements OnInit {
 
     ngOnInit(): void {
         // Load departments for the dropdown
-        this.adminService.getAllDepartments(true).subscribe({
+        this.adminService.getAllDepartments({ activeOnly: true }).subscribe({
             next: (res) => {
                 this.departments = res.departments || [];
             },

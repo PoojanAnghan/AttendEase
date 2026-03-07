@@ -22,7 +22,10 @@ export class SuperadminDashboardComponent implements OnInit, OnDestroy {
     institutes: any[] = [];
     showCreateModal = false;
     showOwnerModal = false;
+    showEditModal = false;
     selectedInstituteId = '';
+
+    editingInstitute: any = { _id: '', name: '', code: '', address: '', email: '', phone: '' };
 
     newInstitute = { name: '', code: '', address: '', email: '', phone: '' };
     newOwner = { name: '', email: '', password: '', phone: '' };
@@ -109,6 +112,23 @@ export class SuperadminDashboardComponent implements OnInit, OnDestroy {
                 this.loadDashboard();
             },
             error: (err) => alert(err.error?.message || 'Failed to create institute and owner'),
+        });
+    }
+
+    openEditModal(institute: any): void {
+        this.editingInstitute = { ...institute };
+        this.showEditModal = true;
+    }
+
+    updateInstitute(): void {
+        this.superAdminService.updateInstitute(this.editingInstitute._id, this.editingInstitute).subscribe({
+            next: () => {
+                this.showEditModal = false;
+                this.editingInstitute = { _id: '', name: '', code: '', address: '', email: '', phone: '' };
+                this.loadInstitutes();
+                this.loadDashboard();
+            },
+            error: (err) => alert(err.error?.message || 'Failed to update institute'),
         });
     }
 

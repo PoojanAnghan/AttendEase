@@ -110,6 +110,9 @@
                                     <button class="btn btn-sm btn-secondary" (click)="openOwnerModal(inst._id)"
                                         title="Add Owner">
                                         <i class="bi bi-person-plus"></i></button>
+                                    <button class="btn btn-sm btn-primary" (click)="openEditModal(inst)"
+                                        title="Edit Institute">
+                                        <i class="bi bi-pencil"></i></button>
                                     <button class="btn btn-sm btn-danger" (click)="deactivateInstitute(inst._id)"
                                         *ngIf="inst.isActive" title="Deactivate"><i
                                             class="bi bi-pause-circle"></i></button>
@@ -139,30 +142,51 @@
     <div class="modal-overlay" *ngIf="showCreateModal" (click)="showCreateModal = false">
         <div class="app-modal" (click)="$event.stopPropagation()">
             <h2>Create New Institute</h2>
-            <form (ngSubmit)="openOwnerModalForNewInstitute()">
+            <form (ngSubmit)="openOwnerModalForNewInstitute()" #createInstituteForm="ngForm">
                 <div class="form-group">
                     <label>Name *</label>
-                    <input type="text" [(ngModel)]="newInstitute.name" name="name" required>
+                    <input type="text" [(ngModel)]="newInstitute.name" name="name" required #instName="ngModel">
+                    <div class="text-danger small mt-1"
+                        *ngIf="instName.invalid && (instName.dirty || instName.touched)">
+                        <div *ngIf="instName.errors?.['required']">Institute Name is required.</div>
+                    </div>
                 </div>
                 <div class="form-group">
                     <label>Code *</label>
-                    <input type="text" [(ngModel)]="newInstitute.code" name="code" required placeholder="e.g. MIT">
+                    <input type="text" [(ngModel)]="newInstitute.code" name="code" required placeholder="e.g. MIT"
+                        #instCode="ngModel">
+                    <div class="text-danger small mt-1"
+                        *ngIf="instCode.invalid && (instCode.dirty || instCode.touched)">
+                        <div *ngIf="instCode.errors?.['required']">Institute Code is required.</div>
+                    </div>
                 </div>
                 <div class="form-group">
                     <label>Address</label>
                     <input type="text" [(ngModel)]="newInstitute.address" name="address">
                 </div>
                 <div class="form-group">
-                    <label>Email</label>
-                    <input type="email" [(ngModel)]="newInstitute.email" name="email">
+                    <label>Email *</label>
+                    <input type="email" [(ngModel)]="newInstitute.email" name="email" required
+                        pattern="[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}" #instEmail="ngModel">
+                    <div class="text-danger small mt-1"
+                        *ngIf="instEmail.invalid && (instEmail.dirty || instEmail.touched)">
+                        <div *ngIf="instEmail.errors?.['required']">Email is required.</div>
+                        <div *ngIf="instEmail.errors?.['pattern']">Please enter a valid email.</div>
+                    </div>
                 </div>
                 <div class="form-group">
-                    <label>Phone</label>
-                    <input type="text" [(ngModel)]="newInstitute.phone" name="phone">
+                    <label>Phone *</label>
+                    <input type="text" [(ngModel)]="newInstitute.phone" name="phone" required
+                        pattern="[\d\+\-\(\)\s]{10,15}" #instPhone="ngModel">
+                    <div class="text-danger small mt-1"
+                        *ngIf="instPhone.invalid && (instPhone.dirty || instPhone.touched)">
+                        <div *ngIf="instPhone.errors?.['required']">Phone is required.</div>
+                        <div *ngIf="instPhone.errors?.['pattern']">Please enter a valid 10-15 digit phone number.</div>
+                    </div>
                 </div>
                 <div class="modal-actions">
                     <button type="button" class="btn btn-secondary" (click)="showCreateModal = false">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Next</button>
+                    <button type="submit" class="btn btn-primary" [disabled]="createInstituteForm.invalid">Next</button>
                 </div>
             </form>
         </div>
@@ -172,14 +196,24 @@
     <div class="modal-overlay" *ngIf="showOwnerModal" (click)="showOwnerModal = false">
         <div class="app-modal" (click)="$event.stopPropagation()">
             <h2>Create Institute Owner</h2>
-            <form (ngSubmit)="submitOwnerForm()">
+            <form (ngSubmit)="submitOwnerForm()" #createOwnerForm="ngForm">
                 <div class="form-group">
                     <label>Name *</label>
-                    <input type="text" [(ngModel)]="newOwner.name" name="ownerName" required>
+                    <input type="text" [(ngModel)]="newOwner.name" name="ownerName" required #ownerName="ngModel">
+                    <div class="text-danger small mt-1"
+                        *ngIf="ownerName.invalid && (ownerName.dirty || ownerName.touched)">
+                        <div *ngIf="ownerName.errors?.['required']">Name is required.</div>
+                    </div>
                 </div>
                 <div class="form-group">
                     <label>Email *</label>
-                    <input type="email" [(ngModel)]="newOwner.email" name="ownerEmail" required>
+                    <input type="email" [(ngModel)]="newOwner.email" name="ownerEmail" required
+                        pattern="[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}" #ownerEmail="ngModel">
+                    <div class="text-danger small mt-1"
+                        *ngIf="ownerEmail.invalid && (ownerEmail.dirty || ownerEmail.touched)">
+                        <div *ngIf="ownerEmail.errors?.['required']">Email is required.</div>
+                        <div *ngIf="ownerEmail.errors?.['pattern']">Please enter a valid email.</div>
+                    </div>
                 </div>
                 <div class="form-group">
                     <label>Password</label>
@@ -187,13 +221,64 @@
                         placeholder="Default: owner123">
                 </div>
                 <div class="form-group">
-                    <label>Phone</label>
-                    <input type="text" [(ngModel)]="newOwner.phone" name="ownerPhone">
+                    <label>Phone *</label>
+                    <input type="text" [(ngModel)]="newOwner.phone" name="ownerPhone" required
+                        pattern="[\d\+\-\(\)\s]{10,15}" #ownerPhone="ngModel">
+                    <div class="text-danger small mt-1"
+                        *ngIf="ownerPhone.invalid && (ownerPhone.dirty || ownerPhone.touched)">
+                        <div *ngIf="ownerPhone.errors?.['required']">Phone is required.</div>
+                        <div *ngIf="ownerPhone.errors?.['pattern']">Please enter a valid 10-15 digit phone number.</div>
+                    </div>
                 </div>
                 <div class="modal-actions">
                     <button type="button" class="btn btn-secondary" (click)="showOwnerModal = false">Cancel</button>
-                    <button type="submit" class="btn btn-primary">{{ creatingNewInstitute ? 'Create Institute & Owner' :
+                    <button type="submit" class="btn btn-primary" [disabled]="createOwnerForm.invalid">{{
+                        creatingNewInstitute ? 'Create Institute & Owner' :
                         'Create Owner' }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <!-- Edit Institute Modal -->
+    <div class="modal-overlay" *ngIf="showEditModal" (click)="showEditModal = false">
+        <div class="app-modal" (click)="$event.stopPropagation()">
+            <h2>Edit Institute</h2>
+            <form (ngSubmit)="updateInstitute()" #editForm="ngForm">
+                <div class="form-group">
+                    <label>Name *</label>
+                    <input type="text" [(ngModel)]="editingInstitute.name" name="name" required>
+                </div>
+                <div class="form-group">
+                    <label>Code *</label>
+                    <input type="text" [(ngModel)]="editingInstitute.code" name="code" required>
+                </div>
+                <div class="form-group">
+                    <label>Address</label>
+                    <input type="text" [(ngModel)]="editingInstitute.address" name="address">
+                </div>
+                <div class="form-group">
+                    <label>Email *</label>
+                    <input type="email" [(ngModel)]="editingInstitute.email" name="editEmail" required
+                        pattern="[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}" #editEmail="ngModel">
+                    <div class="text-danger small mt-1"
+                        *ngIf="editEmail.invalid && (editEmail.dirty || editEmail.touched)">
+                        <div *ngIf="editEmail.errors?.['required']">Email is required.</div>
+                        <div *ngIf="editEmail.errors?.['pattern']">Please enter a valid email.</div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Phone *</label>
+                    <input type="text" [(ngModel)]="editingInstitute.phone" name="editPhone" required
+                        pattern="[\d\+\-\(\)\s]{10,15}" #editPhone="ngModel">
+                    <div class="text-danger small mt-1"
+                        *ngIf="editPhone.invalid && (editPhone.dirty || editPhone.touched)">
+                        <div *ngIf="editPhone.errors?.['required']">Phone is required.</div>
+                        <div *ngIf="editPhone.errors?.['pattern']">Please enter a valid 10-15 digit phone number.</div>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" (click)="showEditModal = false">Cancel</button>
+                    <button type="submit" class="btn btn-primary" [disabled]="editForm.invalid">Update</button>
                 </div>
             </form>
         </div>

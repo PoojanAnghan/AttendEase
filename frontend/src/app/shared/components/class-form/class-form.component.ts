@@ -71,7 +71,7 @@ export class ClassFormComponent implements OnInit {
 
     loadCourses(): void {
         if (this.courses.length === 0) {
-            this.adminService.getAllCourses(true).subscribe({
+            this.adminService.getAllCourses({ activeOnly: true }).subscribe({
                 next: (res) => {
                     this.courses = res.courses || [];
                 },
