@@ -127,7 +127,29 @@ exports.login = async (req, res) => {
     } else if (user.role === "teacher") {
       profileData = await Teacher.findOne({ userId: user._id }).populate(
         "subjects"
-      );
+      ).populate("department");
+
+      // Check if any of the teacher's departments are active
+      if (profileData && profileData.department) {
+        const activeDepts = profileData.department.filter(d => d.isActive);
+        if (activeDepts.length === 0) {
+          return res.status(401).json({
+            success: false,
+            message: "Your department has been deactivated. Please contact the administrator.",
+          });
+        }
+      }
+    }
+
+    // Additional check for students
+    if (user.role === "student" && profileData && profileData.class) {
+      const cls = await mongoose.model("Class").findById(profileData.class).populate("department");
+      if (cls && cls.department && !cls.department.isActive) {
+        return res.status(401).json({
+          success: false,
+          message: "Your department has been deactivated. Please contact the administrator.",
+        });
+      }
     }
 
     res.status(200).json({

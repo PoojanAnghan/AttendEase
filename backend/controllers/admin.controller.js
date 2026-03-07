@@ -98,15 +98,25 @@ exports.createCourse = async (req, res) => {
 exports.getAllCourses = async (req, res) => {
   try {
     const { activeOnly, department } = req.query; // department can be a comma-separated string
-    const query = { institute: req.institute };
+    const instituteId = req.institute?._id || req.institute;
+    const query = { institute: instituteId };
 
     if (activeOnly === 'true') {
-      query.isActive = true;
+      query.isActive = { $ne: false };
+      // Also filter by active departments
+      const activeDepartments = await Department.find({ isActive: { $ne: false }, institute: instituteId }).select('_id');
+      const activeDeptIds = activeDepartments.map(d => d._id);
+      query.department = { $in: activeDeptIds };
     }
 
     if (department) {
       const deptIds = department.split(',');
-      query.department = { $in: deptIds };
+      if (query.department && query.department.$in) {
+        // Intersect with active department IDs if already filtered
+        query.department.$in = query.department.$in.filter(id => deptIds.includes(String(id)));
+      } else {
+        query.department = { $in: deptIds };
+      }
     }
 
     const courses = await Course.find(query)
@@ -257,9 +267,19 @@ exports.createStudent = async (req, res) => {
     let courseId = undefined;
     let classObj = null;
     if (classId) {
-      classObj = await Class.findById(classId);
+      classObj = await Class.findById(classId).populate('department');
       if (classObj) {
         courseId = classObj.course;
+        // Validate that the department is active
+        if (classObj.department && !classObj.department.isActive) {
+          return res.status(400).json({ success: false, message: "Cannot assign student to a class in a deactivated department" });
+        }
+      }
+    } else if (department) {
+      // Direct department check if classId not provided
+      const dept = await Department.findOne({ _id: department, institute: req.institute });
+      if (dept && !dept.isActive) {
+        return res.status(400).json({ success: false, message: "Selected Department is inactive" });
       }
     }
 
@@ -597,6 +617,22 @@ exports.createTeacher = async (req, res) => {
     const finalPassword = password || `${prefix}123`;
 
     // Create user account
+    // Validate department(s)
+    if (department) {
+      const deptIds = Array.isArray(department) ? department : [department];
+      const inactiveDepts = await Department.find({ 
+        _id: { $in: deptIds }, 
+        isActive: false, 
+        institute: req.institute 
+      });
+      if (inactiveDepts.length > 0) {
+        return res.status(400).json({ 
+          success: false, 
+          message: `Cannot assign teacher to inactive department(s): ${inactiveDepts.map(d => d.name).join(', ')}` 
+        });
+      }
+    }
+
     const user = await User.create({
       name,
       email,
@@ -921,6 +957,25 @@ exports.createSubject = async (req, res) => {
       return res.status(400).json({ success: false, message: "Name, Code, and Department are required" });
     }
 
+    // Validate department and course activity
+    const dept = await Department.findOne({ _id: department, institute: req.institute });
+    if (!dept) {
+      return res.status(404).json({ success: false, message: "Selected Department not found" });
+    }
+    if (!dept.isActive) {
+      return res.status(400).json({ success: false, message: "Selected Department is inactive" });
+    }
+
+    if (course) {
+      const selectedCourse = await Course.findOne({ _id: course, institute: req.institute });
+      if (!selectedCourse) {
+        return res.status(404).json({ success: false, message: "Selected Course not found" });
+      }
+      if (!selectedCourse.isActive) {
+        return res.status(400).json({ success: false, message: "Selected Course is inactive" });
+      }
+    }
+
     // Check for duplicate subject name within the SAME course
     const existingSubject = await Subject.findOne({ name, course, institute: req.institute });
     if (existingSubject) {
@@ -1191,8 +1246,15 @@ exports.createTeacherAssignment = async (req, res) => {
     let classObj = null;
 
     if (classId) {
-      classObj = await Class.findById(classId);
+      classObj = await Class.findById(classId).populate('department');
       if (classObj) {
+        // Validate department activity
+        if (classObj.department && !classObj.department.isActive) {
+          return res.status(401).json({ 
+            success: false, 
+            message: "Cannot assign lectures to a class in a deactivated department" 
+          });
+        }
         resolvedYear = resolvedYear || classObj.year;
         resolvedSemester = resolvedSemester || classObj.semester;
       } else {
@@ -1331,6 +1393,12 @@ exports.createDepartment = async (req, res) => {
       department,
     });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(400).json({ 
+        success: false, 
+        message: "Department with this name or code already exists in your institute" 
+      });
+    }
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -1340,10 +1408,25 @@ exports.createDepartment = async (req, res) => {
 // @access  Private/Admin
 exports.getAllDepartments = async (req, res) => {
   try {
-    const { activeOnly } = req.query;
-    const filter = activeOnly === 'true' ? { isActive: true, institute: req.institute } : { institute: req.institute };
+    const { activeOnly, search, status } = req.query;
+    const instituteId = req.institute?._id || req.institute;
+    const filter = { institute: instituteId };
 
-    const departments = await Department.find(filter);
+    if (activeOnly === 'true' || status === 'active') {
+      filter.isActive = { $ne: false };
+    } else if (status === 'inactive') {
+      filter.isActive = false;
+    }
+
+    if (search) {
+      filter.$or = [
+        { name: { $regex: search, $options: 'i' } },
+        { code: { $regex: search, $options: 'i' } },
+        { description: { $regex: search, $options: 'i' } }
+      ];
+    }
+
+    const departments = await Department.find(filter).sort({ name: 1 });
     res.status(200).json({
       success: true,
       count: departments.length,
@@ -1382,8 +1465,55 @@ exports.getDepartmentById = async (req, res) => {
 // @access  Private/Admin
 exports.updateDepartment = async (req, res) => {
   try {
+    const { isActive } = req.body;
+    const departmentId = req.params.id;
+
+    // If deactivating, cascade to related entities
+    if (isActive === false) {
+      // Find all courses in this department
+      const courses = await Course.find({ department: departmentId, institute: req.institute });
+      const courseIds = courses.map(c => c._id);
+
+      // Deactivate Courses
+      await Course.updateMany(
+        { department: departmentId, institute: req.institute },
+        { isActive: false }
+      );
+
+      // Deactivate Classes
+      await Class.updateMany(
+        { department: departmentId, institute: req.institute },
+        { isActive: false }
+      );
+
+      // Deactivate Subjects
+      await Subject.updateMany(
+        { department: departmentId, institute: req.institute },
+        { isActive: false }
+      );
+    } else if (isActive === true) {
+      // If reactivating, cascade to related entities
+      // Reactivate Courses
+      await Course.updateMany(
+        { department: departmentId, institute: req.institute },
+        { isActive: true }
+      );
+
+      // Reactivate Classes
+      await Class.updateMany(
+        { department: departmentId, institute: req.institute },
+        { isActive: true }
+      );
+
+      // Reactivate Subjects
+      await Subject.updateMany(
+        { department: departmentId, institute: req.institute },
+        { isActive: true }
+      );
+    }
+
     const department = await Department.findOneAndUpdate(
-      { _id: req.params.id, institute: req.institute },
+      { _id: departmentId, institute: req.institute },
       req.body,
       { new: true, runValidators: true }
     );

@@ -99,6 +99,12 @@ exports.markAttendance = async (req, res) => {
     const createdAttendance = [];
 
     for (const record of attendanceRecords) {
+      // Validate that the department is active
+      const cls = await Class.findById(record.classId).populate('department');
+      if (cls && cls.department && !cls.department.isActive) {
+        continue; // Skip inactive departments in bulk marking, or error out
+      }
+
       // Normalize date to start of day
       const normalizedDate = new Date(record.date);
       normalizedDate.setHours(0, 0, 0, 0);
@@ -481,9 +487,17 @@ exports.selfAssignLecture = async (req, res) => {
     }
 
     // Resolve year and semester from the class
-    const classObj = await Class.findById(classId);
+    const classObj = await Class.findById(classId).populate('department');
     if (!classObj) {
       return res.status(404).json({ success: false, message: "Class not found" });
+    }
+
+    // Validate department activity
+    if (classObj.department && !classObj.department.isActive) {
+      return res.status(401).json({
+        success: false,
+        message: "Your department has been deactivated. Scheduling is restricted.",
+      });
     }
 
     // Security Check 1: Verify this teacher is authorized to teach the requested subject
