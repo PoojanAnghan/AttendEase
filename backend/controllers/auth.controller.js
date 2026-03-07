@@ -77,7 +77,7 @@ exports.login = async (req, res) => {
     }
 
     // Check for user
-    const user = await User.findOne({ email }).select("+password");
+    const user = await User.findOne({ email }).select("+password").populate("institute", "name code");
 
     if (!user) {
       return res.status(401).json({

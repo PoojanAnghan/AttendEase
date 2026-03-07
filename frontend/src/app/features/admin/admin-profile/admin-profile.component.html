@@ -35,6 +35,10 @@
                             <span class="info-value">{{ user.phone || 'Not set' }}</span>
                         </div>
                         <div class="info-row">
+                            <span class="info-label"><i class="bi bi-building me-2"></i>Institute</span>
+                            <span class="info-value">{{ user.instituteId?.name || 'Not set' }}</span>
+                        </div>
+                        <div class="info-row">
                             <span class="info-label"><i class="bi bi-shield-check me-2"></i>Role</span>
                             <span class="role-badge">{{ user.role | uppercase }}</span>
                         </div>

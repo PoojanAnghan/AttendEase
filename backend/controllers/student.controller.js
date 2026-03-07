@@ -266,6 +266,7 @@ exports.getMyProfile = async (req, res) => {
   try {
     const student = await Student.findOne({ userId: req.user.id })
       .populate("userId", "name email role phone")
+      .populate("institute", "name")
       .populate("department", "name")
       .populate("class", "name className year semester division academicYear");
 

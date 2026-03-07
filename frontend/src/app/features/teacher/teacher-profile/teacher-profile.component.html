@@ -41,6 +41,10 @@
               <span class="info-value">{{ profile.phone || "Not provided" }}</span>
             </div>
             <div class="info-row">
+              <span class="info-label"><i class="bi bi-building me-2"></i>Institute</span>
+              <span class="info-value">{{ profile.institute?.name || "Not assigned" }}</span>
+            </div>
+            <div class="info-row">
               <span class="info-label"><i class="bi bi-building me-2"></i>Department</span>
               <span class="info-value">{{ formatDepartment(profile.department) }}</span>
             </div>

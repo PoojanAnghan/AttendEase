@@ -38,6 +38,11 @@
               <span class="info-label"><i class="bi bi-telephone-plus me-2"></i>Parent Phone</span>
               <span class="info-value">{{ profile.parentContact || profile.parentPhone || "Not provided" }}</span>
             </div>
+            <!-- Institute name -->
+            <div class="info-row">
+              <span class="info-label"><i class="bi bi-building me-2"></i>Institute</span>
+              <span class="info-value">{{ profile.institute?.name || profile.institute || "Not assigned" }}</span>
+            </div>
             <div class="info-row">
               <span class="info-label"><i class="bi bi-building me-2"></i>Department</span>
               <span class="info-value">{{ profile.department?.name || profile.department || "Not assigned" }}</span>
