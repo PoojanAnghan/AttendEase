@@ -132,7 +132,13 @@
                 <div class="col-md-4 mb-3" *ngFor="let owner of overview?.owners">
                     <div class="card shadow-sm border-0 h-100">
                         <div class="card-body">
-                            <h5 class="card-title">{{ owner.name }}</h5>
+                            <h5 class="card-title d-flex justify-content-between align-items-center">
+                                {{ owner.name }}
+                                <button class="btn btn-sm btn-outline-primary" (click)="openEditOwnerModal(owner)"
+                                    title="Edit Owner">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                            </h5>
                             <p class="text-muted mb-1"><i class="bi bi-envelope"></i> {{ owner.email }}</p>
                             <p class="text-muted mb-0"><i class="bi bi-telephone"></i> {{ owner.phone || 'N/A' }}</p>
                         </div>
@@ -262,4 +268,51 @@
     <i class="bi bi-exclamation-triangle"></i> {{ error }}
     <br><br>
     <button class="btn btn-outline-danger" routerLink="/superadmin/dashboard">Go Back</button>
+</div>
+
+<!-- Edit Owner Modal -->
+<div class="modal-overlay" *ngIf="showEditOwnerModal" (click)="closeEditOwnerModal()">
+    <div class="app-modal" (click)="$event.stopPropagation()">
+        <h2>Edit Institute Owner</h2>
+        <form (ngSubmit)="updateOwner()" #editOwnerForm="ngForm">
+            <div class="form-group">
+                <label>Name *</label>
+                <input type="text" [(ngModel)]="selectedOwner.name" name="ownerName" required #ownerName="ngModel">
+                <div class="text-danger small mt-1" *ngIf="ownerName.invalid && (ownerName.dirty || ownerName.touched)">
+                    <div *ngIf="ownerName.errors?.['required']">Name is required.</div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Email *</label>
+                <input type="email" [(ngModel)]="selectedOwner.email" name="ownerEmail" required
+                    pattern="[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}" #ownerEmail="ngModel">
+                <div class="text-danger small mt-1"
+                    *ngIf="ownerEmail.invalid && (ownerEmail.dirty || ownerEmail.touched)">
+                    <div *ngIf="ownerEmail.errors?.['required']">Email is required.</div>
+                    <div *ngIf="ownerEmail.errors?.['pattern']">Please enter a valid email.</div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>New Password</label>
+                <input type="password" [(ngModel)]="selectedOwner.password" name="ownerPassword"
+                    placeholder="Leave blank to keep current">
+            </div>
+            <div class="form-group">
+                <label>Phone *</label>
+                <input type="text" [(ngModel)]="selectedOwner.phone" name="ownerPhone" required pattern="^\d{10}$"
+                    #ownerPhone="ngModel">
+                <div class="text-danger small mt-1"
+                    *ngIf="ownerPhone.invalid && (ownerPhone.dirty || ownerPhone.touched)">
+                    <div *ngIf="ownerPhone.errors?.['required']">Phone is required.</div>
+                    <div *ngIf="ownerPhone.errors?.['pattern']">Please enter exactly 10 digits.</div>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" (click)="closeEditOwnerModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary" [disabled]="editOwnerForm.invalid || savingOwner">
+                    {{ savingOwner ? 'Updating...' : 'Update Owner' }}
+                </button>
+            </div>
+        </form>
+    </div>
 </div>

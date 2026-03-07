@@ -51,6 +51,14 @@ exports.createInstitute = async (req, res) => {
             });
         }
 
+        // Validate code has no whitespaces
+        if (/\s/.test(code)) {
+            return res.status(400).json({
+                success: false,
+                message: "Institute Code cannot contain whitespaces",
+            });
+        }
+
         if (!email || !phone) {
             return res.status(400).json({
                 success: false,
@@ -66,11 +74,11 @@ exports.createInstitute = async (req, res) => {
             });
         }
 
-        const phoneRegex = /^[\d\+\-\(\)\s]{10,15}$/;
+        const phoneRegex = /^\d{10}$/;
         if (!phoneRegex.test(phone)) {
             return res.status(400).json({
                 success: false,
-                message: "Please provide a valid 10-15 digit phone number",
+                message: "Please provide a valid 10 digit phone number",
             });
         }
 
@@ -239,11 +247,11 @@ exports.updateInstitute = async (req, res) => {
         }
 
         if (phone) {
-            const phoneRegex = /^[\d\+\-\(\)\s]{10,15}$/;
+            const phoneRegex = /^\d{10}$/;
             if (!phoneRegex.test(phone)) {
                 return res.status(400).json({
                     success: false,
-                    message: "Please provide a valid 10-15 digit phone number",
+                    message: "Please provide a valid 10 digit phone number",
                 });
             }
         }
@@ -394,6 +402,58 @@ exports.createInstituteOwner = async (req, res) => {
                 id: owner._id,
                 name: owner.name,
                 email: owner.email,
+                role: owner.role,
+                institute: instituteId,
+            },
+        });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+};
+
+// @desc    Update institute owner
+// @route   PUT /api/superadmin/institutes/:id/owners/:ownerId
+// @access  Private/SuperAdmin
+exports.updateInstituteOwner = async (req, res) => {
+    try {
+        const { name, email, phone, password } = req.body;
+        const instituteId = req.params.id;
+        const ownerId = req.params.ownerId;
+
+        const owner = await User.findOne({ _id: ownerId, institute: instituteId, role: "institute_owner" });
+
+        if (!owner) {
+            return res.status(404).json({
+                success: false,
+                message: "Owner not found for this institute",
+            });
+        }
+
+        if (email && email !== owner.email) {
+            const existingUser = await User.findOne({ email });
+            if (existingUser) {
+                return res.status(400).json({
+                    success: false,
+                    message: "User with this email already exists",
+                });
+            }
+        }
+
+        if (name) owner.name = name;
+        if (email) owner.email = email;
+        if (phone) owner.phone = phone;
+        if (password) owner.password = password; // Pre-save hook will hash it
+
+        await owner.save();
+
+        res.status(200).json({
+            success: true,
+            message: "Owner details updated successfully",
+            owner: {
+                id: owner._id,
+                name: owner.name,
+                email: owner.email,
+                phone: owner.phone,
                 role: owner.role,
                 institute: instituteId,
             },

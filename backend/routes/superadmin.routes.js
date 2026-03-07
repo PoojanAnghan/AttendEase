@@ -12,6 +12,7 @@ const {
     getInstituteOwners,
     deleteInstitute,
     getInstituteOverview,
+    updateInstituteOwner,
 } = require("../controllers/superadmin.controller");
 const { protect, authorize } = require("../middleware/auth.middleware");
 
@@ -38,6 +39,7 @@ router.get("/institutes/:id/overview", getInstituteOverview);
 // Institute owners
 router.put("/institutes/:id/reactivate", reactivateInstitute);
 router.post("/institutes/:id/owner", createInstituteOwner);
+router.put("/institutes/:id/owners/:ownerId", updateInstituteOwner);
 router.get("/institutes/:id/owners", getInstituteOwners);
 
 module.exports = router;

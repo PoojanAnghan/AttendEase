@@ -1,12 +1,13 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { SuperAdminService } from '../../../core/services/superadmin.service';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-institute-overview',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, FormsModule],
   templateUrl: './institute-overview.component.html',
   styleUrls: ['./institute-overview.component.css']
 })
@@ -16,6 +17,11 @@ export class InstituteOverviewComponent implements OnInit {
   loading: boolean = true;
   error: string | null = null;
   activeTab: string = 'summary';
+
+  // Edit Owner Modal State
+  showEditOwnerModal: boolean = false;
+  selectedOwner: any = { name: '', email: '', phone: '', password: '' };
+  savingOwner: boolean = false;
 
   constructor(
     private superAdminService: SuperAdminService,
@@ -48,5 +54,41 @@ export class InstituteOverviewComponent implements OnInit {
 
   setTab(tabName: string): void {
     this.activeTab = tabName;
+  }
+
+  openEditOwnerModal(owner: any): void {
+    // Copy the original owner data
+    this.selectedOwner = { ...owner, password: '' }; // Keep password empty initially
+    this.showEditOwnerModal = true;
+  }
+
+  closeEditOwnerModal(): void {
+    this.showEditOwnerModal = false;
+    this.selectedOwner = { name: '', email: '', phone: '', password: '' };
+  }
+
+  updateOwner(): void {
+    this.savingOwner = true;
+    const updateData: any = {
+      name: this.selectedOwner.name,
+      email: this.selectedOwner.email,
+      phone: this.selectedOwner.phone,
+    };
+    if (this.selectedOwner.password) {
+      updateData.password = this.selectedOwner.password;
+    }
+
+    this.superAdminService.updateInstituteOwner(this.institute._id, this.selectedOwner._id, updateData).subscribe({
+      next: () => {
+        this.savingOwner = false;
+        this.closeEditOwnerModal();
+        // Refresh overview data
+        this.fetchOverview(this.institute._id);
+      },
+      error: (err) => {
+        this.savingOwner = false;
+        alert(err.error?.message || "Failed to update owner details.");
+      }
+    });
   }
 }

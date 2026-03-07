@@ -64,4 +64,8 @@ export class SuperAdminService {
     getInstituteOwners(instituteId: string): Observable<any> {
         return this.http.get(`${this.apiUrl}/institutes/${instituteId}/owners`);
     }
+
+    updateInstituteOwner(instituteId: string, ownerId: string, data: any): Observable<any> {
+        return this.http.put(`${this.apiUrl}/institutes/${instituteId}/owners/${ownerId}`, data);
+    }
 }

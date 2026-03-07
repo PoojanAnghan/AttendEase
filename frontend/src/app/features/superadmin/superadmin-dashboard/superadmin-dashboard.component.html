@@ -153,11 +153,12 @@
                 </div>
                 <div class="form-group">
                     <label>Code *</label>
-                    <input type="text" [(ngModel)]="newInstitute.code" name="code" required placeholder="e.g. MIT"
-                        #instCode="ngModel">
+                    <input type="text" [(ngModel)]="newInstitute.code" name="code" required pattern="^\S+$"
+                        placeholder="e.g. MIT" #instCode="ngModel">
                     <div class="text-danger small mt-1"
                         *ngIf="instCode.invalid && (instCode.dirty || instCode.touched)">
                         <div *ngIf="instCode.errors?.['required']">Institute Code is required.</div>
+                        <div *ngIf="instCode.errors?.['pattern']">Institute Code cannot contain whitespaces.</div>
                     </div>
                 </div>
                 <div class="form-group">
@@ -176,12 +177,12 @@
                 </div>
                 <div class="form-group">
                     <label>Phone *</label>
-                    <input type="text" [(ngModel)]="newInstitute.phone" name="phone" required
-                        pattern="[\d\+\-\(\)\s]{10,15}" #instPhone="ngModel">
+                    <input type="text" [(ngModel)]="newInstitute.phone" name="phone" required pattern="^\d{10}$"
+                        #instPhone="ngModel">
                     <div class="text-danger small mt-1"
                         *ngIf="instPhone.invalid && (instPhone.dirty || instPhone.touched)">
                         <div *ngIf="instPhone.errors?.['required']">Phone is required.</div>
-                        <div *ngIf="instPhone.errors?.['pattern']">Please enter a valid 10-15 digit phone number.</div>
+                        <div *ngIf="instPhone.errors?.['pattern']">Please enter exactly 10 digits.</div>
                     </div>
                 </div>
                 <div class="modal-actions">
@@ -222,12 +223,12 @@
                 </div>
                 <div class="form-group">
                     <label>Phone *</label>
-                    <input type="text" [(ngModel)]="newOwner.phone" name="ownerPhone" required
-                        pattern="[\d\+\-\(\)\s]{10,15}" #ownerPhone="ngModel">
+                    <input type="text" [(ngModel)]="newOwner.phone" name="ownerPhone" required pattern="^\d{10}$"
+                        #ownerPhone="ngModel">
                     <div class="text-danger small mt-1"
                         *ngIf="ownerPhone.invalid && (ownerPhone.dirty || ownerPhone.touched)">
                         <div *ngIf="ownerPhone.errors?.['required']">Phone is required.</div>
-                        <div *ngIf="ownerPhone.errors?.['pattern']">Please enter a valid 10-15 digit phone number.</div>
+                        <div *ngIf="ownerPhone.errors?.['pattern']">Please enter exactly 10 digits.</div>
                     </div>
                 </div>
                 <div class="modal-actions">
@@ -268,12 +269,12 @@
                 </div>
                 <div class="form-group">
                     <label>Phone *</label>
-                    <input type="text" [(ngModel)]="editingInstitute.phone" name="editPhone" required
-                        pattern="[\d\+\-\(\)\s]{10,15}" #editPhone="ngModel">
+                    <input type="text" [(ngModel)]="editingInstitute.phone" name="editPhone" required pattern="^\d{10}$"
+                        #editPhone="ngModel">
                     <div class="text-danger small mt-1"
                         *ngIf="editPhone.invalid && (editPhone.dirty || editPhone.touched)">
                         <div *ngIf="editPhone.errors?.['required']">Phone is required.</div>
-                        <div *ngIf="editPhone.errors?.['pattern']">Please enter a valid 10-15 digit phone number.</div>
+                        <div *ngIf="editPhone.errors?.['pattern']">Please enter exactly 10 digits.</div>
                     </div>
                 </div>
                 <div class="modal-actions">

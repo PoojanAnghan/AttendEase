@@ -17,19 +17,26 @@
     filter: blur(80px);
     z-index: 0;
     pointer-events: none;
-    opacity: 0.15;
+    opacity: 0.2;
+    animation: float 10s ease-in-out infinite alternate;
+}
+
+@keyframes float {
+    0% { transform: translateY(0) scale(1); }
+    100% { transform: translateY(-20px) scale(1.05); }
 }
 
 .dashboard-layout::before {
-    background: var(--primary-color);
+    background: linear-gradient(135deg, var(--primary-color), var(--info-color));
     top: -100px;
     left: -100px;
 }
 
 .dashboard-layout::after {
-    background: var(--info-color);
+    background: linear-gradient(135deg, var(--warning-color), var(--danger-color));
     bottom: -100px;
     right: -100px;
+    animation-delay: -5s;
 }
 
 .sidebar {
@@ -224,8 +231,25 @@
 }
 
 .stat-card:hover {
-    transform: translateY(-5px) scale(1.02);
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    transform: translateY(-8px) scale(1.02);
+    box-shadow: 0 25px 30px -5px rgba(0, 0, 0, 0.1), 0 15px 15px -5px rgba(0, 0, 0, 0.04);
+}
+
+.stat-card::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.4) 50%, rgba(255,255,255,0) 100%);
+    transform: skewX(-20deg);
+    transition: all 0.7s ease;
+    z-index: 1;
+}
+
+.stat-card:hover::after {
+    left: 200%;
 }
 
 .stat-icon {
@@ -315,11 +339,12 @@
 .badge {
     background: #e0e7ff;
     color: var(--primary-color);
-    padding: 0.35rem 0.75rem;
+    padding: 0.4rem 0.8rem;
     border-radius: 20px;
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: 0.5px;
+    box-shadow: 0 2px 4px rgba(79, 70, 229, 0.1);
 }
 
 .status-badge {
@@ -374,15 +399,14 @@
 }
 
 .btn-primary {
-    background: var(--primary-color);
+    background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
     color: white;
-    box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.2), 0 2px 4px -2px rgba(79, 70, 229, 0.1);
+    box-shadow: 0 4px 10px -1px rgba(79, 70, 229, 0.3), 0 2px 5px -2px rgba(79, 70, 229, 0.2);
 }
 
 .btn-primary:hover {
-    background: var(--primary-hover);
-    box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.3), 0 4px 6px -4px rgba(79, 70, 229, 0.1);
-    transform: translateY(-1px);
+    box-shadow: 0 12px 20px -3px rgba(79, 70, 229, 0.4), 0 6px 10px -4px rgba(79, 70, 229, 0.2);
+    transform: translateY(-2px);
 }
 
 .btn-secondary {
