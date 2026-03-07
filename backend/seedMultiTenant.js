@@ -68,13 +68,13 @@ const INSTITUTES = [
         ],
     },
     {
-        name: "Sunrise Institute of Technology",
-        code: "SIT",
+        name: "SDJIC Institute of Technology",
+        code: "SDJIC",
         address: "456 Sunrise Road, Bangalore",
-        email: "contact@sunrise.edu",
+        email: "contact@sdjic.org",
         phone: "080-98765432",
-        owner: { name: "Lakshmi Nair", email: "lakshmi@sunrise.edu", password: "owner123" },
-        admin: { name: "Vikram Reddy", email: "vikram@sunrise.edu", password: "admin123" },
+        owner: { name: "Lakshmi Nair", email: "lakshmi@sdjic.org", password: "owner123" },
+        admin: { name: "Vikram Reddy", email: "vikram@sdjic.org", password: "admin123" },
         departments: [
             { name: "Information Technology", code: "IT", description: "Department of Information Technology" },
             { name: "Electronics", code: "ECE", description: "Department of Electronics and Communication" },
@@ -92,14 +92,14 @@ const INSTITUTES = [
             { name: "Digital Circuits", code: "ECE102", deptIndex: 1, courseIndex: 1, classIndices: [1], credits: 3 },
         ],
         teachers: [
-            { name: "Prof. Anil Kumar", email: "anil@sunrise.edu", password: "teacher123", employeeId: "SIT-T001", deptIndices: [0], courseIndices: [0], qualification: "M.Tech", specialization: "Databases" },
-            { name: "Dr. Divya Menon", email: "divya@sunrise.edu", password: "teacher123", employeeId: "SIT-T002", deptIndices: [1], courseIndices: [1], qualification: "Ph.D. in ECE", specialization: "VLSI Design" },
+            { name: "Prof. Anil Kumar", email: "anil@sdjic.org", password: "teacher123", employeeId: "SDJIC-T001", deptIndices: [0], courseIndices: [0], qualification: "M.Tech", specialization: "Databases" },
+            { name: "Dr. Divya Menon", email: "divya@sdjic.org", password: "teacher123", employeeId: "SDJIC-T002", deptIndices: [1], courseIndices: [1], qualification: "Ph.D. in ECE", specialization: "VLSI Design" },
         ],
         students: [
-            { name: "Rohan Iyer", email: "rohan@sunrise.edu", password: "student123", rollNumber: "BTIT_2_3_A_001", classIndex: 0, deptIndex: 0, courseIndex: 0, year: 2, semester: 3, division: "A" },
-            { name: "Priya Shetty", email: "priya.s@sunrise.edu", password: "student123", rollNumber: "BTIT_2_3_A_002", classIndex: 0, deptIndex: 0, courseIndex: 0, year: 2, semester: 3, division: "A" },
-            { name: "Tanvi Rao", email: "tanvi@sunrise.edu", password: "student123", rollNumber: "BTECE_1_2_B_001", classIndex: 1, deptIndex: 1, courseIndex: 1, year: 1, semester: 2, division: "B" },
-            { name: "Amit Hegde", email: "amit@sunrise.edu", password: "student123", rollNumber: "BTECE_1_2_B_002", classIndex: 1, deptIndex: 1, courseIndex: 1, year: 1, semester: 2, division: "B" },
+            { name: "Rohan Iyer", email: "rohan@sdjic.org", password: "student123", rollNumber: "BTIT_2_3_A_001", classIndex: 0, deptIndex: 0, courseIndex: 0, year: 2, semester: 3, division: "A" },
+            { name: "Priya Shetty", email: "priya.s@sdjic.org", password: "student123", rollNumber: "BTIT_2_3_A_002", classIndex: 0, deptIndex: 0, courseIndex: 0, year: 2, semester: 3, division: "A" },
+            { name: "Tanvi Rao", email: "tanvi@sdjic.org", password: "student123", rollNumber: "BTECE_1_2_B_001", classIndex: 1, deptIndex: 1, courseIndex: 1, year: 1, semester: 2, division: "B" },
+            { name: "Amit Hegde", email: "amit@sdjic.org", password: "student123", rollNumber: "BTECE_1_2_B_002", classIndex: 1, deptIndex: 1, courseIndex: 1, year: 1, semester: 2, division: "B" },
         ],
     },
 ];
@@ -109,6 +109,37 @@ async function seed() {
     try {
         await mongoose.connect(process.env.MONGODB_URI);
         console.log("✅ Connected to MongoDB\n");
+
+        // ─── CLEAR DATA ───
+        // We clear all institute-related data to ensure the seed is idempotent.
+        // We do NOT clear the Super Admin user.
+        console.log("🧹 Clearing existing data...");
+        await Institute.deleteMany({});
+        await User.deleteMany({ role: { $ne: "superadmin" } }); // Keep superadmins
+        await Department.deleteMany({});
+        await Course.deleteMany({});
+        await Class.deleteMany({});
+        await Subject.deleteMany({});
+        await Student.deleteMany({});
+        await Teacher.deleteMany({});
+        await TeacherAssignment.deleteMany({});
+        await Attendance.deleteMany({});
+        console.log("✅ Collections cleared\n");
+
+        // 0. Create Super Admin
+        const superAdminEmail = "superadmin@attendease.com";
+        const existingSuperAdmin = await User.findOne({ email: superAdminEmail });
+        if (!existingSuperAdmin) {
+            await User.create({
+                name: "Super Admin",
+                email: superAdminEmail,
+                password: "superadmin123",
+                role: "superadmin",
+            });
+            console.log(`  ✅ Super Admin created: ${superAdminEmail}`);
+        } else {
+            console.log(`  ℹ️ Super Admin already exists: ${superAdminEmail}`);
+        }
 
         for (const instDef of INSTITUTES) {
             console.log(`\n${"═".repeat(60)}`);

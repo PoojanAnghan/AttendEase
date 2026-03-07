@@ -17,16 +17,8 @@
         <label for="email" class="form-label">Admin Email</label>
         <div class="input-group">
           <span class="input-group-text"><i class="bi bi-envelope"></i></span>
-          <input
-            type="email"
-            class="form-control"
-            id="email"
-            name="email"
-            [(ngModel)]="email"
-            required
-            email
-            placeholder="admin@attendease.com"
-          />
+          <input type="email" class="form-control" id="email" name="email" [(ngModel)]="email" required email
+            placeholder="admin@attendease.com" />
         </div>
       </div>
 
@@ -34,16 +26,8 @@
         <label for="password" class="form-label">Password</label>
         <div class="input-group">
           <span class="input-group-text"><i class="bi bi-lock"></i></span>
-          <input
-            type="password"
-            class="form-control"
-            id="password"
-            name="password"
-            [(ngModel)]="password"
-            required
-            minlength="6"
-            placeholder="Enter your password"
-          />
+          <input type="password" class="form-control" id="password" name="password" [(ngModel)]="password" required
+            minlength="6" placeholder="Enter your password" />
         </div>
       </div>
 
@@ -51,20 +35,13 @@
         <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ error }}
       </div>
 
-      <button
-        type="submit"
-        class="btn-submit w-100 py-2"
-        [disabled]="!loginForm.form.valid || loading"
-      >
-        <span
-          *ngIf="loading"
-          class="spinner-border spinner-border-sm me-2"
-        ></span>
+      <button type="submit" class="btn-submit w-100 py-2" [disabled]="!loginForm.form.valid || loading">
+        <span *ngIf="loading" class="spinner-border spinner-border-sm me-2"></span>
         {{ loading ? "Signing in..." : "Sign In as Admin" }}
       </button>
     </form>
 
-    <div class="mt-3 text-center">
+    <!-- <div class="mt-3 text-center">
       <small class="text-muted">
         New admin?
         <a
@@ -73,6 +50,6 @@
           >Create Account</a
         >
       </small>
-    </div>
+    </div> -->
   </div>
 </div>
