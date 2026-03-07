@@ -329,13 +329,11 @@ exports.getAllStudents = async (req, res) => {
   try {
     const { search, courseId, classId, department, year, semester, division } = req.query;
 
-    const query = { institute: req.institute };
-
     // Determine if search term is numeric (for strictly numeric fields)
     const isNumericSearch = search && !isNaN(search);
 
     // Search functionality
-    let studentQuery = {};
+    let studentQuery = { institute: req.institute };
 
     // Helper to handle 'none' value for filtering null/undefined
     const handleNoneFilter = (val) => {
