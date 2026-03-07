@@ -10,12 +10,24 @@
                 <form #studentNgForm="ngForm">
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label">Name</label>
-                            <input type="text" class="form-control" [(ngModel)]="studentForm.name" name="name" />
+                            <label class="form-label">Name *</label>
+                            <input type="text" class="form-control" [(ngModel)]="studentForm.name" name="name" required
+                                #studentName="ngModel" />
+                            <div class="text-danger small mt-1"
+                                *ngIf="studentName.invalid && (studentName.dirty || studentName.touched)">
+                                Name is required.
+                            </div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Email</label>
-                            <input type="email" class="form-control" [(ngModel)]="studentForm.email" name="email" />
+                            <label class="form-label">Email *</label>
+                            <input type="email" class="form-control" [(ngModel)]="studentForm.email" name="email"
+                                required pattern="[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}"
+                                #studentEmail="ngModel" />
+                            <div class="text-danger small mt-1"
+                                *ngIf="studentEmail.invalid && (studentEmail.dirty || studentEmail.touched)">
+                                <div *ngIf="studentEmail.errors?.['required']">Email is required.</div>
+                                <div *ngIf="studentEmail.errors?.['pattern']">Please enter a valid email.</div>
+                            </div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Password
@@ -29,8 +41,14 @@
                                 }}</small>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Phone</label>
-                            <input type="text" class="form-control" [(ngModel)]="studentForm.phone" name="phone" />
+                            <label class="form-label">Phone *</label>
+                            <input type="text" class="form-control" [(ngModel)]="studentForm.phone" name="phone"
+                                required pattern="^\d{10}$" #studentPhone="ngModel" />
+                            <div class="text-danger small mt-1"
+                                *ngIf="studentPhone.invalid && (studentPhone.dirty || studentPhone.touched)">
+                                <div *ngIf="studentPhone.errors?.['required']">Phone is required.</div>
+                                <div *ngIf="studentPhone.errors?.['pattern']">Please enter exactly 10 digits.</div>
+                            </div>
                         </div>
                         <!-- Course (First in Hierarchy) -->
                         <div class="col-md-6">
@@ -114,7 +132,8 @@
                 <button type="button" class="btn btn-secondary" (click)="close()">
                     Cancel
                 </button>
-                <button type="button" class="btn btn-primary" (click)="saveStudent()">
+                <button type="button" class="btn btn-primary" (click)="saveStudent()"
+                    [disabled]="studentNgForm.invalid">
                     {{ isEdit ? "Update" : "Save" }} Student
                 </button>
             </div>

@@ -18,6 +18,7 @@ export class StudentFormComponent implements OnInit {
     showModal = false;
     isEdit = false;
     currentStudentId = '';
+    originalClassId = '';
 
     // Toast notification state
     toastVisible = false;
@@ -127,13 +128,18 @@ export class StudentFormComponent implements OnInit {
         };
 
         // Trigger cascading filters to populate dropdowns
+        this.originalClassId = this.studentForm.classId;
         if (this.studentForm.course) this.onCourseChange(false);
         if (this.studentForm.year) this.onYearChange(false);
         if (this.studentForm.semester) this.onSemesterChange(false);
-        if (this.studentForm.division) this.onDivisionChange();
+        if (this.studentForm.division) this.onDivisionChange(true);
+
+        // Ensure the roll number wasn't overridden locally by cascades
+        this.studentForm.rollNumber = student.rollNumber || '';
     }
 
     resetForm(): void {
+        this.originalClassId = '';
         this.studentForm = {
             name: '',
             email: '',
@@ -233,7 +239,7 @@ export class StudentFormComponent implements OnInit {
         this.availableDivisions = Array.from(divs).sort();
     }
 
-    onDivisionChange(): void {
+    onDivisionChange(isInitialization: boolean = false): void {
         // Find the specific Class ID
         const matchingClass = this.classes.find(c => {
             const cCourseId = typeof c.course === 'object' ? c.course._id : c.course;
@@ -249,7 +255,11 @@ export class StudentFormComponent implements OnInit {
             this.studentForm.classId = '';
         }
 
-        this.fetchGeneratedRollNumber();
+        if (!isInitialization) {
+            if (!this.isEdit || (this.isEdit && this.studentForm.classId !== this.originalClassId)) {
+                this.fetchGeneratedRollNumber();
+            }
+        }
     }
 
     onRollNumberInput(): void {
