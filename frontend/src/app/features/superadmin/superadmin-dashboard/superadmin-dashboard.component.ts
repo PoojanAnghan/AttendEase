@@ -95,6 +95,26 @@ export class SuperadminDashboardComponent implements OnInit, OnDestroy {
         });
     }
 
+    openCreateModal(): void {
+        this.newInstitute = { name: '', code: '', address: '', email: '', phone: '' };
+        this.showCreateModal = true;
+    }
+
+    closeCreateModal(): void {
+        this.showCreateModal = false;
+        this.newInstitute = { name: '', code: '', address: '', email: '', phone: '' };
+    }
+
+    closeOwnerModal(): void {
+        this.showOwnerModal = false;
+        this.newOwner = { name: '', email: '', password: '', phone: '' };
+    }
+
+    closeEditModal(): void {
+        this.showEditModal = false;
+        this.editingInstitute = { _id: '', name: '', code: '', address: '', email: '', phone: '' };
+    }
+
     openOwnerModalForNewInstitute(): void {
         this.showCreateModal = false;
         this.creatingNewInstitute = true;
@@ -135,6 +155,7 @@ export class SuperadminDashboardComponent implements OnInit, OnDestroy {
     openOwnerModal(instituteId: string): void {
         this.selectedInstituteId = instituteId;
         this.creatingNewInstitute = false;
+        this.newOwner = { name: '', email: '', password: '', phone: '' };
         this.showOwnerModal = true;
     }
 
