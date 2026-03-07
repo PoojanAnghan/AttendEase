@@ -118,19 +118,11 @@
             </div>
         </div>
 
-        <div *ngIf="filteredDepartments.length === 0" class="col-12">
-            <div class="text-center text-muted py-5">
-                <i class="bi bi-inbox" style="font-size: 3rem"></i>
-                <p class="mt-3">
-                    {{
-                    searchText || filterStatus
-                    ? "No departments found matching criteria"
-                    : "No departments found"
-                    }}
-                </p>
-            </div>
-        </div>
-    </div>
+    <app-pagination 
+        [pagination]="pagination" 
+        (pageChange)="onPageChange($event)">
+    </app-pagination>
+  </div>
 
     <app-department-form #departmentFormModal (save)="loadDepartments()"></app-department-form>
 

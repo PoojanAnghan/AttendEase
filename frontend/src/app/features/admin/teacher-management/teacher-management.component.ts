@@ -3,12 +3,14 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
 import { TeacherFormComponent } from '../../../shared/components/teacher-form/teacher-form.component';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
+import { Pagination } from '../../../core/models/pagination.model';
 
 
 @Component({
   selector: 'app-teacher-management',
   standalone: true,
-  imports: [CommonModule, FormsModule, TeacherFormComponent],
+  imports: [CommonModule, FormsModule, TeacherFormComponent, PaginationComponent],
 
   templateUrl: './teacher-management.component.html',
   styleUrls: ['./teacher-management.component.css']
@@ -24,6 +26,9 @@ export class TeacherManagementComponent implements OnInit {
   filteredSubjects: any[] = [];
   assignments: any[] = [];
   loading = true;
+  pagination?: Pagination;
+  currentPage = 1;
+  pageSize = 50;
   // showModal = false;
   showAssignmentModal = false;
   // isEdit = false;
@@ -93,10 +98,13 @@ export class TeacherManagementComponent implements OnInit {
     const params: any = {};
     if (this.searchText) params.search = this.searchText;
     if (this.filterDepartment) params.department = this.filterDepartment;
+    params.page = this.currentPage;
+    params.limit = this.pageSize;
 
     this.adminService.getAllTeachers(params).subscribe({
       next: (res) => {
         this.teachers = res.teachers || [];
+        this.pagination = res.pagination;
         checkComplete();
       },
       error: () => checkComplete()
@@ -266,6 +274,12 @@ export class TeacherManagementComponent implements OnInit {
   }
 
   applyFilters(): void {
+    this.currentPage = 1;
+    this.loadData();
+  }
+
+  onPageChange(page: number): void {
+    this.currentPage = page;
     this.loadData();
   }
 

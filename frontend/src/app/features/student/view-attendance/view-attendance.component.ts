@@ -1,11 +1,13 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { StudentService } from '../../../core/services/student.service';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
+import { Pagination } from '../../../core/models/pagination.model';
 
 @Component({
   selector: 'app-view-attendance',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, PaginationComponent],
   template: `
     <div class="fade-in">
       <h2 class="mb-4 fw-bold">My Attendance</h2>
@@ -14,9 +16,9 @@ import { StudentService } from '../../../core/services/student.service';
         <div class="card-header bg-white">
           <h5 class="mb-0 fw-bold">Attendance Records</h5>
         </div>
-        <div class="card-body">
+        <div class="card-body p-0">
           <div class="table-responsive">
-            <table class="table table-hover">
+            <table class="table table-hover mb-0">
               <thead>
                 <tr>
                   <th>Date</th>
@@ -43,11 +45,16 @@ import { StudentService } from '../../../core/services/student.service';
                   <td>{{ record.remarks || '-' }}</td>
                 </tr>
                 <tr *ngIf="attendance.length === 0">
-                  <td colspan="5" class="text-center text-muted">No attendance records found</td>
+                  <td colspan="5" class="text-center py-4 text-muted">No attendance records found</td>
                 </tr>
               </tbody>
             </table>
           </div>
+          
+          <app-pagination 
+            [pagination]="pagination" 
+            (pageChange)="onPageChange($event)">
+          </app-pagination>
         </div>
       </div>
 
@@ -85,6 +92,9 @@ export class ViewAttendanceComponent implements OnInit {
   attendance: any[] = [];
   monthlyStats: any = {};
   currentMonth = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  pagination?: Pagination;
+  currentPage = 1;
+  pageSize = 50;
 
   constructor(private studentService: StudentService) {}
 
@@ -94,11 +104,21 @@ export class ViewAttendanceComponent implements OnInit {
   }
 
   loadAttendance(): void {
-    this.studentService.getMyAttendance().subscribe({
+    const params = {
+      page: this.currentPage,
+      limit: this.pageSize
+    };
+    this.studentService.getMyAttendance(params).subscribe({
       next: (res) => {
         this.attendance = res.attendance || [];
+        this.pagination = res.pagination;
       }
     });
+  }
+
+  onPageChange(page: number): void {
+    this.currentPage = page;
+    this.loadAttendance();
   }
 
   loadMonthlyStats(): void {

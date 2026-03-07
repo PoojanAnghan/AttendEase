@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
@@ -11,8 +11,8 @@ export class StudentService {
 
   constructor(private http: HttpClient) { }
 
-  getMyAttendance(): Observable<any> {
-    return this.http.get(`${this.apiUrl}/attendance`);
+  getMyAttendance(params?: any): Observable<any> {
+    return this.http.get(`${this.apiUrl}/attendance`, { params });
   }
 
   getMyProfile(): Observable<any> {
@@ -23,19 +23,19 @@ export class StudentService {
     return this.http.put(`${this.apiUrl}/profile`, data);
   }
 
-  getAttendanceBySubject(subjectId: string): Observable<any> {
-    return this.http.get(`${this.apiUrl}/attendance/subject/${subjectId}`);
+  getAttendanceBySubject(subjectId: string, params?: any): Observable<any> {
+    return this.http.get(`${this.apiUrl}/attendance/subject/${subjectId}`, { params });
   }
 
-  getMonthlyAttendance(year: number, month: number): Observable<any> {
-    return this.http.get(`${this.apiUrl}/attendance/monthly/${year}/${month}`);
+  getMonthlyAttendance(year: number, month: number, params?: any): Observable<any> {
+    return this.http.get(`${this.apiUrl}/attendance/monthly/${year}/${month}`, { params });
   }
 
   getAttendanceStats(): Observable<any> {
     return this.http.get(`${this.apiUrl}/attendance/stats`);
   }
 
-  getMyLectures(): Observable<any> {
-    return this.http.get(`${this.apiUrl}/lectures`);
+  getMyLectures(params?: any): Observable<any> {
+    return this.http.get(`${this.apiUrl}/lectures`, { params });
   }
 }

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
@@ -17,15 +17,8 @@ export class SuperAdminService {
     }
 
     // Institute CRUD
-    getAllInstitutes(params?: { search?: string; status?: string }): Observable<any> {
-        let qs = '';
-        if (params) {
-            const queryParams = [];
-            if (params.search) queryParams.push(`search=${encodeURIComponent(params.search)}`);
-            if (params.status && params.status !== 'All') queryParams.push(`status=${encodeURIComponent(params.status)}`);
-            if (queryParams.length > 0) qs = `?${queryParams.join('&')}`;
-        }
-        return this.http.get(`${this.apiUrl}/institutes${qs}`);
+    getAllInstitutes(params?: any): Observable<any> {
+        return this.http.get(`${this.apiUrl}/institutes`, { params });
     }
 
     getInstituteById(id: string): Observable<any> {
@@ -61,8 +54,8 @@ export class SuperAdminService {
         return this.http.post(`${this.apiUrl}/institutes/${instituteId}/owner`, data);
     }
 
-    getInstituteOwners(instituteId: string): Observable<any> {
-        return this.http.get(`${this.apiUrl}/institutes/${instituteId}/owners`);
+    getInstituteOwners(instituteId: string, params?: any): Observable<any> {
+        return this.http.get(`${this.apiUrl}/institutes/${instituteId}/owners`, { params });
     }
 
     updateInstituteOwner(instituteId: string, ownerId: string, data: any): Observable<any> {

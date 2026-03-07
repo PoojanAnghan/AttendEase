@@ -3,12 +3,14 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
 import { ClassFormComponent } from '../../../shared/components/class-form/class-form.component';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
+import { Pagination } from '../../../core/models/pagination.model';
 
 
 @Component({
   selector: 'app-class-management',
   standalone: true,
-  imports: [CommonModule, FormsModule, ClassFormComponent],
+  imports: [CommonModule, FormsModule, ClassFormComponent, PaginationComponent],
 
   templateUrl: './class-management.component.html',
   styleUrls: ['./class-management.component.css']
@@ -19,6 +21,9 @@ export class ClassManagementComponent implements OnInit {
   classes: any[] = [];
   filteredClasses: any[] = [];
   loading = true;
+  pagination?: Pagination;
+  currentPage = 1;
+  pageSize = 50;
   showBulkUpdateModal = false;
   showStudentsModal = false;
   currentClass: any = null;
@@ -127,11 +132,14 @@ export class ClassManagementComponent implements OnInit {
     if (this.showInactive) params.includeInactive = 'true';
     if (this.searchText) params.search = this.searchText;
     if (this.filterYear) params.year = this.filterYear;
+    params.page = this.currentPage;
+    params.limit = this.pageSize;
 
     this.adminService.getAllClasses(params).subscribe({
       next: (res) => {
         this.classes = res.classes || [];
         this.filteredClasses = [...this.classes];
+        this.pagination = res.pagination;
         this.loading = false;
       },
       error: (err) => {
@@ -142,6 +150,12 @@ export class ClassManagementComponent implements OnInit {
   }
 
   applyFilters(): void {
+    this.currentPage = 1;
+    this.loadClasses();
+  }
+
+  onPageChange(page: number): void {
+    this.currentPage = page;
     this.loadClasses();
   }
 

@@ -128,5 +128,11 @@
                 </a>
             </div>
         </div>
+
+        <!-- Pagination -->
+        <app-pagination 
+            [pagination]="pagination" 
+            (pageChange)="onPageChange($event)">
+        </app-pagination>
     </div>
 </div>

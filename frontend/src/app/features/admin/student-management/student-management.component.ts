@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
 import { ActivatedRoute } from '@angular/router';
 import { StudentFormComponent } from '../../../shared/components/student-form/student-form.component';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
+import { Pagination } from '../../../core/models/pagination.model';
 
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
@@ -11,7 +13,7 @@ import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 @Component({
   selector: 'app-student-management',
   standalone: true,
-  imports: [CommonModule, FormsModule, StudentFormComponent],
+  imports: [CommonModule, FormsModule, StudentFormComponent, PaginationComponent],
 
   templateUrl: './student-management.component.html',
   styleUrls: ['./student-management.component.css']
@@ -26,6 +28,9 @@ export class StudentManagementComponent implements OnInit, OnDestroy {
   classes: any[] = [];
   courses: any[] = [];
   loading = true;
+  pagination?: Pagination;
+  currentPage = 1;
+  pageSize = 50;
   searchText = '';
   filterCourse = '';
   filterDivision = '';
@@ -125,11 +130,14 @@ export class StudentManagementComponent implements OnInit, OnDestroy {
     if (this.filterYear) params.year = this.filterYear;
     if (this.filterSemester) params.semester = this.filterSemester;
     if (this.filterUnassigned) params.unassigned = 'true';
+    params.page = this.currentPage;
+    params.limit = this.pageSize;
 
     this.adminService.getAllStudents(params).subscribe({
       next: (response) => {
         this.students = response.students || [];
         this.filteredStudents = this.students; // Sync for template
+        this.pagination = response.pagination;
         this.loading = false;
 
         // Reset selection if data changes significantly? 
@@ -200,6 +208,12 @@ export class StudentManagementComponent implements OnInit, OnDestroy {
     }
 
     this.updateFilterOptions();
+    this.currentPage = 1; // Reset to page 1 on filter change
+    this.loadData();
+  }
+
+  onPageChange(page: number): void {
+    this.currentPage = page;
     this.loadData();
   }
 

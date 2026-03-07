@@ -3,12 +3,14 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
 import { SubjectFormComponent } from '../../../shared/components/subject-form/subject-form.component';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
+import { Pagination } from '../../../core/models/pagination.model';
 
 
 @Component({
   selector: 'app-subject-management',
   standalone: true,
-  imports: [CommonModule, FormsModule, SubjectFormComponent],
+  imports: [CommonModule, FormsModule, SubjectFormComponent, PaginationComponent],
 
   templateUrl: './subject-management.component.html',
   styleUrls: ['./subject-management.component.css']
@@ -20,6 +22,9 @@ export class SubjectManagementComponent implements OnInit {
   filteredSubjects: any[] = [];
   classes: any[] = [];
   loading = true;
+  pagination?: Pagination;
+  currentPage = 1;
+  pageSize = 50;
   showBulkUpdateModal = false;
   searchText = '';
   filterDepartment = '';
@@ -74,11 +79,14 @@ export class SubjectManagementComponent implements OnInit {
     if (this.searchText) params.search = this.searchText;
     if (this.filterDepartment) params.department = this.filterDepartment;
     if (this.filterCourse) params.course = this.filterCourse;
+    params.page = this.currentPage;
+    params.limit = this.pageSize;
 
     this.adminService.getAllSubjects(params).subscribe({
       next: (res) => {
         this.subjects = res.subjects || [];
         this.filteredSubjects = [...this.subjects];
+        this.pagination = res.pagination;
         this.loading = false;
       }
     });
@@ -123,6 +131,12 @@ export class SubjectManagementComponent implements OnInit {
   }
 
   applyFilters(): void {
+    this.currentPage = 1;
+    this.loadSubjects();
+  }
+
+  onPageChange(page: number): void {
+    this.currentPage = page;
     this.loadSubjects();
   }
 

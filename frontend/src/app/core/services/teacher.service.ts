@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
@@ -23,28 +23,20 @@ export class TeacherService {
     return this.http.put(`${this.apiUrl}/profile`, data);
   }
 
-  getStudentsByClass(classId: string): Observable<any> {
-    return this.http.get(`${this.apiUrl}/students/${classId}`);
+  getStudentsByClass(classId: string, params?: any): Observable<any> {
+    return this.http.get(`${this.apiUrl}/students/${classId}`, { params });
   }
 
   markAttendance(attendanceRecords: any[]): Observable<any> {
     return this.http.post(`${this.apiUrl}/attendance`, { attendanceRecords });
   }
 
-  getAttendanceByDate(subjectId: string, date: string): Observable<any> {
-    return this.http.get(`${this.apiUrl}/attendance/${subjectId}/${date}`);
+  getAttendanceByDate(subjectId: string, date: string, params?: any): Observable<any> {
+    return this.http.get(`${this.apiUrl}/attendance/${subjectId}/${date}`, { params });
   }
 
   getMyFilledAttendance(params?: any): Observable<any> {
-    let queryParams = '';
-    if (params) {
-      const searchParams = new URLSearchParams();
-      if (params.subject) searchParams.append('subject', params.subject);
-      if (params.class) searchParams.append('class', params.class);
-      if (params.date) searchParams.append('date', params.date);
-      queryParams = searchParams.toString();
-    }
-    return this.http.get(`${this.apiUrl}/filled-attendance${queryParams ? '?' + queryParams : ''}`);
+    return this.http.get(`${this.apiUrl}/filled-attendance`, { params });
   }
 
   getAttendanceReport(subjectId: string, startDate?: string, endDate?: string): Observable<any> {
@@ -68,13 +60,7 @@ export class TeacherService {
   }
 
   getMyLectures(params?: any): Observable<any> {
-    let queryParams = '';
-    if (params) {
-      const searchParams = new URLSearchParams();
-      if (params.date) searchParams.append('date', params.date);
-      queryParams = searchParams.toString();
-    }
-    return this.http.get(`${this.apiUrl}/lectures${queryParams ? '?' + queryParams : ''}`);
+    return this.http.get(`${this.apiUrl}/lectures`, { params });
   }
 
   deleteMyLecture(id: string): Observable<any> {
@@ -98,8 +84,8 @@ export class TeacherService {
     return this.http.post(`${this.apiUrl}/lectures/${lectureId}/attendance`, { attendance });
   }
 
-  getAttendanceLectures(): Observable<any> {
-    return this.http.get(`${this.apiUrl}/attendance-lectures`);
+  getAttendanceLectures(params?: any): Observable<any> {
+    return this.http.get(`${this.apiUrl}/attendance-lectures`, { params });
   }
 }
 

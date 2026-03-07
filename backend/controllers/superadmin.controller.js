@@ -10,6 +10,7 @@ const Subject = require("../models/Subject.model");
 const TeacherAssignment = require("../models/TeacherAssignment.model");
 const PromotionLog = require("../models/PromotionLog.model");
 const Counter = require("../models/Counter.model");
+const { getPaginationParams, getPaginationMetadata } = require("../utils/pagination");
 
 // @desc    Get dashboard stats (all institutes)
 // @route   GET /api/superadmin/dashboard
@@ -162,9 +163,13 @@ exports.getAllInstitutes = async (req, res) => {
             query.isActive = false;
         }
 
+        const { skip, limit, page } = getPaginationParams(req.query);
+        const total = await Institute.countDocuments(query);
         const institutes = await Institute.find(query)
             .populate("createdBy", "name email")
-            .sort({ createdAt: -1 });
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit);
 
         // Get counts for each institute
         const institutesWithCounts = await Promise.all(
@@ -184,6 +189,7 @@ exports.getAllInstitutes = async (req, res) => {
         res.status(200).json({
             success: true,
             count: institutes.length,
+            pagination: getPaginationMetadata(total, page, limit),
             institutes: institutesWithCounts,
         });
     } catch (error) {
@@ -468,14 +474,23 @@ exports.updateInstituteOwner = async (req, res) => {
 // @access  Private/SuperAdmin
 exports.getInstituteOwners = async (req, res) => {
     try {
+        const { skip, limit, page } = getPaginationParams(req.query);
+        const total = await User.countDocuments({
+            institute: req.params.id,
+            role: "institute_owner",
+        });
         const owners = await User.find({
             institute: req.params.id,
             role: "institute_owner",
-        }).select("-password");
+        })
+            .select("-password")
+            .skip(skip)
+            .limit(limit);
 
         res.status(200).json({
             success: true,
             count: owners.length,
+            pagination: getPaginationMetadata(total, page, limit),
             owners,
         });
     } catch (error) {

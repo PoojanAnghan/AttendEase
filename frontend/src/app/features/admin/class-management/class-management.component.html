@@ -131,7 +131,6 @@
       </div>
     </div>
 
-    <div *ngIf="filteredClasses.length === 0" class="col-12">
       <div class="text-center text-muted py-5">
         <i class="bi bi-inbox" style="font-size: 3rem"></i>
         <p class="mt-3">
@@ -143,6 +142,11 @@
         </p>
       </div>
     </div>
+
+    <app-pagination 
+      [pagination]="pagination" 
+      (pageChange)="onPageChange($event)">
+    </app-pagination>
   </div>
 
 

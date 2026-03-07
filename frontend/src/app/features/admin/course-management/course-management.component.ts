@@ -3,12 +3,14 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
 import { CourseFormComponent } from '../../../shared/components/course-form/course-form.component';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
+import { Pagination } from '../../../core/models/pagination.model';
 
 
 @Component({
     selector: 'app-course-management',
     standalone: true,
-    imports: [CommonModule, FormsModule, CourseFormComponent],
+    imports: [CommonModule, FormsModule, CourseFormComponent, PaginationComponent],
 
     templateUrl: './course-management.component.html',
     styleUrls: ['./course-management.component.css']
@@ -19,6 +21,9 @@ export class CourseManagementComponent implements OnInit {
     deptFilter = '';
     searchQuery = '';
     isLoading = false;
+    pagination?: Pagination;
+    currentPage = 1;
+    pageSize = 50;
 
 
     // For selecting multiple courses
@@ -48,13 +53,15 @@ export class CourseManagementComponent implements OnInit {
         this.isLoading = true;
         const params: any = {};
         // Add existing filters to params
-        if (this.searchQuery) params.search = this.searchQuery;
         if (this.deptFilter) params.department = this.deptFilter;
+        params.page = this.currentPage;
+        params.limit = this.pageSize;
 
         this.adminService.getAllCourses(params).subscribe({
             next: (res) => {
                 this.courses = res.courses || [];
                 this.filteredCourses = [...this.courses];
+                this.pagination = res.pagination;
                 this.isLoading = false;
             },
             error: (err) => {
@@ -65,8 +72,14 @@ export class CourseManagementComponent implements OnInit {
     }
 
     applyFilter(): void {
+        this.currentPage = 1;
         this.loadCourses();
         this.clearSelection();
+    }
+
+    onPageChange(page: number): void {
+        this.currentPage = page;
+        this.loadCourses();
     }
 
 

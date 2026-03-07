@@ -147,6 +147,10 @@
         </table>
       </div>
 
+      <app-pagination 
+        [pagination]="pagination" 
+        (pageChange)="onPageChange($event)">
+      </app-pagination>
     </div>
   </div>
 

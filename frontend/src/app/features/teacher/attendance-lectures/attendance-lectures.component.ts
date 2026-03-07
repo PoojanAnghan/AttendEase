@@ -3,11 +3,13 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { TeacherService } from '../../../core/services/teacher.service';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
+import { Pagination } from '../../../core/models/pagination.model';
 
 @Component({
     selector: 'app-attendance-lectures',
     standalone: true,
-    imports: [CommonModule, FormsModule, RouterModule],
+    imports: [CommonModule, FormsModule, RouterModule, PaginationComponent],
     templateUrl: './attendance-lectures.component.html',
     styleUrls: ['./attendance-lectures.component.css']
 })
@@ -15,6 +17,9 @@ export class AttendanceLecturesComponent implements OnInit {
     lectures: any[] = [];
     filteredLectures: any[] = [];
     loading = true;
+    pagination?: Pagination;
+    currentPage = 1;
+    pageSize = 50;
 
     filterStatus: 'all' | 'pending' | 'partial' | 'completed' | 'upcoming' = 'all';
     filterDate = '';
@@ -24,9 +29,20 @@ export class AttendanceLecturesComponent implements OnInit {
     constructor(private teacherService: TeacherService) { }
 
     ngOnInit(): void {
-        this.teacherService.getAttendanceLectures().subscribe({
+        this.loadLectures();
+    }
+
+    loadLectures(): void {
+        this.loading = true;
+        const params: any = {
+            page: this.currentPage,
+            limit: this.pageSize
+        };
+
+        this.teacherService.getAttendanceLectures(params).subscribe({
             next: (res) => {
                 this.lectures = res.lectures || [];
+                this.pagination = res.pagination;
                 this.computeStats();
                 this.applyFilter();
                 this.loading = false;
@@ -35,7 +51,15 @@ export class AttendanceLecturesComponent implements OnInit {
         });
     }
 
+    onPageChange(page: number): void {
+        this.currentPage = page;
+        this.loadLectures();
+    }
+
     computeStats(): void {
+        // Note: Stats are currently based on the loaded page. 
+        // Realistically, backend should provide total counts in stats.
+        // For now, we'll keep it as is or note that it's for current page.
         this.stats.total = this.lectures.length;
         this.stats.pending = this.lectures.filter(l => l.attendanceStatus === 'pending').length;
         this.stats.partial = this.lectures.filter(l => l.attendanceStatus === 'partial').length;

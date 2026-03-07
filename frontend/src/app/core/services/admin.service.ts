@@ -74,8 +74,8 @@ export class AdminService {
     return this.http.get(`${this.apiUrl}/attendance/stats`);
   }
 
-  getAllUsers(): Observable<any> {
-    return this.http.get(`${this.apiUrl}/users`);
+  getAllUsers(params?: any): Observable<any> {
+    return this.http.get(`${this.apiUrl}/users`, { params });
   }
 
   // Teacher Assignments

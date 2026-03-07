@@ -2,11 +2,13 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { StudentService } from '../../../core/services/student.service';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
+import { Pagination } from '../../../core/models/pagination.model';
 
 @Component({
     selector: 'app-student-lectures',
     standalone: true,
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, PaginationComponent],
     templateUrl: './student-lectures.component.html',
     styleUrls: ['./student-lectures.component.css']
 })
@@ -14,6 +16,9 @@ export class StudentLecturesComponent implements OnInit {
     lectures: any[] = [];
     filteredLectures: any[] = [];
     loading = true;
+    pagination?: Pagination;
+    currentPage = 1;
+    pageSize = 50;
 
     filterStatus: 'all' | 'upcoming' | 'present' | 'absent' | 'not_marked' = 'all';
     selectedDate = '';
@@ -23,9 +28,19 @@ export class StudentLecturesComponent implements OnInit {
     constructor(private studentService: StudentService) { }
 
     ngOnInit(): void {
-        this.studentService.getMyLectures().subscribe({
+        this.loadLectures();
+    }
+
+    loadLectures(): void {
+        this.loading = true;
+        const params = {
+            page: this.currentPage,
+            limit: this.pageSize
+        };
+        this.studentService.getMyLectures(params).subscribe({
             next: (res) => {
                 this.lectures = res.lectures || [];
+                this.pagination = res.pagination;
                 this.computeStats();
                 this.applyFilter();
                 this.loading = false;
@@ -34,7 +49,13 @@ export class StudentLecturesComponent implements OnInit {
         });
     }
 
+    onPageChange(page: number): void {
+        this.currentPage = page;
+        this.loadLectures();
+    }
+
     computeStats(): void {
+        // Stats are based on the currently loaded page of lectures.
         this.stats.total = this.lectures.length;
         this.stats.upcoming = this.lectures.filter(l => l.status === 'upcoming').length;
         this.stats.present = this.lectures.filter(l => l.status === 'present').length;

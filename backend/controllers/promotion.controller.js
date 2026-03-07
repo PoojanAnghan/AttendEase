@@ -4,6 +4,7 @@ const Class = require("../models/Class.model");
 const Course = require("../models/Course.model");
 const PromotionLog = require("../models/PromotionLog.model");
 const { isValidObjectId } = require("../utils/validation");
+const { getPaginationParams, getPaginationMetadata } = require("../utils/pagination");
 
 // Helper: Validate batch homogeneity
 const validateBatchHomogeneity = async (studentIds) => {
@@ -171,16 +172,21 @@ exports.getEligibleStudents = async (req, res) => {
             institute: req.institute,
         };
 
+        const { skip, limit, page } = getPaginationParams(req.query);
+        const total = await Student.countDocuments(filter);
         const students = await Student.find(filter)
             .populate("userId", "name email")
             .populate("course", "name code")
             .populate("department", "name")
             .populate("class", "name")
-            .sort({ rollNumber: 1 });
+            .sort({ rollNumber: 1 })
+            .skip(skip)
+            .limit(limit);
 
         res.status(200).json({
             success: true,
             count: students.length,
+            pagination: getPaginationMetadata(total, page, limit),
             students,
             filters: filter,
         });
@@ -484,7 +490,7 @@ exports.executePromotion = async (req, res) => {
 // @access  Private/Admin
 exports.getPromotionHistory = async (req, res) => {
     try {
-        const { status, startDate, endDate, limit = 50 } = req.query;
+        const { status, startDate, endDate } = req.query;
 
         const filter = { institute: req.institute };
         if (status) filter.status = status;
@@ -494,17 +500,21 @@ exports.getPromotionHistory = async (req, res) => {
             if (endDate) filter.timestamp.$lte = new Date(endDate);
         }
 
+        const { skip, limit, page } = getPaginationParams(req.query);
+        const totalCount = await PromotionLog.countDocuments(filter);
         const logs = await PromotionLog.find(filter)
             .populate("adminId", "name email")
             .populate("sourceFilters.course", "name code")
             .populate("sourceFilters.department", "name")
             .populate("targetConfig.classId", "name")
             .sort({ timestamp: -1 })
-            .limit(parseInt(limit));
+            .skip(skip)
+            .limit(limit);
 
         res.status(200).json({
             success: true,
             count: logs.length,
+            pagination: getPaginationMetadata(totalCount, page, limit),
             logs,
         });
     } catch (error) {

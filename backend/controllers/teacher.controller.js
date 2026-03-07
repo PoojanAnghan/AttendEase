@@ -5,6 +5,7 @@ const Subject = require("../models/Subject.model");
 const TeacherAssignment = require("../models/TeacherAssignment.model");
 const { isValidObjectId } = require("../utils/validation");
 const Class = require("../models/Class.model");
+const { getPaginationParams, getPaginationMetadata } = require("../utils/pagination");
 
 // @desc    Get teacher's subjects
 // @route   GET /api/teacher/subjects
@@ -64,17 +65,24 @@ exports.getStudentsByClass = async (req, res) => {
     if (!isValidObjectId(req.params.classId)) {
       return res.status(400).json({ success: false, message: "Invalid Class ID" });
     }
-    const students = await Student.find({
+    const query = {
       class: req.params.classId,
       isActive: true,
-    })
+    };
+
+    const { skip, limit, page } = getPaginationParams(req.query);
+    const total = await Student.countDocuments(query);
+    const students = await Student.find(query)
       .populate("userId", "name email")
       .populate("class")
-      .sort("rollNumber");
+      .sort("rollNumber")
+      .skip(skip)
+      .limit(limit);
 
     res.status(200).json({
       success: true,
       count: students.length,
+      pagination: getPaginationMetadata(total, page, limit),
       students,
     });
   } catch (error) {
@@ -164,19 +172,26 @@ exports.getAttendanceByDate = async (req, res) => {
     if (!isValidObjectId(req.params.subjectId)) {
       return res.status(400).json({ success: false, message: "Invalid Subject ID" });
     }
-    const attendance = await Attendance.find({
+    const query = {
       subject: subjectId,
       date: normalizedDate,
-    })
+    };
+
+    const { skip, limit, page } = getPaginationParams(req.query);
+    const total = await Attendance.countDocuments(query);
+    const attendance = await Attendance.find(query)
       .populate("student")
       .populate({
         path: "student",
         populate: { path: "userId", select: "name email" },
-      });
+      })
+      .skip(skip)
+      .limit(limit);
 
     res.status(200).json({
       success: true,
       count: attendance.length,
+      pagination: getPaginationMetadata(total, page, limit),
       attendance,
     });
   } catch (error) {
@@ -290,6 +305,8 @@ exports.getMyFilledAttendance = async (req, res) => {
     if (classId) query.class = classId;
     if (date) query.date = new Date(date).setHours(0, 0, 0, 0);
 
+    const { skip, limit, page } = getPaginationParams(req.query);
+    const total = await Attendance.countDocuments(query);
     const attendance = await Attendance.find(query)
       .populate({
         path: "student",
@@ -297,11 +314,14 @@ exports.getMyFilledAttendance = async (req, res) => {
       })
       .populate("subject", "name")
       .populate("class", "name className")
-      .sort({ date: -1, lectureNumber: -1 });
+      .sort({ date: -1, lectureNumber: -1 })
+      .skip(skip)
+      .limit(limit);
 
     res.status(200).json({
       success: true,
       count: attendance.length,
+      pagination: getPaginationMetadata(total, page, limit),
       attendance,
     });
   } catch (error) {
@@ -581,14 +601,19 @@ exports.getMyLectures = async (req, res) => {
       };
     }
 
+    const { skip, limit, page } = getPaginationParams(req.query);
+    const total = await TeacherAssignment.countDocuments(query);
     const lectures = await TeacherAssignment.find(query)
       .populate("subjectId", "name code")
       .populate("classId", "name className year semester division")
-      .sort({ date: 1, timeSlot: 1 });
+      .sort({ date: 1, timeSlot: 1 })
+      .skip(skip)
+      .limit(limit);
 
     res.status(200).json({
       success: true,
       count: lectures.length,
+      pagination: getPaginationMetadata(total, page, limit),
       lectures,
     });
   } catch (error) {
@@ -863,13 +888,16 @@ exports.getPendingAttendanceLectures = async (req, res) => {
     today.setHours(23, 59, 59, 999);
 
     // All lectures for this teacher (past, today, future)
+    const { skip, limit, page } = getPaginationParams(req.query);
+    const total = await TeacherAssignment.countDocuments({ teacherId: teacher._id });
     const lectures = await TeacherAssignment.find({
       teacherId: teacher._id,
-      // No date filter - fetch all
     })
       .populate("subjectId", "name code")
       .populate("classId", "name className year semester division")
-      .sort({ date: -1, timeSlot: 1 });
+      .sort({ date: -1, timeSlot: 1 })
+      .skip(skip)
+      .limit(limit);
 
     // For each lecture, count students and attendance records
     const enriched = await Promise.all(
@@ -918,6 +946,7 @@ exports.getPendingAttendanceLectures = async (req, res) => {
     res.status(200).json({
       success: true,
       count: enriched.length,
+      pagination: getPaginationMetadata(total, page, limit),
       lectures: enriched,
     });
   } catch (error) {

@@ -2,6 +2,7 @@ const Attendance = require("../models/Attendance.model");
 const Student = require("../models/Student.model");
 const TeacherAssignment = require("../models/TeacherAssignment.model");
 const { isValidObjectId } = require("../utils/validation");
+const { getPaginationParams, getPaginationMetadata } = require("../utils/pagination");
 
 // @desc    Get all lectures for student's class with attendance status
 // @route   GET /api/student/lectures
@@ -23,12 +24,16 @@ exports.getMyLectures = async (req, res) => {
     }
 
     // All scheduled lectures for this student's class
+    const { skip, limit, page } = getPaginationParams(req.query);
+    const totalCount = await TeacherAssignment.countDocuments({ classId: student.class });
     const lectures = await TeacherAssignment.find({ classId: student.class })
       .populate("subjectId", "name code")
       .populate("teacherId", "userId")
       .populate({ path: "teacherId", populate: { path: "userId", select: "name" } })
       .populate("classId", "name className year semester division")
-      .sort({ date: 1, timeSlot: 1 });
+      .sort({ date: 1, timeSlot: 1 })
+      .skip(skip)
+      .limit(limit);
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -74,6 +79,7 @@ exports.getMyLectures = async (req, res) => {
     res.status(200).json({
       success: true,
       count: lecturesWithStatus.length,
+      pagination: getPaginationMetadata(totalCount, page, limit),
       lectures: lecturesWithStatus,
     });
   } catch (error) {
@@ -94,14 +100,20 @@ exports.getMyAttendance = async (req, res) => {
         .json({ success: false, message: "Student profile not found" });
     }
 
-    const attendance = await Attendance.find({ student: student._id })
+    const query = { student: student._id };
+    const { skip, limit, page } = getPaginationParams(req.query);
+    const total = await Attendance.countDocuments(query);
+    const attendance = await Attendance.find(query)
       .populate("subject")
       .populate("class")
-      .sort("-date");
+      .sort("-date")
+      .skip(skip)
+      .limit(limit);
 
     res.status(200).json({
       success: true,
       count: attendance.length,
+      pagination: getPaginationMetadata(total, page, limit),
       attendance,
     });
   } catch (error) {
@@ -125,12 +137,17 @@ exports.getAttendanceBySubject = async (req, res) => {
     if (!isValidObjectId(req.params.subjectId)) {
       return res.status(400).json({ success: false, message: "Invalid Subject ID" });
     }
-    const attendance = await Attendance.find({
+    const query = {
       student: student._id,
       subject: req.params.subjectId,
-    })
+    };
+    const { skip, limit, page } = getPaginationParams(req.query);
+    const totalCount = await Attendance.countDocuments(query);
+    const attendance = await Attendance.find(query)
       .populate("subject")
-      .sort("-date");
+      .sort("-date")
+      .skip(skip)
+      .limit(limit);
 
     const total = attendance.length;
     const present = attendance.filter((a) => a.status === "present").length;
@@ -140,6 +157,8 @@ exports.getAttendanceBySubject = async (req, res) => {
 
     res.status(200).json({
       success: true,
+      count: attendance.length,
+      pagination: getPaginationMetadata(totalCount, page, limit),
       attendance,
       statistics: {
         total,
@@ -174,12 +193,17 @@ exports.getMonthlyAttendance = async (req, res) => {
     const startDate = new Date(year, month - 1, 1);
     const endDate = new Date(year, month, 0);
 
-    const attendance = await Attendance.find({
+    const query = {
       student: student._id,
       date: { $gte: startDate, $lte: endDate },
-    })
+    };
+    const { skip, limit, page } = getPaginationParams(req.query);
+    const totalCount = await Attendance.countDocuments(query);
+    const attendance = await Attendance.find(query)
       .populate("subject")
-      .sort("date");
+      .sort("date")
+      .skip(skip)
+      .limit(limit);
 
     const total = attendance.length;
     const present = attendance.filter((a) => a.status === "present").length;
@@ -190,6 +214,8 @@ exports.getMonthlyAttendance = async (req, res) => {
     res.status(200).json({
       success: true,
       month: `${month}/${year}`,
+      count: attendance.length,
+      pagination: getPaginationMetadata(totalCount, page, limit),
       attendance,
       statistics: {
         total,

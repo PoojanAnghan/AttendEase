@@ -2,186 +2,153 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
+import { PromotionLogDetailsComponent } from '../../../shared/components/promotion-log-details/promotion-log-details.component';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
+import { Pagination } from '../../../core/models/pagination.model';
 
 @Component({
   selector: 'app-promotion-history',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, PaginationComponent],
   template: `
-    <div class="history-container">
-      <h2>Promotion History</h2>
-
-      <div class="filters">
-        <select [(ngModel)]="statusFilter" (change)="loadHistory()" class="form-control">
-          <option value="">All Status</option>
-          <option value="SUCCESS">Success</option>
-          <option value="FAILED">Failed</option>
-        </select>
+    <div class="history-container fade-in">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold mb-0">Promotion History</h2>
       </div>
 
-      <div class="loading" *ngIf="loading">Loading...</div>
-      <div class="error" *ngIf="error">{{ error }}</div>
-
-      <table class="table" *ngIf="!loading && logs.length > 0">
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Admin</th>
-            <th>Source</th>
-            <th>Target</th>
-            <th>Students</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let log of logs" [class.failed]="log.status === 'FAILED'">
-            <td>{{ log.timestamp | date:'short' }}</td>
-            <td>{{ log.adminId?.name }}</td>
-            <td>Y{{ log.sourceFilters?.year }} S{{ log.sourceFilters?.semester }} {{ log.sourceFilters?.division }}</td>
-            <td>Y{{ log.targetConfig?.year }} S{{ log.targetConfig?.semester }} {{ log.targetConfig?.division }}</td>
-            <td>{{ log.studentCount }}</td>
-            <td>
-              <span class="badge" [class.badge-success]="log.status === 'SUCCESS'" [class.badge-error]="log.status === 'FAILED'">
-                {{ log.status }}
-              </span>
-            </td>
-            <td>
-                <button class="btn-sm" (click)="viewDetails(log)">View</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      <div class="no-data" *ngIf="!loading && logs.length === 0">
-        No promotion history found.
+      <div class="card mb-4">
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label">Filter by Status</label>
+              <select [(ngModel)]="statusFilter" (change)="applyFilters()" class="form-select">
+                <option value="">All Status</option>
+                <option value="SUCCESS">Success</option>
+                <option value="FAILED">Failed</option>
+              </select>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <!-- Details Modal -->
-      <div class="modal-backdrop" *ngIf="selectedLog">
-         <div class="modal-content">
+      <div class="loading text-center py-5" *ngIf="loading">
+        <div class="spinner-border text-primary"></div>
+      </div>
+      <div class="alert alert-danger" *ngIf="error">{{ error }}</div>
+
+      <div class="card" *ngIf="!loading && logs.length > 0">
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Date</th>
+                  <th>Admin</th>
+                  <th>Source</th>
+                  <th>Target</th>
+                  <th>Students</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let log of logs" [class.table-danger]="log.status === 'FAILED'">
+                  <td>{{ log.timestamp | date:'MMM d, y, h:mm a' }}</td>
+                  <td>{{ log.adminId?.name }}</td>
+                  <td>
+                    <span class="badge bg-light text-dark border">
+                      Y{{ log.sourceFilters?.year }} S{{ log.sourceFilters?.semester }} {{ log.sourceFilters?.division }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="badge bg-light text-dark border">
+                      Y{{ log.targetConfig?.year }} S{{ log.targetConfig?.semester }} {{ log.targetConfig?.division }}
+                    </span>
+                  </td>
+                  <td>{{ log.studentCount }}</td>
+                  <td>
+                    <span class="badge" [class.bg-success]="log.status === 'SUCCESS'" [class.bg-danger]="log.status === 'FAILED'">
+                      {{ log.status }}
+                    </span>
+                  </td>
+                  <td>
+                      <button class="btn btn-sm btn-outline-primary" (click)="viewDetails(log)">
+                        <i class="bi bi-eye me-1"></i>View
+                      </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          
+          <app-pagination 
+            [pagination]="pagination" 
+            (pageChange)="onPageChange($event)">
+          </app-pagination>
+        </div>
+      </div>
+
+      <div class="text-center py-5" *ngIf="!loading && logs.length === 0">
+        <i class="bi bi-clock-history text-muted" style="font-size: 3rem"></i>
+        <p class="mt-3 text-muted">No promotion history found.</p>
+      </div>
+
+      <!-- Details Modal (Simplified version of original logic or keep same) -->
+      <div class="modal fade" [class.show]="selectedLog" [style.display]="selectedLog ? 'block' : 'none'" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+          <div class="modal-content" *ngIf="selectedLog">
             <div class="modal-header">
-                <h3>Promotion Details</h3>
-                <button class="btn-close" (click)="closeDetails()">×</button>
+                <h5 class="modal-title fw-bold">Promotion Details</h5>
+                <button type="button" class="btn-close" (click)="closeDetails()"></button>
             </div>
-            
-            <p><strong>Promoted By:</strong> {{ selectedLog.adminId?.name }} ({{ selectedLog.timestamp | date:'medium' }})</p>
-            
-            <h4>Student List ({{ selectedLog.studentCount }})</h4>
-            <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
-                <table class="table table-sm">
-                    <thead>
-                        <tr>
-                            <th>Roll Number</th>
-                            <th>Name</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr *ngFor="let s of selectedLog.studentIds">
-                             <td>{{ s.rollNumber }}</td>
-                             <td>{{ s.userId?.name || 'N/A' }}</td>
-                        </tr>
-                    </tbody>
-                </table>
+            <div class="modal-body">
+              <div class="row mb-3">
+                <div class="col-md-6">
+                  <p class="mb-1 text-muted">Promoted By</p>
+                  <p class="fw-bold">{{ selectedLog.adminId?.name }}</p>
+                </div>
+                <div class="col-md-6">
+                  <p class="mb-1 text-muted">Date & Time</p>
+                  <p class="fw-bold">{{ selectedLog.timestamp | date:'medium' }}</p>
+                </div>
+              </div>
+              
+              <h6 class="fw-bold mb-3">Student List ({{ selectedLog.studentCount }})</h6>
+              <div class="table-responsive" style="max-height: 400px;">
+                  <table class="table table-sm table-striped border">
+                      <thead class="bg-light">
+                          <tr>
+                              <th>Roll Number</th>
+                              <th>Name</th>
+                          </tr>
+                      </thead>
+                      <tbody>
+                          <tr *ngFor="let s of selectedLog.studentIds">
+                               <td>{{ s.rollNumber }}</td>
+                               <td>{{ s.userId?.name || 'N/A' }}</td>
+                          </tr>
+                      </tbody>
+                  </table>
+              </div>
             </div>
-            
-            <div style="margin-top: 15px; text-align: right;">
-                <button class="btn-sm" (click)="closeDetails()">Close</button>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" (click)="closeDetails()">Close</button>
             </div>
-         </div>
+          </div>
+        </div>
       </div>
+      <div class="modal-backdrop fade" [class.show]="selectedLog" *ngIf="selectedLog"></div>
     </div>
   `,
   styles: [`
     .history-container {
-      padding: 20px;
+      padding: 1.5rem;
     }
-    .filters {
-      margin-bottom: 20px;
+    .hover-card {
+      transition: transform 0.2s;
     }
-    .form-control {
-      padding: 8px;
-      border: 1px solid #ddd;
-      border-radius: 4px;
-      max-width: 200px;
-    }
-    .table {
-      width: 100%;
-      border-collapse: collapse;
-      background: white;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-    }
-    .table th, .table td {
-      padding: 12px;
-      text-align: left;
-      border-bottom: 1px solid #ddd;
-    }
-    .table th {
-      background: #f8f9fa;
-      font-weight: 600;
-    }
-    .table tr.failed {
-      background: #f8d7da;
-    }
-    .badge {
-      padding: 4px 8px;
-      border-radius: 4px;
-      font-size: 12px;
-    }
-    .badge-success {
-      background: #d4edda;
-      color: #155724;
-    }
-    .badge-error {
-      background: #f8d7da;
-      color: #721c24;
-    }
-    .loading, .error, .no-data {
-      padding: 20px;
-      text-align: center;
-    }
-    .modal-backdrop {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(0,0,0,0.5);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      z-index: 1000;
-    }
-    .modal-content {
-      background: white;
-      padding: 20px;
-      border-radius: 8px;
-      width: 80%;
-      max-width: 800px;
-      max-height: 90vh;
-      overflow-y: auto;
-      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-    }
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 15px;
-    }
-    .btn-close {
-      background: none;
-      border: none;
-      font-size: 1.5rem;
-      cursor: pointer;
-    }
-    .btn-sm {
-      padding: 4px 8px;
-      font-size: 12px;
-      background: #007bff;
-      color: white;
-      border: none;
-      border-radius: 4px;
-      cursor: pointer;
+    .hover-card:hover {
+      transform: translateY(-5px);
     }
   `]
 })
@@ -190,6 +157,9 @@ export class PromotionHistoryComponent implements OnInit {
   loading: boolean = false;
   error: string = '';
   statusFilter: string = '';
+  pagination?: Pagination;
+  currentPage = 1;
+  pageSize = 50;
 
   selectedLog: any = null;
 
@@ -204,16 +174,19 @@ export class PromotionHistoryComponent implements OnInit {
     this.error = '';
     this.selectedLog = null;
 
-    const filters: any = {};
+    const params: any = {};
     if (this.statusFilter) {
-      filters.status = this.statusFilter;
+      params.status = this.statusFilter;
     }
+    params.page = this.currentPage;
+    params.limit = this.pageSize;
 
-    this.adminService.getPromotionHistory(filters).subscribe({
+    this.adminService.getPromotionHistory(params).subscribe({
       next: (res) => {
         this.loading = false;
         if (res.success) {
           this.logs = res.logs;
+          this.pagination = res.pagination;
         }
       },
       error: (err) => {
@@ -221,6 +194,16 @@ export class PromotionHistoryComponent implements OnInit {
         this.error = err.error?.message || 'Error loading history';
       }
     });
+  }
+
+  applyFilters(): void {
+    this.currentPage = 1;
+    this.loadHistory();
+  }
+
+  onPageChange(page: number): void {
+    this.currentPage = page;
+    this.loadHistory();
   }
 
   viewDetails(log: any): void {

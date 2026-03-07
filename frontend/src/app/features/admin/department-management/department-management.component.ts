@@ -3,12 +3,14 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
 import { DepartmentFormComponent } from '../../../shared/components/department-form/department-form.component';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
+import { Pagination } from '../../../core/models/pagination.model';
 
 
 @Component({
     selector: 'app-department-management',
     standalone: true,
-    imports: [CommonModule, FormsModule, DepartmentFormComponent],
+    imports: [CommonModule, FormsModule, DepartmentFormComponent, PaginationComponent],
 
     templateUrl: './department-management.component.html',
     styleUrls: ['./department-management.component.css']
@@ -21,6 +23,9 @@ export class DepartmentManagementComponent implements OnInit {
     searchText = '';
     filterStatus = ''; // '' (all), 'active', 'inactive'
     loading = false;
+    pagination?: Pagination;
+    currentPage = 1;
+    pageSize = 50;
 
 
     // Selection
@@ -50,11 +55,14 @@ export class DepartmentManagementComponent implements OnInit {
         const params: any = {};
         if (this.searchText) params.search = this.searchText;
         if (this.filterStatus) params.status = this.filterStatus;
+        params.page = this.currentPage;
+        params.limit = this.pageSize;
 
         this.adminService.getAllDepartments(params).subscribe({
             next: (res) => {
                 this.departments = res.departments || [];
                 this.filteredDepartments = [...this.departments];
+                this.pagination = res.pagination;
                 this.loading = false;
             },
             error: (err: any) => {
@@ -65,6 +73,12 @@ export class DepartmentManagementComponent implements OnInit {
     }
 
     applyFilters(): void {
+        this.currentPage = 1;
+        this.loadDepartments();
+    }
+
+    onPageChange(page: number): void {
+        this.currentPage = page;
         this.loadDepartments();
     }
 

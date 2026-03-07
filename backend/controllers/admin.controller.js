@@ -9,6 +9,7 @@ const Department = require("../models/Department.model");
 const Course = require("../models/Course.model");
 const Counter = require("../models/Counter.model");
 const { isValidObjectId } = require("../utils/validation");
+const { getPaginationParams, getPaginationMetadata } = require("../utils/pagination");
 
 /**
  * Generate a gap-filling roll number as a plain sequential number (1, 2, 3...)
@@ -119,12 +120,18 @@ exports.getAllCourses = async (req, res) => {
       }
     }
 
+    const { skip, limit, page } = getPaginationParams(req.query);
+
+    const total = await Course.countDocuments(query);
     const courses = await Course.find(query)
-      .populate("department", "name code");
+      .populate("department", "name code")
+      .skip(skip)
+      .limit(limit);
 
     res.status(200).json({
       success: true,
       count: courses.length,
+      pagination: getPaginationMetadata(total, page, limit),
       courses,
     });
   } catch (error) {
@@ -218,10 +225,18 @@ exports.deleteCourse = async (req, res) => {
 // @access  Private/Admin
 exports.getAllUsers = async (req, res) => {
   try {
-    const users = await User.find({ institute: req.institute }).select("-password");
+    const { skip, limit, page } = getPaginationParams(req.query);
+
+    const total = await User.countDocuments({ institute: req.institute });
+    const users = await User.find({ institute: req.institute })
+      .select("-password")
+      .skip(skip)
+      .limit(limit);
+
     res.status(200).json({
       success: true,
       count: users.length,
+      pagination: getPaginationMetadata(total, page, limit),
       users,
     });
   } catch (error) {
@@ -400,15 +415,21 @@ exports.getAllStudents = async (req, res) => {
       ];
     }
 
+    const { skip, limit, page } = getPaginationParams(req.query);
+
+    const total = await Student.countDocuments(studentQuery);
     const students = await Student.find(studentQuery)
       .populate("userId", "name email phone isActive")
       .populate("class")
       .populate("department", "name")
-      .populate("course", "name code");
+      .populate("course", "name code")
+      .skip(skip)
+      .limit(limit);
 
     res.status(200).json({
       success: true,
       count: students.length,
+      pagination: getPaginationMetadata(total, page, limit),
       students,
     });
   } catch (error) {
@@ -671,15 +692,21 @@ exports.createTeacher = async (req, res) => {
 // @access  Private/Admin
 exports.getAllTeachers = async (req, res) => {
   try {
+    const { skip, limit, page } = getPaginationParams(req.query);
+
+    const total = await Teacher.countDocuments({ institute: req.institute });
     const teachers = await Teacher.find({ institute: req.institute })
       .populate("userId", "name email phone isActive")
       .populate("subjects")
       .populate("department", "name")
-      .populate("course", "name code");
+      .populate("course", "name code")
+      .skip(skip)
+      .limit(limit);
 
     res.status(200).json({
       success: true,
       count: teachers.length,
+      pagination: getPaginationMetadata(total, page, limit),
       teachers,
     });
   } catch (error) {
@@ -841,14 +868,20 @@ exports.getAllClasses = async (req, res) => {
       query.isActive = true;
     }
 
+    const { skip, limit, page } = getPaginationParams(req.query);
+
+    const total = await Class.countDocuments(query);
     const classes = await Class.find(query)
       .populate("department", "name code")
       .populate("course", "name code")
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit);
 
     res.status(200).json({
       success: true,
       count: classes.length,
+      pagination: getPaginationMetadata(total, page, limit),
       classes,
     });
   } catch (error) {
@@ -1102,14 +1135,20 @@ exports.deleteSubject = async (req, res) => {
 // @access  Private/Admin
 exports.getAllSubjects = async (req, res) => {
   try {
+    const { skip, limit, page } = getPaginationParams(req.query);
+
+    const total = await Subject.countDocuments({ institute: req.institute });
     const subjects = await Subject.find({ institute: req.institute })
       .populate("classes")
       .populate("department", "name")
-      .populate("course", "name code");
+      .populate("course", "name code")
+      .skip(skip)
+      .limit(limit);
 
     res.status(200).json({
       success: true,
       count: subjects.length,
+      pagination: getPaginationMetadata(total, page, limit),
       subjects,
     });
   } catch (error) {
@@ -1322,6 +1361,9 @@ exports.getAllTeacherAssignments = async (req, res) => {
       filter.date = d;
     }
 
+    const { skip, limit, page } = getPaginationParams(req.query);
+
+    const total = await TeacherAssignment.countDocuments(filter);
     const assignments = await TeacherAssignment.find(filter)
       .populate({
         path: "teacherId",
@@ -1329,11 +1371,14 @@ exports.getAllTeacherAssignments = async (req, res) => {
       })
       .populate("subjectId")
       .populate("classId")
-      .sort({ date: 1, timeSlot: 1 });
+      .sort({ date: 1, timeSlot: 1 })
+      .skip(skip)
+      .limit(limit);
 
     res.status(200).json({
       success: true,
       count: assignments.length,
+      pagination: getPaginationMetadata(total, page, limit),
       assignments,
     });
   } catch (error) {
@@ -1426,10 +1471,18 @@ exports.getAllDepartments = async (req, res) => {
       ];
     }
 
-    const departments = await Department.find(filter).sort({ name: 1 });
+    const departmentsCount = await Department.countDocuments(filter);
+    const { skip, limit, page } = getPaginationParams(req.query);
+
+    const departments = await Department.find(filter)
+      .sort({ name: 1 })
+      .skip(skip)
+      .limit(limit);
+
     res.status(200).json({
       success: true,
       count: departments.length,
+      pagination: getPaginationMetadata(departmentsCount, page, limit),
       departments,
     });
   } catch (error) {
