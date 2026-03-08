@@ -8,78 +8,63 @@
             </div>
             <div class="modal-body">
                 <form>
+                    <!-- Select Department -->
                     <div class="mb-3">
-                        <label class="form-label">Class Name <small class="text-muted">(Optional)</small></label>
-                        <input type="text" class="form-control" name="name" [(ngModel)]="classForm.name"
-                            #className="ngModel" pattern="^[A-Za-z0-9_-]+$"
-                            placeholder="Leave empty to auto-generate (e.g. BCA-Y1-S1-A-2025-2026)"
-                            (blur)="validateClassUniqueness()" />
-
-                        <div class="text-danger mt-1" *ngIf="className.invalid && className.touched">
-                            Only letters, numbers, underscore (_) and hyphen (-) are allowed.
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Course</label>
-                        <select class="form-select" [(ngModel)]="classForm.course" name="course"
-                            (change)="onCourseChange()" required>
-                            <option value="">Select Course</option>
-                            <option *ngFor="let course of courses" [value]="course._id">
-                                {{ course.name }} ({{ course.code }})
-                            </option>
+                        <label class="form-label">Select Department</label>
+                        <select class="form-select" [(ngModel)]="classForm.department" (change)="onDepartmentChange()" name="department" required>
+                            <option value="">Select Department</option>
+                            <option *ngFor="let dept of departments" [value]="dept._id">{{ dept.name }}</option>
                         </select>
                     </div>
 
+                    <!-- Select Course -->
                     <div class="mb-3">
-                        <label class="form-label">Department</label>
-                        <input type="text" class="form-control" [value]="getDepartmentName()" disabled readonly
-                            placeholder="Auto-selected based on Course">
+                        <label class="form-label">Select Course</label>
+                        <select class="form-select" [(ngModel)]="classForm.course" (change)="onCourseChange()" name="course" [disabled]="!classForm.department" required>
+                            <option value="">Select Course</option>
+                            <option *ngFor="let course of filteredCourses" [value]="course._id">{{ course.name }} ({{ course.code }})</option>
+                        </select>
                     </div>
+
                     <div class="row">
+                        <!-- Select Year -->
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Year</label>
-                            <select class="form-select" [(ngModel)]="classForm.year" name="year"
-                                (change)="onYearChange(classForm.year)">
-                                <option [value]="1">1st Year</option>
-                                <option [value]="2">2nd Year</option>
-                                <option [value]="3">3rd Year</option>
-                                <option [value]="4">4th Year</option>
+                            <label class="form-label">Select Year</label>
+                            <select class="form-select" [(ngModel)]="classForm.year" (change)="onYearChange(classForm.year)" name="year" [disabled]="!classForm.course" required>
+                                <option [value]="0">Select Year</option>
+                                <option *ngFor="let yr of allowedYears" [value]="yr">{{ yr }}</option>
                             </select>
                         </div>
+                        <!-- Select Semester -->
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Semester</label>
-                            <select class="form-select" [(ngModel)]="classForm.semester" name="semester"
-                                (change)="validateClassUniqueness()">
-                                <option *ngFor="let sem of allowedSemesters" [value]="sem">
-                                    Sem {{ sem }}
-                                </option>
+                            <label class="form-label">Select Semester</label>
+                            <select class="form-select" [(ngModel)]="classForm.semester" (change)="onSemesterChange()" name="semester" [disabled]="!classForm.year || classForm.year === 0" required>
+                                <option [value]="0">Select Semester</option>
+                                <option *ngFor="let sem of allowedSemesters" [value]="sem">{{ sem }}</option>
                             </select>
                         </div>
                     </div>
 
+                    <!-- Division Name -->
                     <div class="mb-3">
-                        <label class="form-label">Division</label>
-                        <input type="text" class="form-control" name="division" [(ngModel)]="classForm.division"
-                            #division="ngModel" required pattern="^[A-Za-z, ]+$" placeholder="e.g. A, B, C"
-                            (blur)="formatDivision(); validateClassUniqueness()" />
-
-                        <div class="text-danger mt-1" *ngIf="division.invalid && division.touched">
-                            Only letters, comma (,) and spaces are allowed.
-                        </div>
+                        <label class="form-label">Division Name</label>
+                        <input type="text" class="form-control" [(ngModel)]="classForm.division" (input)="updateClassName()" name="division" placeholder="e.g. A" required>
                     </div>
 
+                    <!-- Academic Year -->
                     <div class="mb-3">
                         <label class="form-label">Academic Year</label>
-                        <select class="form-select" [(ngModel)]="classForm.academicYear" name="academicYear"
-                            (change)="validateClassUniqueness()" required>
-                            <option *ngFor="let year of academicYears" [value]="year">
-                                {{ year }}
-                            </option>
-                        </select>
+                        <input type="text" class="form-control" [(ngModel)]="classForm.academicYear" name="academicYear" (input)="updateClassName()" placeholder="e.g. 2024-2025" required>
                     </div>
 
-                    <div class="alert" [class.alert-danger]="classValidationError.startsWith('Error')"
-                        [class.alert-warning]="!classValidationError.startsWith('Error')" *ngIf="classValidationError">
+                    <!-- Class Name (Auto-generated) -->
+                    <div class="mb-3">
+                        <label class="form-label">Class Name (Auto-generated)</label>
+                        <input type="text" class="form-control" [value]="classForm.name" name="className" readonly placeholder="Auto-generated name">
+                        <small class="text-muted">Format: course_code – year/semester – division</small>
+                    </div>
+
+                    <div *ngIf="classValidationError" class="alert alert-danger py-2 small mb-3">
                         {{ classValidationError }}
                     </div>
                 </form>
@@ -87,7 +72,7 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
                 <button type="button" class="btn btn-primary" (click)="saveClass()"
-                    [disabled]="(classForm.name && !className.valid) || !division.valid || !!classValidationError">
+                    [disabled]="!classForm.course || !classForm.year || !classForm.semester || !classForm.division || !!classValidationError">
                     {{ isEdit ? 'Update' : 'Save' }} Class
                 </button>
             </div>

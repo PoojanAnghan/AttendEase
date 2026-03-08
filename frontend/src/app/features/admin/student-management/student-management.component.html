@@ -37,14 +37,6 @@
           </select>
         </div>
         <div class="col-md-1">
-          <label class="form-label">Division</label>
-          <select class="form-select" [(ngModel)]="filterDivision" (ngModelChange)="onFilterChange('division')">
-            <option value="">All</option>
-            <option value="none">None</option>
-            <option *ngFor="let div of filteredDivisionsOptions" [value]="div">{{ div }}</option>
-          </select>
-        </div>
-        <div class="col-md-1">
           <label class="form-label">Year</label>
           <select class="form-select" [(ngModel)]="filterYear" (ngModelChange)="onFilterChange('year')">
             <option value="">All</option>
@@ -52,6 +44,14 @@
             <option *ngFor="let y of filteredYearsOptions" [value]="y">
               {{ y === 1 ? 'FY' : y === 2 ? 'SY' : y === 3 ? 'TY' : 'LY' }}
             </option>
+          </select>
+        </div>
+        <div class="col-md-1">
+          <label class="form-label">Division</label>
+          <select class="form-select" [(ngModel)]="filterDivision" (ngModelChange)="onFilterChange('division')">
+            <option value="">All</option>
+            <option value="none">None</option>
+            <option *ngFor="let div of filteredDivisionsOptions" [value]="div">{{ div }}</option>
           </select>
         </div>
         <div class="col-md-1">

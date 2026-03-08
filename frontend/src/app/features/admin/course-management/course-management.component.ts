@@ -52,28 +52,39 @@ export class CourseManagementComponent implements OnInit {
     loadCourses(): void {
         this.isLoading = true;
         const params: any = {};
-        // Add existing filters to params
         if (this.deptFilter) params.department = this.deptFilter;
         params.page = this.currentPage;
         params.limit = this.pageSize;
 
         this.adminService.getAllCourses(params).subscribe({
-            next: (res) => {
+            next: (res: any) => {
                 this.courses = res.courses || [];
-                this.filteredCourses = [...this.courses];
+                this.applySearchFilter();
                 this.pagination = res.pagination;
                 this.isLoading = false;
             },
-            error: (err) => {
+            error: (err: any) => {
                 console.error('Error loading courses:', err);
                 this.isLoading = false;
             }
         });
     }
 
+    applySearchFilter(): void {
+        if (!this.searchQuery) {
+            this.filteredCourses = [...this.courses];
+        } else {
+            const query = this.searchQuery.toLowerCase();
+            this.filteredCourses = this.courses.filter(c => 
+                c.name.toLowerCase().includes(query) || 
+                c.code.toLowerCase().includes(query)
+            );
+        }
+        this.updateSelectAllState();
+    }
+
     applyFilter(): void {
-        this.currentPage = 1;
-        this.loadCourses();
+        this.applySearchFilter();
         this.clearSelection();
     }
 
@@ -127,7 +138,7 @@ export class CourseManagementComponent implements OnInit {
                         this.showToast(`Course "${courseName}" deleted successfully!`, 'success');
                         this.loadCourses();
                     },
-                    error: (err) => {
+                    error: (err: any) => {
                         console.error('Error deleting course:', err);
                         this.showToast(err.error?.message || 'Error deleting course', 'error');
                     }

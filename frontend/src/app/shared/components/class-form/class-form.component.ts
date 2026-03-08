@@ -18,7 +18,11 @@ export class ClassFormComponent implements OnInit {
     isEdit = false;
     currentClassId = '';
     academicYears: string[] = [];
-    courses: any[] = [];
+    departments: any[] = [];
+    filteredCourses: any[] = [];
+    allowedYears: number[] = [];
+    allowedSemesters: number[] = [];
+    courses: any[] = []; // Base list of all courses
     classes: any[] = [];
     classValidationError: string = '';
 
@@ -32,21 +36,16 @@ export class ClassFormComponent implements OnInit {
         name: '',
         course: '',
         department: '',
-        year: 1,
-        semester: 1,
+        year: 0,
+        semester: 0,
         division: '',
         academicYear: `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`
     };
 
-    allowedSemesters: number[] = [1, 2];
-
     constructor(private adminService: AdminService) { }
 
     ngOnInit(): void {
-        const currentYear = new Date().getFullYear();
-        for (let i = currentYear - 5; i <= currentYear + 5; i++) {
-            this.academicYears.push(`${i}-${i + 1}`);
-        }
+        this.loadDepartments();
         this.loadCourses();
     }
 
@@ -70,26 +69,46 @@ export class ClassFormComponent implements OnInit {
     }
 
     loadCourses(): void {
-        if (this.courses.length === 0) {
-            this.adminService.getAllCourses({ activeOnly: true }).subscribe({
-                next: (res) => {
-                    this.courses = res.courses || [];
-                },
-                error: (err) => console.error('Error loading courses:', err)
-            });
-        }
+        this.adminService.getAllCourses({ activeOnly: true }).subscribe({
+            next: (res: any) => {
+                this.courses = res.courses || [];
+            },
+            error: (err: any) => console.error('Error loading courses:', err)
+        });
+    }
+
+    loadDepartments(): void {
+        this.adminService.getAllDepartments().subscribe({
+            next: (res: any) => {
+                this.departments = res.departments || [];
+            },
+            error: (err: any) => console.error('Error loading departments:', err)
+        });
+    }
+
+    onDepartmentChange(): void {
+        this.filteredCourses = this.courses.filter(c => 
+            (c.department?._id || c.department) === this.classForm.department
+        );
+        this.classForm.course = '';
+        this.classForm.year = 0;
+        this.classForm.semester = 0;
+        this.allowedYears = [];
+        this.allowedSemesters = [];
+        this.updateClassName();
     }
 
     onCourseChange(): void {
-        const courseId = this.classForm.course;
-        const selectedCourse = this.courses.find(c => c._id === courseId);
-
+        const selectedCourse = this.courses.find(c => c._id === this.classForm.course);
         if (selectedCourse) {
-            const deptId = typeof selectedCourse.department === 'object' ? selectedCourse.department._id : selectedCourse.department;
-            this.classForm.department = deptId;
+            this.allowedYears = Array.from({ length: selectedCourse.duration || 3 }, (_, i) => i + 1);
+            this.classForm.year = 0;
+            this.classForm.semester = 0;
+            this.allowedSemesters = [];
         } else {
-            this.classForm.department = '';
+            this.allowedYears = [];
         }
+        this.updateClassName();
     }
 
     formatDivision(): void {
@@ -119,39 +138,54 @@ export class ClassFormComponent implements OnInit {
     }
 
     resetForm(): void {
-        const currentYear = new Date().getFullYear();
         this.classForm = {
             name: '',
             course: '',
             department: '',
-            year: 1,
-            semester: 1,
+            year: 0,
+            semester: 0,
             division: '',
-            academicYear: `${currentYear}-${currentYear + 1}`
+            academicYear: `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`
         };
+        this.allowedYears = [];
+        this.allowedSemesters = [];
+        this.classValidationError = '';
     }
 
     onYearChange(year: number): void {
-        const map: Record<number, number[]> = {
-            1: [1, 2],
-            2: [3, 4],
-            3: [5, 6],
-            4: [7, 8],
-        };
-
-        this.allowedSemesters = map[year] || [];
-        if (!this.allowedSemesters.includes(this.classForm.semester)) {
-            this.classForm.semester = this.allowedSemesters[0];
+        if (!year) {
+            this.allowedSemesters = [];
+            return;
         }
+        // Year 1: Sem 1, 2
+        // Year 2: Sem 3, 4
+        // Year 3: Sem 5, 6
+        // Year 4: Sem 7, 8
+        const s1 = (year * 2) - 1;
+        const s2 = year * 2;
+        this.allowedSemesters = [s1, s2];
+        
+        if (!this.allowedSemesters.includes(this.classForm.semester)) {
+            this.classForm.semester = 0;
+        }
+        this.updateClassName();
+    }
+
+    onSemesterChange(): void {
+        this.updateClassName();
+    }
+
+    updateClassName(): void {
+        this.classForm.name = this.generateClassName();
         this.validateClassUniqueness();
     }
 
     loadClasses(): void {
         this.adminService.getAllClasses(true).subscribe({
-            next: (res) => {
+            next: (res: any) => {
                 this.classes = res.classes || [];
             },
-            error: (err) => console.error('Error loading classes:', err)
+            error: (err: any) => console.error('Error loading classes:', err)
         });
     }
 
@@ -206,13 +240,13 @@ export class ClassFormComponent implements OnInit {
     }
 
     generateClassName(): string {
-        if (!this.classForm.course || !this.classForm.year || !this.classForm.semester || !this.classForm.division || !this.classForm.academicYear) {
+        if (!this.classForm.course || !this.classForm.year || !this.classForm.semester || !this.classForm.division) {
             return '';
         }
         const course = this.courses.find(c => c._id === this.classForm.course);
         const courseCode = course ? (course.code || 'CODE') : 'CODE';
-        // Format: BCA-Y3-S6-A-2027-2028
-        return `${courseCode}-Y${this.classForm.year}-S${this.classForm.semester}-${this.classForm.division.trim()}-${this.classForm.academicYear}`;
+        // Format: BCA – 1/2 – A
+        return `${courseCode} – ${this.classForm.year}/${this.classForm.semester} – ${this.classForm.division.trim()}`;
     }
 
     saveClass(): void {
@@ -241,7 +275,7 @@ export class ClassFormComponent implements OnInit {
                 next: () => {
                     this.handleCascadingUpdates();
                 },
-                error: (err) => {
+                error: (err: any) => {
                     console.error(err);
                     this.showToast(err.error?.message || 'Error updating class', 'error');
                 }
@@ -253,7 +287,7 @@ export class ClassFormComponent implements OnInit {
                     this.save.emit();
                     this.showToast(`Class "${this.classForm.name}" created successfully!`, 'success');
                 },
-                error: (err) => {
+                error: (err: any) => {
                     console.error('Error creating class:', err);
                     this.showToast(err.error?.message || 'Error creating class', 'error');
                 }
@@ -263,7 +297,7 @@ export class ClassFormComponent implements OnInit {
 
     handleCascadingUpdates(): void {
         this.adminService.getAllStudents().subscribe({
-            next: (res) => {
+            next: (res: any) => {
                 const studentsInClass = (res.students || []).filter(
                     (s: any) => s.class?._id === this.currentClassId
                 );
@@ -285,7 +319,7 @@ export class ClassFormComponent implements OnInit {
                                     this.save.emit();
                                 }
                             },
-                            error: (err) => {
+                            error: (err: any) => {
                                 console.error('Error updating students:', err);
                                 updatedCount++;
                                 if (updatedCount === studentsInClass.length) {
@@ -302,7 +336,7 @@ export class ClassFormComponent implements OnInit {
                     this.showToast(`Class "${this.classForm.name}" updated successfully!`, 'success');
                 }
             },
-            error: (err) => {
+            error: (err: any) => {
                 console.error(err);
                 this.showModal = false;
                 this.save.emit();
