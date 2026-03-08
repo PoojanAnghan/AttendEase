@@ -63,8 +63,8 @@ const promotionLogSchema = new mongoose.Schema(
                     type: mongoose.Schema.Types.ObjectId,
                     ref: "Student",
                 },
-                oldRollNumber: String,
-                newRollNumber: String,
+                oldRollNumber: Number,
+                newRollNumber: Number,
             },
         ],
         graduatedStudentIds: [

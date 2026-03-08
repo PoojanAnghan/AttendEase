@@ -42,7 +42,7 @@ export class StudentFormComponent implements OnInit {
         email: '',
         password: '',
         phone: '',
-        rollNumber: '',
+        rollNumber: null as number | null,
         classId: '', // The final result
         department: '', // Selected Dept ID
         course: '',     // Selected Course ID
@@ -115,7 +115,7 @@ export class StudentFormComponent implements OnInit {
             email: student.userId?.email || '',
             password: student.plainPassword || '',
             phone: student.userId?.phone || '',
-            rollNumber: student.rollNumber || '',
+            rollNumber: student.rollNumber || null,
             classId: student.class?._id || '',
             department: deptId || '',
             course: courseId || '',
@@ -135,7 +135,7 @@ export class StudentFormComponent implements OnInit {
         if (this.studentForm.division) this.onDivisionChange(true);
 
         // Ensure the roll number wasn't overridden locally by cascades
-        this.studentForm.rollNumber = student.rollNumber || '';
+        this.studentForm.rollNumber = student.rollNumber || null;
     }
 
     resetForm(): void {
@@ -145,7 +145,7 @@ export class StudentFormComponent implements OnInit {
             email: '',
             password: '',
             phone: '',
-            rollNumber: '',
+            rollNumber: null,
             classId: '',
             department: '',
             course: '',

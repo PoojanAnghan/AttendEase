@@ -63,33 +63,11 @@ const generateNewRollNumber = async (courseId, year, semester, division, institu
     });
 
     if (!targetClass) {
-        // If class doesn't exist yet, start at 1
-        return "1";
+        return 1;
     }
 
-    // Fetch all existing roll numbers in the target class
-    const existing = await Student.find(
-        { class: targetClass._id, institute: instituteId },
-        { rollNumber: 1 }
-    ).lean();
-
-    // Parse as integers, ignore non-numeric
-    const usedNumbers = existing
-        .map(s => parseInt(s.rollNumber, 10))
-        .filter(n => !isNaN(n) && n > 0)
-        .sort((a, b) => a - b);
-
-    // Find the first gap starting from 1
-    let nextNum = 1;
-    for (const num of usedNumbers) {
-        if (num === nextNum) {
-            nextNum++;
-        } else if (num > nextNum) {
-            break;
-        }
-    }
-
-    return String(nextNum);
+    const count = await Student.countDocuments({ class: targetClass._id, institute: instituteId });
+    return count + 1;
 };
 
 // Helper: Check if student is graduating

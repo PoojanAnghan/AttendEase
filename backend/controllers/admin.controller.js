@@ -22,29 +22,28 @@ const { getPaginationParams, getPaginationMetadata } = require("../utils/paginat
  *   4. If no gap, use max + 1
  */
 const generateRollNumber = async (classId, instituteId) => {
-  // Fetch all existing roll numbers in this class + institute
-  const existing = await Student.find(
-    { class: classId, institute: instituteId },
-    { rollNumber: 1 }
-  ).lean();
+  if (!classId) return 1; // Unassigned students start at 1 if no class
 
-  // Parse as integers, ignore non-numeric
-  const usedNumbers = existing
-    .map(s => parseInt(s.rollNumber, 10))
-    .filter(n => !isNaN(n) && n > 0)
-    .sort((a, b) => a - b);
+  const count = await Student.countDocuments({ class: classId, institute: instituteId });
+  return count + 1;
+};
 
-  // Find the first gap starting from 1
-  let nextNum = 1;
-  for (const num of usedNumbers) {
-    if (num === nextNum) {
-      nextNum++;
-    } else if (num > nextNum) {
-      break;
+/**
+ * Re-order roll numbers for all students in a class to ensure strict 1..N sequence.
+ * Call this after deletion or when a student moves out of a class.
+ */
+const reorderRollNumbers = async (classId, instituteId) => {
+  if (!classId) return;
+
+  const students = await Student.find({ class: classId, institute: instituteId })
+    .sort({ rollNumber: 1, createdAt: 1 });
+
+  for (let i = 0; i < students.length; i++) {
+    const newRoll = i + 1;
+    if (students[i].rollNumber !== newRoll) {
+      await Student.findByIdAndUpdate(students[i]._id, { rollNumber: newRoll });
     }
   }
-
-  return String(nextNum);
 };
 
 // ... existing code ...
@@ -306,13 +305,14 @@ exports.createStudent = async (req, res) => {
         finalRollNumber = await generateRollNumber(classId, req.institute);
       } else {
         // Last resort: count all students in institute + 1
-        const count = await Student.countDocuments({ institute: req.institute });
-        finalRollNumber = String(count + 1);
+        finalRollNumber = count + 1;
       }
+    } else {
+      finalRollNumber = parseInt(finalRollNumber, 10);
     }
 
     // Auto-generate default password if not provided (format: rollNumber(padded)123)
-    const prefix = finalRollNumber.toLowerCase().padStart(3, '0');
+    const prefix = String(finalRollNumber).toLowerCase().padStart(3, '0');
     const finalPassword = password || `${prefix}123`;
 
     // Create user account
@@ -407,12 +407,18 @@ exports.getAllStudents = async (req, res) => {
 
       const userIds = users.map(u => u._id);
 
-      // Add to student query: 
-      // Match EITHER (userId in found users) OR (rollNumber matches regex)
-      studentQuery.$or = [
-        { userId: { $in: userIds } },
-        { rollNumber: searchRegex }
-      ];
+      const orFilters = [
+        { userId: { $in: userIds.length > 0 ? userIds : undefined } },
+        { rollNumber: isNumericSearch ? Number(search) : undefined }
+      ].filter(item => (item.userId && item.userId.$in) || item.rollNumber !== undefined);
+
+      if (orFilters.length > 0) {
+        studentQuery.$or = orFilters;
+      } else if (search) {
+        // If there's a search term but no users found and it's not numeric, 
+        // we should still ensure it matches nothing rather than everything.
+        studentQuery._id = null; 
+      }
     }
 
     const { skip, limit, page } = getPaginationParams(req.query);
@@ -423,6 +429,7 @@ exports.getAllStudents = async (req, res) => {
       .populate("class")
       .populate("department", "name")
       .populate("course", "name code")
+      .sort({ class: 1, rollNumber: 1 })
       .skip(skip)
       .limit(limit);
 
@@ -512,8 +519,7 @@ exports.updateStudent = async (req, res) => {
       });
     }
 
-    // Update Student fields
-    if (rollNumber !== undefined) student.rollNumber = rollNumber;
+    const oldClassId = student.class ? student.class.toString() : null;
     if (isActive !== undefined) student.isActive = isActive;
 
     // Handle Class and Department assignment
@@ -547,6 +553,19 @@ exports.updateStudent = async (req, res) => {
     if (parentContact !== undefined) student.parentContact = parentContact || undefined;
 
     await student.save();
+
+    const newClassId = student.class ? student.class.toString() : null;
+    if (oldClassId !== newClassId) {
+      if (oldClassId) await reorderRollNumbers(oldClassId, req.institute);
+      // Ensure new class roll number is sequential
+      student.rollNumber = await generateRollNumber(student.class, req.institute);
+      await student.save();
+    } else if (rollNumber !== undefined && rollNumber !== student.rollNumber) {
+      // If manually changed roll number, we should probably reorder to be safe
+      // but the requirement says 1..N, so let's just enforce reorder for the class
+      await reorderRollNumbers(student.class, req.institute);
+    }
+
 
     const updatedStudent = await Student.findById(student._id)
       .populate("userId", "name email phone isActive")
@@ -587,6 +606,11 @@ exports.deleteStudent = async (req, res) => {
 
     // Delete student profile
     await Student.findByIdAndDelete(req.params.id);
+
+    // Reorder remaining students in the class to fill the gap
+    if (student.class) {
+      await reorderRollNumbers(student.class, req.institute);
+    }
 
     res.status(200).json({
       success: true,

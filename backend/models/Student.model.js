@@ -8,9 +8,8 @@ const studentSchema = new mongoose.Schema(
       required: true,
     },
     rollNumber: {
-      type: String,
+      type: Number,
       required: true,
-      trim: true,
     },
     institute: {
       type: mongoose.Schema.Types.ObjectId,
