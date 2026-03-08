@@ -2,7 +2,6 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
-import { PromotionLogDetailsComponent } from '../../../shared/components/promotion-log-details/promotion-log-details.component';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { Pagination } from '../../../core/models/pagination.model';
 
