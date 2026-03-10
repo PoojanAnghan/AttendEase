@@ -36,6 +36,10 @@ export class TeacherManagementComponent implements OnInit {
   currentTeacher: any = null;
   searchText = '';
   filterDepartment = '';
+  filterCourse = '';
+  allDepartments: any[] = [];
+  allCourses: any[] = [];
+  filteredCoursesByDept: any[] = [];
   selectedTeachers: Set<string> = new Set();
   selectAll = false;
   selectedClassDetails: any = null;
@@ -56,22 +60,23 @@ export class TeacherManagementComponent implements OnInit {
 
   // teacherForm removed
 
-  TIME_SLOTS = [
-    '08:00-09:00', '09:00-10:00', '10:00-11:00', '11:00-12:00',
-    '12:00-13:00', '13:00-14:00', '14:00-15:00', '15:00-16:00',
-    '16:00-17:00', '17:00-18:00'
-  ];
-
   assignmentForm = {
     teacherId: '',
-    subjectId: '',
+    departmentId: '',
+    courseId: '',
     classId: '',
-    year: 1,
-    semester: 1,
-    academicYear: '2025-2026',
-    date: '',
-    timeSlot: ''
+    subjectId: ''
   };
+
+  assignDeptsFiltered: any[] = [];
+  assignCoursesFiltered: any[] = [];
+  assignClassesFiltered: any[] = [];
+  assignSubjectsFiltered: any[] = [];
+
+  // Lectures modal state
+  showLecturesModal = false;
+  lecturesTeacher: any = null;
+  lecturesForTeacher: any[] = [];
 
   constructor(private adminService: AdminService) { }
 
@@ -98,6 +103,7 @@ export class TeacherManagementComponent implements OnInit {
     const params: any = {};
     if (this.searchText) params.search = this.searchText;
     if (this.filterDepartment) params.department = this.filterDepartment;
+    if (this.filterCourse) params.course = this.filterCourse;
     params.page = this.currentPage;
     params.limit = this.pageSize;
 
@@ -109,17 +115,30 @@ export class TeacherManagementComponent implements OnInit {
       },
       error: () => checkComplete()
     });
-    this.adminService.getAllClasses().subscribe({
+    this.adminService.getAllClasses({ limit: 1000 }).subscribe({
       next: (classes) => { this.classes = classes.classes || []; checkComplete(); },
       error: () => checkComplete()
     });
-    this.adminService.getAllSubjects().subscribe({
+    this.adminService.getAllSubjects({ limit: 1000 }).subscribe({
       next: (subjects) => { this.subjects = subjects.subjects || []; checkComplete(); },
       error: () => checkComplete()
     });
-    this.adminService.getAllTeacherAssignments().subscribe({
+    this.adminService.getAllTeacherAssignments({ limit: 1000 }).subscribe({
       next: (assignments) => { this.assignments = assignments.assignments || []; checkComplete(); },
       error: () => checkComplete()
+    });
+
+    // Fetch all for filters
+    this.adminService.getAllDepartments().subscribe({
+      next: (res) => {
+        this.allDepartments = res.departments || [];
+      }
+    });
+    this.adminService.getAllCourses().subscribe({
+      next: (res) => {
+        this.allCourses = res.courses || [];
+        this.updateFilteredCourses();
+      }
     });
   }
 
@@ -138,27 +157,33 @@ export class TeacherManagementComponent implements OnInit {
   }
 
   getTeacherAssignments(teacherId: string): any[] {
-    return this.assignments.filter(a => a.teacherId?._id === teacherId);
+    return this.assignments.filter(a => a.teacherId?._id === teacherId && !a.date);
+  }
+
+  getTeacherLectures(teacherId: string): any[] {
+    return this.assignments.filter(a => a.teacherId?._id === teacherId && a.date);
+  }
+
+  openLecturesModal(teacher: any): void {
+    this.lecturesTeacher = teacher;
+    this.lecturesForTeacher = this.getTeacherLectures(teacher._id);
+    this.showLecturesModal = true;
   }
 
   openAssignmentModal(teacher: any): void {
     this.currentTeacher = teacher;
+    this.resetAssignmentForm();
     this.assignmentForm.teacherId = teacher._id;
-    this.filteredClassesForSubject = [...this.classes]; // Show all classes initially
 
-    // Filter subjects based on teacher's departments
+    // Filter departments to only those belonging to this teacher
     const teacherDepts = this.getTeacherDepartments(teacher);
+    const teacherDeptIds = new Set(teacherDepts.map((d: any) => typeof d === 'object' ? d._id : d));
+    this.assignDeptsFiltered = this.allDepartments.filter(d => teacherDeptIds.has(d._id));
 
-    if (teacherDepts.length > 0) {
-      // Create Set of department IDs for efficient lookup
-      const teacherDeptIds = new Set(teacherDepts.map(d => typeof d === 'object' ? d._id : d));
-
-      this.filteredSubjects = this.subjects.filter(s => {
-        const subjectDeptId = typeof s.department === 'object' ? s.department._id : s.department;
-        return teacherDeptIds.has(subjectDeptId);
-      });
-    } else {
-      this.filteredSubjects = [];
+    // Auto-select department if teacher has only one
+    if (this.assignDeptsFiltered.length === 1) {
+      this.assignmentForm.departmentId = this.assignDeptsFiltered[0]._id;
+      this.onAssignDeptChange();
     }
 
     this.showAssignmentModal = true;
@@ -166,18 +191,31 @@ export class TeacherManagementComponent implements OnInit {
 
   saveAssignment(): void {
     if (!this.assignmentForm.subjectId || !this.assignmentForm.classId) {
-      this.showToast('Please select both a subject and a class.', 'error');
+      this.showToast('Please select all required fields.', 'error');
       return;
     }
-    if (!this.assignmentForm.date || !this.assignmentForm.timeSlot) {
-      this.showToast('Please select a date and time slot for the lecture.', 'error');
+
+    // Client-side duplicate check
+    const isDuplicate = this.getTeacherAssignments(this.assignmentForm.teacherId).some(
+      a => (a.subjectId?._id === this.assignmentForm.subjectId || a.subjectId === this.assignmentForm.subjectId) &&
+        (a.classId?._id === this.assignmentForm.classId || a.classId === this.assignmentForm.classId)
+    );
+
+    if (isDuplicate) {
+      this.showToast('This teacher is already assigned to this subject in the selected class.', 'error');
       return;
     }
-    this.adminService.createTeacherAssignment(this.assignmentForm).subscribe({
+
+    const payload = {
+      teacherId: this.assignmentForm.teacherId,
+      subjectId: this.assignmentForm.subjectId,
+      classId: this.assignmentForm.classId
+    };
+
+    this.adminService.createTeacherAssignment(payload).subscribe({
       next: () => {
-        this.showAssignmentModal = false;
-        this.resetAssignmentForm();
         this.loadData();
+        this.resetAssignmentForm();
         this.showToast('Assignment created successfully!', 'success');
       },
       error: (err) => {
@@ -210,67 +248,103 @@ export class TeacherManagementComponent implements OnInit {
   }
 
   resetAssignmentForm(): void {
+    const teacherId = this.assignmentForm.teacherId;
     this.assignmentForm = {
-      teacherId: '',
-      subjectId: '',
+      teacherId,
+      departmentId: '',
+      courseId: '',
       classId: '',
-      year: 1,
-      semester: 1,
-      academicYear: '2025-2026',
-      date: '',
-      timeSlot: ''
+      subjectId: ''
     };
-    this.filteredClassesForSubject = [...this.classes];
-    this.filteredSubjects = [];
-    this.selectedClassDetails = null;
+    this.assignCoursesFiltered = [];
+    this.assignClassesFiltered = [];
+    this.assignSubjectsFiltered = [];
   }
 
-  onSubjectChange(): void {
-    // When subject is selected, filter classes to show only the classes that subject belongs to
-    if (this.assignmentForm.subjectId) {
-      const selectedSubject = this.subjects.find(s => s._id === this.assignmentForm.subjectId);
-      if (selectedSubject && selectedSubject.classes && selectedSubject.classes.length > 0) {
-        // Filter classes to show only the ones this subject belongs to
-        const subjectClassIds = selectedSubject.classes.map((c: any) => c._id || c);
-        this.filteredClassesForSubject = this.classes.filter(
-          c => subjectClassIds.includes(c._id)
-        );
+  onAssignDeptChange(): void {
+    this.assignmentForm.courseId = '';
+    this.assignmentForm.classId = '';
+    this.assignmentForm.subjectId = '';
+    this.assignClassesFiltered = [];
+    this.assignSubjectsFiltered = [];
 
-        // Auto-select the class if only one is available
-        if (this.filteredClassesForSubject.length === 1) {
-          this.assignmentForm.classId = this.filteredClassesForSubject[0]._id;
-          this.onClassChange();
-        } else {
-          this.assignmentForm.classId = ''; // Reset if multiple or none
-          this.selectedClassDetails = null;
-        }
-      } else {
-        // If subject has no class, show all classes
-        this.filteredClassesForSubject = [...this.classes];
-        this.assignmentForm.classId = '';
-        this.selectedClassDetails = null;
+    if (this.assignmentForm.departmentId && this.currentTeacher) {
+      // Filter courses: must belong to selected department AND teacher's courses
+      const teacherCourses = this.getTeacherCourses(this.currentTeacher);
+      const teacherCourseIds = new Set(teacherCourses.map((c: any) => typeof c === 'object' ? c._id : c));
+
+      this.assignCoursesFiltered = this.allCourses.filter(c => {
+        const deptId = typeof c.department === 'object' ? c.department._id : c.department;
+        const matchesDept = deptId === this.assignmentForm.departmentId;
+        const matchesTeacher = teacherCourseIds.has(c._id);
+        return matchesDept && matchesTeacher;
+      });
+
+      // Auto-select course if only one
+      if (this.assignCoursesFiltered.length === 1) {
+        this.assignmentForm.courseId = this.assignCoursesFiltered[0]._id;
+        this.onAssignCourseChange();
       }
     } else {
-      // No subject selected, show all classes
-      this.filteredClassesForSubject = [...this.classes];
-      this.assignmentForm.classId = '';
-      this.selectedClassDetails = null;
+      this.assignCoursesFiltered = [];
     }
   }
 
-  onClassChange(): void {
-    // When class is selected, auto-fill year, semester, and academic year
+  onAssignCourseChange(): void {
+    this.assignmentForm.classId = '';
+    this.assignmentForm.subjectId = '';
+    this.assignSubjectsFiltered = [];
+
+    if (this.assignmentForm.courseId) {
+      this.assignClassesFiltered = this.classes.filter(c => {
+        const courseId = typeof c.course === 'object' ? c.course._id : c.course;
+        return courseId === this.assignmentForm.courseId;
+      });
+    } else {
+      this.assignClassesFiltered = [];
+    }
+  }
+
+  onAssignClassChange(): void {
+    this.assignmentForm.subjectId = '';
+
     if (this.assignmentForm.classId) {
-      const selectedClass = this.classes.find(c => c._id === this.assignmentForm.classId);
-      if (selectedClass) {
-        this.assignmentForm.year = selectedClass.year;
-        this.assignmentForm.semester = selectedClass.semester;
-        this.assignmentForm.academicYear = selectedClass.academicYear;
-        this.selectedClassDetails = selectedClass;
-      }
+      const selectedClassId = this.assignmentForm.classId;
+      this.assignSubjectsFiltered = this.subjects.filter(s => {
+        if (!s.classes || s.classes.length === 0) return false;
+        return s.classes.some((c: any) => {
+          // Handle both populated objects and raw ID strings
+          const cId = (typeof c === 'object' && c !== null) ? (c._id || c).toString() : c.toString();
+          return cId === selectedClassId;
+        });
+      });
     } else {
-      this.selectedClassDetails = null;
+      this.assignSubjectsFiltered = [];
     }
+  }
+
+  onDepartmentChange(): void {
+    this.filterCourse = '';
+    this.updateFilteredCourses();
+    this.applyFilters();
+  }
+
+  updateFilteredCourses(): void {
+    if (!this.filterDepartment) {
+      this.filteredCoursesByDept = [...this.allCourses];
+      return;
+    }
+
+    // Filter courses by selected department name or ID
+    this.filteredCoursesByDept = this.allCourses.filter(course => {
+      const dept = course.department;
+      if (!dept) return false;
+
+      const deptId = typeof dept === 'object' ? dept._id : dept;
+      const deptName = typeof dept === 'object' ? dept.name : '';
+
+      return deptId === this.filterDepartment || deptName === this.filterDepartment;
+    });
   }
 
   applyFilters(): void {

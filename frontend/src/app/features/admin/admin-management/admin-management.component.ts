@@ -14,6 +14,8 @@ export class AdminManagementComponent implements OnInit {
     admins: any[] = [];
     loading = true;
     showModal = false;
+    isEditMode = false;
+    editAdminId = '';
     error = '';
     success = '';
 
@@ -48,6 +50,22 @@ export class AdminManagementComponent implements OnInit {
         this.newAdmin = { name: '', email: '', password: '', phone: '' };
         this.error = '';
         this.success = '';
+        this.isEditMode = false;
+        this.editAdminId = '';
+        this.showModal = true;
+    }
+
+    openEditModal(admin: any): void {
+        this.newAdmin = {
+            name: admin.name || '',
+            email: admin.email || '',
+            password: '',
+            phone: admin.phone || ''
+        };
+        this.error = '';
+        this.success = '';
+        this.isEditMode = true;
+        this.editAdminId = admin._id;
         this.showModal = true;
     }
 
@@ -61,6 +79,28 @@ export class AdminManagementComponent implements OnInit {
             return;
         }
 
+        if (this.newAdmin.phone && !/^[0-9]{10}$/.test(this.newAdmin.phone)) {
+            this.error = 'Phone number must be exactly 10 digits';
+            return;
+        }
+
+        if (this.isEditMode) {
+            const updateData: any = { name: this.newAdmin.name, phone: this.newAdmin.phone };
+            if (this.newAdmin.password) updateData.password = this.newAdmin.password;
+            this.ownerService.updateAdmin(this.editAdminId, updateData).subscribe({
+                next: () => {
+                    this.success = 'Admin updated successfully';
+                    this.showModal = false;
+                    this.loadAdmins();
+                    setTimeout(() => this.success = '', 3000);
+                },
+                error: (err: any) => {
+                    this.error = err.error?.message || 'Failed to update admin';
+                }
+            });
+            return;
+        }
+
         this.ownerService.createAdmin(this.newAdmin).subscribe({
             next: () => {
                 this.success = 'Admin created successfully';
@@ -68,7 +108,7 @@ export class AdminManagementComponent implements OnInit {
                 this.loadAdmins();
                 setTimeout(() => this.success = '', 3000);
             },
-            error: (err) => {
+            error: (err: any) => {
                 this.error = err.error?.message || 'Failed to create admin';
             }
         });

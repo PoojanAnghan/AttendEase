@@ -88,25 +88,31 @@ The system is built on **MongoDB** using **Mongoose** for object modeling. The p
 *   **Key Fields**:
     *   `name`, `code`.
     *   `department`, `course`, `institute`: FKs.
+    *   `semester`: (Number) The specific semester this subject belongs to.
     *   `classes`: Array of FKs to **Class** (Where this subject is taught).
 *   **Constraints**:
-    *   Compound Unique Index: `{ code, institute }`.
+    *   Compound Unique Index: `{ code, course, semester, institute }`.
+
 
 ### 2.4 Operational Layer
 
 #### **TeacherAssignment** (`TeacherAssignment.model.js`)
-*   **Responsibility**: Links a Teacher to a Subject for a specific Class, Institute, and Term.
+*   **Responsibility**: Dual-purpose entity. Serves as both a **subject assignment** (teacher → subject → class mapping, no date) and a **lecture record** (assignment + date + timeSlot for a scheduled lecture).
 *   **Key Fields**:
-    *   `teacherId`: FK to **Teacher**.
-    *   `subjectId`: FK to **Subject**.
-    *   `classId`: FK to **Class**.
-    *   `institute`: FK to **Institute**.
+    *   `teacherId`: FK to **Teacher** (Required).
+    *   `subjectId`: FK to **Subject** (Required).
+    *   `classId`: FK to **Class** (Required).
+    *   `institute`: FK to **Institute** (Required).
     *   `year`, `semester`, `academicYear`.
-    *   `date`, `timeSlot` (e.g. "09:00-10:00").
+    *   `date` (Optional) — present only for scheduled lectures.
+    *   `timeSlot` (Optional, e.g. "09:00-10:00") — present only for scheduled lectures.
+    *   `isActive` (Boolean, default: true).
+*   **Usage Patterns**:
+    *   **Subject Assignment**: `date` and `timeSlot` are `null` — represents "this teacher can teach this subject for this class".
+    *   **Lecture Record**: `date` and `timeSlot` are set — represents a specific scheduled lecture.
 *   **Constraints**:
-    *   Compound Unique Index: `{ teacherId, subjectId, classId, year, semester, date, timeSlot }` prevents duplicate assignments.
-    *   Compound Unique Index: `{ teacherId, date, timeSlot }` prevents double booking a teacher.
-    *   Compound Unique Index: `{ classId, date, timeSlot }` prevents double booking a class.
+    *   Compound Unique Index: `{ teacherId, subjectId, classId, date, timeSlot }` prevents exact duplicate records.
+    *   Application-level conflict checks in `selfAssignLecture`: teacher double-booking (`teacherId + date + timeSlot`) and class double-booking (`classId + date + timeSlot`).
 
 #### **Attendance** (`Attendance.model.js`)
 *   **Responsibility**: Daily attendance record.
@@ -195,9 +201,9 @@ classDiagram
 *   **Teacher**: `{ employeeId, institute }`
 *   **Course**: `{ code, institute }`
 *   **Department**: `{ name, institute }`, `{ code, institute }`
-*   **Subject**: `{ code, institute }`
+*   **Subject**: `{ code, course, semester, institute }`
 *   **Attendance**: `{ student, lecture }`
-*   **TeacherAssignment**: `{ teacherId, subjectId, classId, year, semester, date, timeSlot }`, `{ classId, date, timeSlot }`, `{ teacherId, date, timeSlot }`
+*   **TeacherAssignment**: `{ teacherId, subjectId, classId, date, timeSlot }`
 *   **Counter**: `{ id, institute }`
 
 ### 5.2 Referential Integrity (Foreign Keys)

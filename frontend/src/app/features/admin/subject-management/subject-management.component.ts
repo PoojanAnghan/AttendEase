@@ -29,6 +29,7 @@ export class SubjectManagementComponent implements OnInit {
   searchText = '';
   filterDepartment = '';
   filterCourse = '';
+  filterSemester = '';
   selectedSubjects: Set<string> = new Set();
   selectAll = false;
   showBulkClassDropdown = false;
@@ -54,7 +55,8 @@ export class SubjectManagementComponent implements OnInit {
   bulkUpdateForm = {
     department: '',
     classes: [] as string[],
-    credits: null as number | null
+    credits: null as number | null,
+    semester: '' as string | number
   };
 
   constructor(private adminService: AdminService) { }
@@ -79,6 +81,7 @@ export class SubjectManagementComponent implements OnInit {
     if (this.searchText) params.search = this.searchText;
     if (this.filterDepartment) params.department = this.filterDepartment;
     if (this.filterCourse) params.course = this.filterCourse;
+    if (this.filterSemester) params.semester = this.filterSemester;
     params.page = this.currentPage;
     params.limit = this.pageSize;
 
@@ -294,7 +297,8 @@ export class SubjectManagementComponent implements OnInit {
     this.bulkUpdateForm = {
       department: '',
       classes: [],
-      credits: null
+      credits: null,
+      semester: ''
     };
     this.filteredBulkClasses = [...this.classes]; // show all classes initially
     this.showBulkUpdateModal = true;
@@ -310,6 +314,7 @@ export class SubjectManagementComponent implements OnInit {
     if (this.bulkUpdateForm.department) updateData.department = this.bulkUpdateForm.department;
     if (this.bulkUpdateForm.classes && this.bulkUpdateForm.classes.length > 0) updateData.classes = this.bulkUpdateForm.classes;
     if (this.bulkUpdateForm.credits !== null) updateData.credits = this.bulkUpdateForm.credits;
+    if (this.bulkUpdateForm.semester) updateData.semester = Number(this.bulkUpdateForm.semester);
 
     if (Object.keys(updateData).length === 0) {
       this.showToast('Please fill at least one field to update', 'error');

@@ -30,6 +30,7 @@ export class SubjectFormComponent implements OnInit {
         name: '',
         course: '',
         department: '',
+        semester: '' as string | number,
         credits: 3
     };
 
@@ -78,8 +79,12 @@ export class SubjectFormComponent implements OnInit {
             // Auto-select department from Course
             const deptId = typeof selectedCourse.department === 'object' ? selectedCourse.department._id : selectedCourse.department;
             this.subjectForm.department = deptId;
+            
+            // Reset semester when course changes
+            this.subjectForm.semester = '';
         } else {
             this.subjectForm.department = '';
+            this.subjectForm.semester = '';
         }
     }
 
@@ -92,6 +97,7 @@ export class SubjectFormComponent implements OnInit {
             name: subject.name || '',
             course: courseId || '',
             department: deptId || '',
+            semester: subject.semester || '',
             credits: subject.credits || 3
         };
     }
@@ -102,6 +108,7 @@ export class SubjectFormComponent implements OnInit {
             name: '',
             course: '',
             department: '',
+            semester: '',
             credits: 3
         };
     }
@@ -120,6 +127,11 @@ export class SubjectFormComponent implements OnInit {
 
         if (!this.subjectForm.course) {
             this.showToast('Please select a course.', 'error');
+            return;
+        }
+
+        if (!this.subjectForm.semester) {
+            this.showToast('Please select a semester.', 'error');
             return;
         }
 
@@ -168,6 +180,15 @@ export class SubjectFormComponent implements OnInit {
             return typeof dept === 'object' ? dept.name : 'Unknown Department';
         }
         return '';
+    }
+
+    getSemesterOptions(): number[] {
+        const courseId = this.subjectForm.course;
+        const selectedCourse = this.courses.find(c => c._id === courseId);
+        if (selectedCourse && selectedCourse.semesters) {
+            return Array.from({ length: selectedCourse.semesters }, (_, i) => i + 1);
+        }
+        return [];
     }
 
     // --- Toast ---

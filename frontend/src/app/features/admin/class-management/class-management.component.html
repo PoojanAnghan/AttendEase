@@ -131,150 +131,169 @@
       </div>
     </div>
 
-      <div class="text-center text-muted py-5">
-        <i class="bi bi-inbox" style="font-size: 3rem"></i>
-        <p class="mt-3">
-          {{
-          searchText || filterYear
-          ? "No classes found matching criteria"
-          : "No classes found"
-          }}
+    <div class="text-center text-muted py-5">
+      <i class="bi bi-inbox" style="font-size: 3rem"></i>
+      <p class="mt-3">
+        {{
+        searchText || filterYear
+        ? "No classes found matching criteria"
+        : "No classes found"
+        }}
+      </p>
+    </div>
+  </div>
+
+  <app-pagination [pagination]="pagination" (pageChange)="onPageChange($event)">
+  </app-pagination>
+</div>
+
+
+<app-class-form #classFormModal (save)="loadClasses()"></app-class-form>
+
+<!-- Bulk Update Modal -->
+<div class="modal fade" [class.show]="showBulkUpdateModal" [style.display]="showBulkUpdateModal ? 'block' : 'none'">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          Update Class Details ({{ selectedClasses.size }} selected)
+        </h5>
+        <button type="button" class="btn-close" (click)="showBulkUpdateModal = false"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted">
+          Fill only the fields you want to update. Empty fields will be
+          ignored.
         </p>
-      </div>
-    </div>
-
-    <app-pagination 
-      [pagination]="pagination" 
-      (pageChange)="onPageChange($event)">
-    </app-pagination>
-  </div>
-
-
-  <app-class-form #classFormModal (save)="loadClasses()"></app-class-form>
-
-  <!-- Bulk Update Modal -->
-  <div class="modal fade" [class.show]="showBulkUpdateModal" [style.display]="showBulkUpdateModal ? 'block' : 'none'">
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title">
-            Update Class Details ({{ selectedClasses.size }} selected)
-          </h5>
-          <button type="button" class="btn-close" (click)="showBulkUpdateModal = false"></button>
-        </div>
-        <div class="modal-body">
-          <p class="text-muted">
-            Fill only the fields you want to update. Empty fields will be
-            ignored.
-          </p>
-          <form>
-            <!-- Course -->
-            <div class="mb-3">
-              <label class="form-label">Course</label>
-              <select class="form-select" [(ngModel)]="bulkUpdateForm.course" name="bulkCourse"
-                (change)="onBulkCourseChange()">
-                <option value="">Keep current course</option>
-                <option *ngFor="let course of courses" [value]="course._id">
-                  {{ course.name }} ({{ course.code }})
-                </option>
-              </select>
-            </div>
-
-            <!-- Department -->
-            <div class="mb-3">
-              <label class="form-label">Department</label>
-              <input type="text" class="form-control" [value]="getBulkDepartmentName()" disabled readonly>
-            </div>
-
-            <!-- Year & Semester -->
-            <div class="row">
-              <div class="col-md-6 mb-3">
-                <label class="form-label">Year</label>
-                <select class="form-select" [(ngModel)]="bulkUpdateForm.year" name="bulkYear"
-                  (change)="onBulkYearChange(bulkUpdateForm.year)">
-                  <option [ngValue]="null">Keep current year</option>
-                  <option [ngValue]="1">1st Year</option>
-                  <option [ngValue]="2">2nd Year</option>
-                  <option [ngValue]="3">3rd Year</option>
-                  <option [ngValue]="4">4th Year</option>
-                </select>
-              </div>
-
-              <div class="col-md-6 mb-3">
-                <label class="form-label">Semester</label>
-                <select class="form-select" [(ngModel)]="bulkUpdateForm.semester" name="bulkSemester"
-                  [disabled]="!bulkAllowedSemesters.length">
-                  <option [ngValue]="null">Keep current semester</option>
-                  <option *ngFor="let sem of bulkAllowedSemesters" [ngValue]="sem">
-                    Semester {{ sem }}
-                  </option>
-                </select>
-              </div>
-            </div>
-
-            <!-- Academic Year -->
-            <div class="mb-3">
-              <label class="form-label">Academic Year</label>
-              <select class="form-select" [(ngModel)]="bulkUpdateForm.academicYear" name="bulkAcademicYear">
-                <option value="">Keep current academic year</option>
-                <option *ngFor="let y of academicYears" [value]="y">
-                  {{ y }}
-                </option>
-              </select>
-            </div>
-          </form>
-
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" (click)="showBulkUpdateModal = false">
-            Cancel
-          </button>
-          <button type="button" class="btn btn-primary" (click)="bulkUpdateClasses()">
-            <i class="bi bi-pencil-square me-1"></i> Update Class(es)
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="modal-backdrop fade" [class.show]="showBulkUpdateModal" *ngIf="showBulkUpdateModal"></div>
-
-  <!-- Students in Class Modal -->
-  <div class="modal fade" [class.show]="showStudentsModal" [style.display]="showStudentsModal ? 'block' : 'none'">
-    <div class="modal-dialog modal-lg">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title">
-            <i class="bi bi-people-fill me-2"></i>Students in
-            {{ currentClass?.className || currentClass?.name }}
-          </h5>
-          <button type="button" class="btn-close" (click)="showStudentsModal = false"></button>
-        </div>
-        <div class="modal-body">
+        <form>
+          <!-- Course -->
           <div class="mb-3">
-            <div class="row">
-              <div class="col-md-6">
-                <p class="mb-1">
-                  <strong>Department:</strong> {{ currentClass?.department }}
-                </p>
-                <p class="mb-1">
-                  <strong>Year:</strong> {{ currentClass?.year }} |
-                  <strong>Semester:</strong> {{ currentClass?.semester }}
-                </p>
-              </div>
-              <div class="col-md-6 text-end">
-                <p class="mb-1">
-                  <strong>Division:</strong> {{ currentClass?.division }}
-                </p>
-                <p class="mb-1">
-                  <strong>Total Students : </strong>
-                  <span class="badge bg-primary">{{
-                    classStudents.length
-                    }}</span>
-                </p>
-              </div>
+            <label class="form-label">Course</label>
+            <select class="form-select" [(ngModel)]="bulkUpdateForm.course" name="bulkCourse"
+              (change)="onBulkCourseChange()">
+              <option value="">Keep current course</option>
+              <option *ngFor="let course of courses" [value]="course._id">
+                {{ course.name }} ({{ course.code }})
+              </option>
+            </select>
+          </div>
+
+          <!-- Department -->
+          <div class="mb-3">
+            <label class="form-label">Department</label>
+            <input type="text" class="form-control" [value]="getBulkDepartmentName()" disabled readonly>
+          </div>
+
+          <!-- Year & Semester -->
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Year</label>
+              <select class="form-select" [(ngModel)]="bulkUpdateForm.year" name="bulkYear"
+                (change)="onBulkYearChange(bulkUpdateForm.year)">
+                <option [ngValue]="null">Keep current year</option>
+                <option [ngValue]="1">1st Year</option>
+                <option [ngValue]="2">2nd Year</option>
+                <option [ngValue]="3">3rd Year</option>
+                <option [ngValue]="4">4th Year</option>
+              </select>
+            </div>
+
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Semester</label>
+              <select class="form-select" [(ngModel)]="bulkUpdateForm.semester" name="bulkSemester"
+                [disabled]="!bulkAllowedSemesters.length">
+                <option [ngValue]="null">Keep current semester</option>
+                <option *ngFor="let sem of bulkAllowedSemesters" [ngValue]="sem">
+                  Semester {{ sem }}
+                </option>
+              </select>
             </div>
           </div>
-          <hr />
+
+          <!-- Academic Year -->
+          <div class="mb-3">
+            <label class="form-label">Academic Year</label>
+            <select class="form-select" [(ngModel)]="bulkUpdateForm.academicYear" name="bulkAcademicYear">
+              <option value="">Keep current academic year</option>
+              <option *ngFor="let y of academicYears" [value]="y">
+                {{ y }}
+              </option>
+            </select>
+          </div>
+        </form>
+
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="showBulkUpdateModal = false">
+          Cancel
+        </button>
+        <button type="button" class="btn btn-primary" (click)="bulkUpdateClasses()">
+          <i class="bi bi-pencil-square me-1"></i> Update Class(es)
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop fade" [class.show]="showBulkUpdateModal" *ngIf="showBulkUpdateModal"></div>
+
+<!-- Students in Class Modal -->
+<div class="modal fade" [class.show]="showStudentsModal" [style.display]="showStudentsModal ? 'block' : 'none'">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-people-fill me-2"></i>Students in
+          {{ currentClass?.className || currentClass?.name }}
+        </h5>
+        <button type="button" class="btn-close" (click)="showStudentsModal = false"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <div class="row">
+            <div class="col-md-6">
+              <p class="mb-1">
+                <strong>Department:</strong> {{ currentClass?.department?.name || currentClass?.department }}
+              </p>
+              <p class="mb-1">
+                <strong>Course:</strong> {{ currentClass?.course?.name }}
+              </p>
+            </div>
+            <div class="col-md-6 text-end">
+              <p class="mb-1">
+                <strong>Academic Year:</strong> {{ currentClass?.academicYear }}
+              </p>
+              <p class="mb-1">
+                <strong>Year:</strong> {{ currentClass?.year }} |
+                <strong>Semester:</strong> {{ currentClass?.semester }}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <ul class="nav nav-tabs mb-3">
+          <li class="nav-item">
+            <a class="nav-link" [class.active]="activeTab === 'students'" (click)="activeTab = 'students'"
+              cursor="pointer" style="cursor: pointer;">
+              <i class="bi bi-people me-2"></i>Students ({{ classStudents.length }})
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" [class.active]="activeTab === 'subjects'" (click)="activeTab = 'subjects'"
+              cursor="pointer" style="cursor: pointer;">
+              <i class="bi bi-book me-2"></i>Subjects ({{ classSubjects.length }})
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" [class.active]="activeTab === 'teachers'" (click)="activeTab = 'teachers'"
+              cursor="pointer" style="cursor: pointer;">
+              <i class="bi bi-person-badge me-2"></i>Teachers ({{ classTeachers.length }})
+            </a>
+          </li>
+        </ul>
+
+        <!-- Students Tab -->
+        <div *ngIf="activeTab === 'students'">
           <div *ngIf="classStudents.length === 0" class="text-center text-muted py-4">
             <i class="bi bi-inbox" style="font-size: 2rem"></i>
             <p class="mt-2">No students enrolled in this class</p>
@@ -283,75 +302,131 @@
             <table class="table table-hover">
               <thead>
                 <tr>
-                  <th>Roll Number</th>
+                  <th>Roll No</th>
                   <th>Name</th>
                   <th>Email</th>
-                  <th>Department</th>
                 </tr>
               </thead>
               <tbody>
                 <tr *ngFor="let student of classStudents">
-                  <td>
-                    <strong>{{ student.rollNumber }}</strong>
-                  </td>
+                  <td><strong>{{ student.rollNumber }}</strong></td>
                   <td>{{ student.userId?.name }}</td>
                   <td>{{ student.userId?.email }}</td>
-                  <td>{{ student.department?.name }}</td>
                 </tr>
               </tbody>
             </table>
           </div>
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" (click)="showStudentsModal = false">
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="modal-backdrop fade" [class.show]="showStudentsModal" *ngIf="showStudentsModal"></div>
 
-  <!-- Confirm Modal -->
-  <div class="modal fade" [class.show]="showConfirmModal" [style.display]="showConfirmModal ? 'block' : 'none'">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content confirm-modal">
-        <div class="modal-body text-center py-4">
-          <div class="confirm-icon mb-3">
-            <i class="bi bi-exclamation-triangle-fill text-danger"></i>
+        <!-- Subjects Tab -->
+        <div *ngIf="activeTab === 'subjects'">
+          <div *ngIf="classSubjects.length === 0" class="text-center text-muted py-4">
+            <i class="bi bi-journal-x" style="font-size: 2rem"></i>
+            <p class="mt-2">No subjects assigned to this class</p>
           </div>
-          <h5 class="fw-bold">{{ confirmTitle }}</h5>
-          <p class="text-muted mb-3">{{ confirmMessage }}</p>
-          <div class="confirm-details" *ngIf="confirmDetails.length > 0">
-            <div class="detail-list">
-              <span class="badge bg-light text-dark border me-1 mb-1" *ngFor="let name of confirmDetails">
-                <i class="bi bi-book me-1"></i>{{ name }}
-              </span>
-            </div>
+          <div *ngIf="classSubjects.length > 0" class="table-responsive">
+            <table class="table table-hover">
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Name</th>
+                  <th>Type</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let subject of classSubjects">
+                  <td><strong>{{ subject.code }}</strong></td>
+                  <td>{{ subject.name }}</td>
+                  <td>
+                    <span class="badge bg-info text-dark">{{ subject.course?.name }}</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
-        <div class="modal-footer justify-content-center border-0 pt-0">
-          <button type="button" class="btn btn-secondary px-4" (click)="onCancelConfirm()">Cancel</button>
-          <button type="button" class="btn btn-danger px-4" (click)="onConfirm()">
-            <i class="bi bi-check-circle me-1"></i>Confirm
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="modal-backdrop fade" [class.show]="showConfirmModal" *ngIf="showConfirmModal"></div>
 
-  <!-- Toast Notification -->
-  <div class="custom-toast-wrapper" *ngIf="toastVisible">
-    <div class="custom-toast" [class.toast-success]="toastType === 'success'"
-      [class.toast-error]="toastType === 'error'">
-      <div class="toast-icon">
-        <i [class]="toastType === 'success' ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-triangle-fill'"></i>
+        <!-- Teachers Tab -->
+        <div *ngIf="activeTab === 'teachers'">
+          <div *ngIf="classTeachers.length === 0" class="text-center text-muted py-4">
+            <i class="bi bi-person-x" style="font-size: 2rem"></i>
+            <p class="mt-2">No teachers assigned to lectures in this class</p>
+          </div>
+          <div *ngIf="classTeachers.length > 0" class="table-responsive">
+            <table class="table table-hover">
+              <thead>
+                <tr>
+                  <th>Emp ID</th>
+                  <th>Name</th>
+                  <th>Subjects Assigned</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let teacher of classTeachers">
+                  <td><strong>{{ teacher.employeeId }}</strong></td>
+                  <td>{{ teacher.userId?.name }}</td>
+                  <td>
+                    <div class="d-flex flex-wrap gap-1">
+                      <span class="badge bg-light text-dark border" *ngFor="let sub of teacher.assignedSubjects">
+                        {{ sub.name }}
+                      </span>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
-      <div class="toast-body">
-        <strong>{{ toastType === 'success' ? 'Success' : 'Error' }}</strong>
-        <p>{{ toastMessage }}</p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="showStudentsModal = false">
+          Close
+        </button>
       </div>
-      <button class="toast-close" (click)="dismissToast()">&times;</button>
     </div>
   </div>
+</div>
+<div class="modal-backdrop fade" [class.show]="showStudentsModal" *ngIf="showStudentsModal"></div>
+
+<!-- Confirm Modal -->
+<div class="modal fade" [class.show]="showConfirmModal" [style.display]="showConfirmModal ? 'block' : 'none'">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content confirm-modal">
+      <div class="modal-body text-center py-4">
+        <div class="confirm-icon mb-3">
+          <i class="bi bi-exclamation-triangle-fill text-danger"></i>
+        </div>
+        <h5 class="fw-bold">{{ confirmTitle }}</h5>
+        <p class="text-muted mb-3">{{ confirmMessage }}</p>
+        <div class="confirm-details" *ngIf="confirmDetails.length > 0">
+          <div class="detail-list">
+            <span class="badge bg-light text-dark border me-1 mb-1" *ngFor="let name of confirmDetails">
+              <i class="bi bi-book me-1"></i>{{ name }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer justify-content-center border-0 pt-0">
+        <button type="button" class="btn btn-secondary px-4" (click)="onCancelConfirm()">Cancel</button>
+        <button type="button" class="btn btn-danger px-4" (click)="onConfirm()">
+          <i class="bi bi-check-circle me-1"></i>Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop fade" [class.show]="showConfirmModal" *ngIf="showConfirmModal"></div>
+
+<!-- Toast Notification -->
+<div class="custom-toast-wrapper" *ngIf="toastVisible">
+  <div class="custom-toast" [class.toast-success]="toastType === 'success'" [class.toast-error]="toastType === 'error'">
+    <div class="toast-icon">
+      <i [class]="toastType === 'success' ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-triangle-fill'"></i>
+    </div>
+    <div class="toast-body">
+      <strong>{{ toastType === 'success' ? 'Success' : 'Error' }}</strong>
+      <p>{{ toastMessage }}</p>
+    </div>
+    <button class="toast-close" (click)="dismissToast()">&times;</button>
+  </div>
+</div>

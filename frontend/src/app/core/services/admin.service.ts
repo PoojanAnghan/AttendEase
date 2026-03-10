@@ -56,6 +56,10 @@ export class AdminService {
     return this.http.get(`${this.apiUrl}/classes`, { params });
   }
 
+  getClassMembers(id: string): Observable<any> {
+    return this.http.get(`${this.apiUrl}/classes/${id}`);
+  }
+
   createClass(data: any): Observable<any> {
     return this.http.post(`${this.apiUrl}/classes`, data);
   }

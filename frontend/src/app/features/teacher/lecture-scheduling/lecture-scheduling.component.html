@@ -4,9 +4,15 @@
             <h2 class="fw-bold mb-1"><i class="bi bi-calendar-week me-2 text-primary"></i>My Lectures</h2>
             <p class="text-muted mb-0">View and schedule your lectures</p>
         </div>
-        <button class="btn btn-primary" (click)="openForm()">
+        <button class="btn btn-primary" (click)="openForm()" [disabled]="myAssignments.length === 0">
             <i class="bi bi-plus-circle me-2"></i>Schedule Lecture
         </button>
+    </div>
+
+    <!-- No assignments warning -->
+    <div class="alert alert-warning" *ngIf="!loading && myAssignments.length === 0">
+        <i class="bi bi-info-circle me-2"></i>
+        You have no subject assignments yet. Ask your admin to assign you subjects before scheduling lectures.
     </div>
 
     <!-- Schedule Form Card -->
@@ -23,14 +29,40 @@
 
             <form (ngSubmit)="submitForm()">
                 <div class="row g-3">
-                    <!-- Class -->
+                    <!-- Department -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Department <span class="text-danger">*</span></label>
+                        <select class="form-select" [(ngModel)]="lectureForm.departmentId" name="departmentId"
+                            (ngModelChange)="onDeptChange()" required>
+                            <option value="">Select Department</option>
+                            <option *ngFor="let dept of departments" [value]="dept._id">
+                                {{ dept.name }}
+                            </option>
+                        </select>
+                    </div>
+
+                    <!-- Course -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Course <span class="text-danger">*</span></label>
+                        <select class="form-select" [(ngModel)]="lectureForm.courseId" name="courseId"
+                            (ngModelChange)="onCourseChange()" [disabled]="!lectureForm.departmentId" required>
+                            <option value="">{{ lectureForm.departmentId ? 'Select Course' : 'Select Department First'
+                                }}</option>
+                            <option *ngFor="let course of filteredCourses" [value]="course._id">
+                                {{ course.name }} ({{ course.code }})
+                            </option>
+                        </select>
+                    </div>
+
+                    <!-- Class (Division) -->
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Class <span class="text-danger">*</span></label>
                         <select class="form-select" [(ngModel)]="lectureForm.classId" name="classId"
-                            (ngModelChange)="onClassChange()" required>
-                            <option value="">Select a class...</option>
-                            <option *ngFor="let cls of classes" [value]="cls._id">
-                                {{ cls.className || cls.name }}
+                            (ngModelChange)="onClassChange()" [disabled]="!lectureForm.courseId" required>
+                            <option value="">{{ lectureForm.courseId ? 'Select Class' : 'Select Course First' }}
+                            </option>
+                            <option *ngFor="let cls of filteredClasses" [value]="cls._id">
+                                {{ cls.className || cls.name }} (Div {{ cls.division || '-' }})
                             </option>
                         </select>
                     </div>
@@ -39,18 +71,15 @@
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Subject <span class="text-danger">*</span></label>
                         <select class="form-select" [(ngModel)]="lectureForm.subjectId" name="subjectId"
-                            [disabled]="!lectureForm.classId || loadingSubjects" required>
-                            <option value="">
-                                {{ !lectureForm.classId ? 'Select class first' : loadingSubjects ? 'Loading subjects...'
-                                : 'Select a subject...' }}
+                            [disabled]="!lectureForm.classId" required>
+                            <option value="">{{ lectureForm.classId ? 'Select Subject' : 'Select Class First' }}
                             </option>
                             <option *ngFor="let sub of filteredSubjects" [value]="sub._id">
                                 {{ sub.name }} ({{ sub.code }})
                             </option>
                         </select>
-                        <small class="text-warning"
-                            *ngIf="lectureForm.classId && !loadingSubjects && filteredSubjects.length === 0">
-                            <i class="bi bi-exclamation-circle me-1"></i>No subjects found for this class.
+                        <small class="text-warning" *ngIf="lectureForm.classId && filteredSubjects.length === 0">
+                            <i class="bi bi-exclamation-circle me-1"></i>No subjects assigned for this class.
                         </small>
                     </div>
 
@@ -71,11 +100,11 @@
                 </div>
 
                 <!-- Class Info Preview -->
-                <div class="alert alert-info mt-3" *ngIf="selectedClass">
+                <div class="alert alert-info mt-3" *ngIf="getSelectedClassInfo()">
                     <i class="bi bi-info-circle me-2"></i>
-                    <strong>{{ selectedClass.className || selectedClass.name }}</strong> &bull;
-                    Year {{ selectedClass.year }}, Semester {{ selectedClass.semester }} &bull;
-                    Division {{ selectedClass.division }}
+                    <strong>{{ getSelectedClassInfo().className || getSelectedClassInfo().name }}</strong> &bull;
+                    Year {{ getSelectedClassInfo().year }}, Semester {{ getSelectedClassInfo().semester }} &bull;
+                    Division {{ getSelectedClassInfo().division }}
                 </div>
 
                 <div class="d-flex justify-content-end gap-2 mt-3">

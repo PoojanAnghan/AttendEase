@@ -54,6 +54,11 @@ export class TeacherService {
     return this.http.delete(`${this.apiUrl}/attendance/${subjectId}/${classId}/${date}/${lectureNumber}`);
   }
 
+  // Teacher assignments (subject-class mappings)
+  getMyAssignments(): Observable<any> {
+    return this.http.get(`${this.apiUrl}/assignments`);
+  }
+
   // Lecture scheduling
   selfAssignLecture(data: any): Observable<any> {
     return this.http.post(`${this.apiUrl}/lectures`, data);

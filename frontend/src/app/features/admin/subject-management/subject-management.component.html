@@ -45,9 +45,18 @@
             </option>
           </select>
         </div>
-        <div class="col-md-2 d-flex align-items-end">
+        <div class="col-md-1">
+          <label class="form-label">Semester</label>
+          <select class="form-select" [(ngModel)]="filterSemester" (ngModelChange)="applyFilters()">
+            <option value="">All</option>
+            <option *ngFor="let sem of [1,2,3,4,5,6,7,8,9,10]" [value]="sem">
+              {{ sem }}
+            </option>
+          </select>
+        </div>
+        <div class="col-md-1 d-flex align-items-end">
           <button class="btn btn-secondary w-100"
-            (click)="searchText = ''; filterDepartment = ''; filterCourse = ''; applyFilters()">
+            (click)="searchText = ''; filterDepartment = ''; filterCourse = ''; filterSemester = ''; applyFilters()">
             <i class="bi bi-x-circle me-1"></i>Clear
           </button>
         </div>
@@ -73,6 +82,7 @@
               <th>Department</th>
               <th>Course</th>
               <th>Class</th>
+              <th>Semester</th>
               <th>Credits</th>
               <th>Actions</th>
             </tr>
@@ -95,6 +105,7 @@
                 </span>
                 <span *ngIf="!subject.classes || subject.classes.length === 0" class="text-muted">No classes</span>
               </td>
+              <td>{{ subject.semester || '-' }}</td>
               <td>{{ subject.credits }}</td>
               <td>
                 <button class="btn btn-sm btn-primary me-1" (click)="openEditModal(subject)">
@@ -187,6 +198,17 @@
               <label class="form-label">Credits</label>
               <input type="number" class="form-control" [(ngModel)]="bulkUpdateForm.credits" name="bulkCredits"
                 placeholder="Leave empty to keep current" min="1" max="10" />
+            </div>
+
+            <!-- Semester -->
+            <div class="mb-3">
+              <label class="form-label">Semester</label>
+              <select class="form-select" [(ngModel)]="bulkUpdateForm.semester" name="bulkSemester">
+                <option value="">Select Semester (Leave empty to keep current)</option>
+                <option *ngFor="let sem of [1,2,3,4,5,6,7,8,9,10]" [value]="sem">
+                  {{ sem }}
+                </option>
+              </select>
             </div>
           </form>
         </div>

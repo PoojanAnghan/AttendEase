@@ -162,7 +162,7 @@ exports.getAllAdmins = async (req, res) => {
 // @access  Private/InstituteOwner
 exports.updateAdmin = async (req, res) => {
     try {
-        const { name, phone, isActive } = req.body;
+        const { name, phone, password, isActive } = req.body;
 
         const admin = await User.findOne({
             _id: req.params.id,
@@ -179,6 +179,7 @@ exports.updateAdmin = async (req, res) => {
 
         if (name) admin.name = name;
         if (phone !== undefined) admin.phone = phone;
+        if (password) admin.password = password;
         if (isActive !== undefined) admin.isActive = isActive;
 
         await admin.save();

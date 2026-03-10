@@ -16,6 +16,7 @@ const {
   updateClass,
   updateClassStatus,
   deleteClass,
+  getClassMembers,
   createSubject,
   getAllSubjects,
   updateSubject,
@@ -90,6 +91,7 @@ router.route("/classes")
   .post(createClass);
 
 router.route("/classes/:id")
+  .get(getClassMembers)
   .put(updateClass)
   .delete(deleteClass);
 

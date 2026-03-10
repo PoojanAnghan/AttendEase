@@ -28,6 +28,9 @@ export class ClassManagementComponent implements OnInit {
   showStudentsModal = false;
   currentClass: any = null;
   classStudents: any[] = [];
+  classSubjects: any[] = [];
+  classTeachers: any[] = [];
+  activeTab: 'students' | 'subjects' | 'teachers' = 'students';
   searchText = '';
   filterYear = '';
   selectedClasses: Set<string> = new Set();
@@ -446,15 +449,22 @@ export class ClassManagementComponent implements OnInit {
   viewClassStudents(classData: any): void {
     this.currentClass = classData;
     this.showStudentsModal = true;
+    this.activeTab = 'students';
+    this.classStudents = [];
+    this.classSubjects = [];
+    this.classTeachers = [];
 
-    // Load students for this class
-    this.adminService.getAllStudents().subscribe({
+    // Load all members for this class
+    this.adminService.getClassMembers(classData._id).subscribe({
       next: (res) => {
-        this.classStudents = (res.students || []).filter(
-          (s: any) => s.class?._id === classData._id
-        );
+        this.classStudents = res.students || [];
+        this.classSubjects = res.subjects || [];
+        this.classTeachers = res.teachers || [];
       },
-      error: (err) => console.error(err)
+      error: (err) => {
+        console.error('Error loading class members:', err);
+        this.showToast(err.error?.message || 'Error loading class members', 'error');
+      }
     });
   }
 

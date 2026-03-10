@@ -468,16 +468,6 @@ exports.selfAssignLecture = async (req, res) => {
     const normalizedDate = new Date(date);
     normalizedDate.setHours(0, 0, 0, 0);
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    if (normalizedDate > today) {
-      return res.status(400).json({
-        success: false,
-        message: "Cannot assign lectures for future dates",
-      });
-    }
-
     // Check teacher conflict
     const teacherConflict = await TeacherAssignment.findOne({
       teacherId: teacher._id,
@@ -520,11 +510,18 @@ exports.selfAssignLecture = async (req, res) => {
       });
     }
 
-    // Security Check 1: Verify this teacher is authorized to teach the requested subject
-    if (!teacher.subjects.some(s => s.toString() === subjectId.toString())) {
+    // Security Check: Verify teacher has an assignment for this subject+class combination
+    const hasAssignment = await TeacherAssignment.findOne({
+      teacherId: teacher._id,
+      subjectId,
+      classId,
+      $or: [{ date: { $exists: false } }, { date: null }]
+    });
+
+    if (!hasAssignment) {
       return res.status(403).json({
         success: false,
-        message: "You are not authorized to teach this subject",
+        message: "You are not authorized to teach this subject for this class. Please contact your admin.",
       });
     }
 
@@ -575,6 +572,40 @@ exports.selfAssignLecture = async (req, res) => {
   }
 };
 
+// @desc    Get teacher's subject assignments (not lectures — no date/timeSlot)
+// @route   GET /api/teacher/assignments
+// @access  Private/Teacher
+exports.getMyAssignments = async (req, res) => {
+  try {
+    const teacher = await Teacher.findOne({ userId: req.user.id });
+    if (!teacher) {
+      return res.status(404).json({ success: false, message: "Teacher profile not found" });
+    }
+
+    const assignments = await TeacherAssignment.find({
+      teacherId: teacher._id,
+      $or: [{ date: { $exists: false } }, { date: null }]
+    })
+      .populate("subjectId", "name code")
+      .populate({
+        path: "classId",
+        populate: [
+          { path: "department", select: "name" },
+          { path: "course", select: "name code" }
+        ]
+      })
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: assignments.length,
+      assignments,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 // @desc    Get all lectures for the authenticated teacher
 // @route   GET /api/teacher/lectures
 // @access  Private/Teacher
@@ -586,7 +617,7 @@ exports.getMyLectures = async (req, res) => {
     }
 
     const { date } = req.query;
-    const query = { teacherId: teacher._id };
+    const query = { teacherId: teacher._id, date: { $exists: true, $ne: null } };
 
     if (date) {
       const normalizedDate = new Date(date);
@@ -696,8 +727,11 @@ exports.getSubjectsByClass = async (req, res) => {
       return res.status(404).json({ success: false, message: "Class not found" });
     }
 
-    // Return subjects that belong to the same course/department as the class
-    const subjects = await Subject.find({ course: cls.course._id })
+    // Return subjects that belong to the same course/department AND semester as the class
+    const subjects = await Subject.find({
+      course: cls.course._id,
+      semester: cls.semester
+    })
       .populate("department", "name code")
       .sort({ name: 1 });
 

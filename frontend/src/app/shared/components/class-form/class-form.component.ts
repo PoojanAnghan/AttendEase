@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
@@ -25,6 +25,11 @@ export class ClassFormComponent implements OnInit {
     courses: any[] = []; // Base list of all courses
     classes: any[] = [];
     classValidationError: string = '';
+
+    // Subject multi-select
+    availableSubjects: any[] = [];
+    selectedSubjectIds: string[] = [];
+    showSubjectDropdown = false;
 
     // Toast notification state
     toastVisible = false;
@@ -87,7 +92,7 @@ export class ClassFormComponent implements OnInit {
     }
 
     onDepartmentChange(): void {
-        this.filteredCourses = this.courses.filter(c => 
+        this.filteredCourses = this.courses.filter(c =>
             (c.department?._id || c.department) === this.classForm.department
         );
         this.classForm.course = '';
@@ -135,6 +140,27 @@ export class ClassFormComponent implements OnInit {
         };
 
         this.onYearChange(this.classForm.year);
+
+        // Load subjects for this course/semester and pre-select those already linked
+        if (courseId && cls.semester) {
+            this.adminService.getAllSubjects({
+                course: courseId,
+                semester: cls.semester,
+                limit: 200
+            }).subscribe({
+                next: (res: any) => {
+                    this.availableSubjects = res.subjects || [];
+                    // Pre-select subjects that already have this class in their classes array
+                    this.selectedSubjectIds = this.availableSubjects
+                        .filter((s: any) => {
+                            const classIds = (s.classes || []).map((c: any) => typeof c === 'object' ? c._id : c);
+                            return classIds.includes(cls._id);
+                        })
+                        .map((s: any) => s._id);
+                },
+                error: (err: any) => console.error('Error loading subjects:', err)
+            });
+        }
     }
 
     resetForm(): void {
@@ -150,6 +176,8 @@ export class ClassFormComponent implements OnInit {
         this.allowedYears = [];
         this.allowedSemesters = [];
         this.classValidationError = '';
+        this.availableSubjects = [];
+        this.selectedSubjectIds = [];
     }
 
     onYearChange(year: number): void {
@@ -164,7 +192,7 @@ export class ClassFormComponent implements OnInit {
         const s1 = (year * 2) - 1;
         const s2 = year * 2;
         this.allowedSemesters = [s1, s2];
-        
+
         if (!this.allowedSemesters.includes(this.classForm.semester)) {
             this.classForm.semester = 0;
         }
@@ -173,6 +201,70 @@ export class ClassFormComponent implements OnInit {
 
     onSemesterChange(): void {
         this.updateClassName();
+        this.loadSubjects();
+    }
+
+    // --- Subject Multi-Select ---
+    loadSubjects(): void {
+        if (!this.classForm.course || !this.classForm.semester || this.classForm.semester === 0) {
+            this.availableSubjects = [];
+            this.selectedSubjectIds = [];
+            return;
+        }
+        this.adminService.getAllSubjects({
+            course: this.classForm.course,
+            semester: this.classForm.semester,
+            limit: 200
+        }).subscribe({
+            next: (res: any) => {
+                this.availableSubjects = res.subjects || [];
+                // Keep only selections that are still valid
+                const validIds = this.availableSubjects.map((s: any) => s._id);
+                this.selectedSubjectIds = this.selectedSubjectIds.filter(id => validIds.includes(id));
+            },
+            error: (err: any) => console.error('Error loading subjects:', err)
+        });
+    }
+
+    isSubjectSelected(subjectId: string): boolean {
+        return this.selectedSubjectIds.includes(subjectId);
+    }
+
+    toggleSubject(subjectId: string): void {
+        if (this.isSubjectSelected(subjectId)) {
+            this.removeSubject(subjectId);
+        } else {
+            this.selectedSubjectIds.push(subjectId);
+        }
+    }
+
+    removeSubject(subjectId: string): void {
+        this.selectedSubjectIds = this.selectedSubjectIds.filter(id => id !== subjectId);
+    }
+
+    selectAllSubjects(): void {
+        if (this.selectedSubjectIds.length === this.availableSubjects.length) {
+            this.selectedSubjectIds = [];
+        } else {
+            this.selectedSubjectIds = this.availableSubjects.map((s: any) => s._id);
+        }
+    }
+
+    getSelectedSubjects(): any[] {
+        return this.availableSubjects.filter((s: any) => this.isSubjectSelected(s._id));
+    }
+
+    toggleSubjectDropdown(event: Event): void {
+        if (!this.classForm.course || !this.classForm.semester || this.classForm.semester === 0) {
+            return;
+        }
+        event.stopPropagation();
+        this.showSubjectDropdown = !this.showSubjectDropdown;
+    }
+
+    @HostListener('document:click', ['$event'])
+    onDocumentClick(event: MouseEvent): void {
+        this.showSubjectDropdown = false;
     }
 
     updateClassName(): void {
@@ -271,7 +363,7 @@ export class ClassFormComponent implements OnInit {
         }
 
         if (this.isEdit) {
-            this.adminService.updateClass(this.currentClassId, this.classForm).subscribe({
+            this.adminService.updateClass(this.currentClassId, { ...this.classForm, subjects: this.selectedSubjectIds }).subscribe({
                 next: () => {
                     this.handleCascadingUpdates();
                 },
@@ -281,7 +373,7 @@ export class ClassFormComponent implements OnInit {
                 }
             });
         } else {
-            this.adminService.createClass(this.classForm).subscribe({
+            this.adminService.createClass({ ...this.classForm, subjects: this.selectedSubjectIds }).subscribe({
                 next: () => {
                     this.showModal = false;
                     this.save.emit();

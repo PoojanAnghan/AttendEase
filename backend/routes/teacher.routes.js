@@ -13,6 +13,7 @@ const {
   deleteAttendanceById,
   selfAssignLecture,
   getMyLectures,
+  getMyAssignments,
   deleteMyLecture,
   getClasses,
   getSubjectsByClass,
@@ -52,6 +53,9 @@ router.post("/lectures/:id/attendance", markLectureAttendance);
 
 // Pending attendance list
 router.get("/attendance-lectures", getPendingAttendanceLectures);
+
+// Teacher subject assignments (no date)
+router.get("/assignments", getMyAssignments);
 
 // Class & subject lookup for self-assignment
 router.get("/classes", getClasses);

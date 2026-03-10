@@ -417,7 +417,7 @@ exports.getAllStudents = async (req, res) => {
       } else if (search) {
         // If there's a search term but no users found and it's not numeric, 
         // we should still ensure it matches nothing rather than everything.
-        studentQuery._id = null; 
+        studentQuery._id = null;
       }
     }
 
@@ -665,15 +665,15 @@ exports.createTeacher = async (req, res) => {
     // Validate department(s)
     if (department) {
       const deptIds = Array.isArray(department) ? department : [department];
-      const inactiveDepts = await Department.find({ 
-        _id: { $in: deptIds }, 
-        isActive: false, 
-        institute: req.institute 
+      const inactiveDepts = await Department.find({
+        _id: { $in: deptIds },
+        isActive: false,
+        institute: req.institute
       });
       if (inactiveDepts.length > 0) {
-        return res.status(400).json({ 
-          success: false, 
-          message: `Cannot assign teacher to inactive department(s): ${inactiveDepts.map(d => d.name).join(', ')}` 
+        return res.status(400).json({
+          success: false,
+          message: `Cannot assign teacher to inactive department(s): ${inactiveDepts.map(d => d.name).join(', ')}`
         });
       }
     }
@@ -716,10 +716,61 @@ exports.createTeacher = async (req, res) => {
 // @access  Private/Admin
 exports.getAllTeachers = async (req, res) => {
   try {
+    const { search, department, course } = req.query;
+    let query = { institute: req.institute };
+
+    if (department) {
+      // Find department by name since frontend might send name
+      const deptDoc = await Department.findOne({
+        name: department,
+        institute: req.institute
+      });
+      if (deptDoc) {
+        query.department = deptDoc._id;
+      } else if (isValidObjectId(department)) {
+        // If it's a valid ObjectId, use it directly
+        query.department = department;
+      } else {
+        // If neither, and a filter was provided, ensure no results
+        query.department = new User()._id; // Just a dummy ID that won't match
+      }
+    }
+
+    if (course) {
+      const courseDoc = await Course.findOne({
+        $or: [{ name: course }, { code: course }],
+        institute: req.institute
+      });
+      if (courseDoc) {
+        query.course = courseDoc._id;
+      } else if (isValidObjectId(course)) {
+        query.course = course;
+      } else {
+        query.course = new User()._id;
+      }
+    }
+
+    if (search) {
+      const searchRegex = new RegExp(search, "i");
+
+      // Find users matching name or email
+      const users = await User.find({
+        institute: req.institute,
+        $or: [{ name: searchRegex }, { email: searchRegex }]
+      }).select('_id');
+
+      const userIds = users.map(u => u._id);
+
+      query.$or = [
+        { userId: { $in: userIds } },
+        { employeeId: searchRegex }
+      ];
+    }
+
     const { skip, limit, page } = getPaginationParams(req.query);
 
-    const total = await Teacher.countDocuments({ institute: req.institute });
-    const teachers = await Teacher.find({ institute: req.institute })
+    const total = await Teacher.countDocuments(query);
+    const teachers = await Teacher.find(query)
       .populate("userId", "name email phone isActive")
       .populate("subjects")
       .populate("department", "name")
@@ -836,7 +887,7 @@ exports.deleteTeacher = async (req, res) => {
 exports.createClass = async (req, res) => {
   console.log('Request Received from admin to create a class.')
   try {
-    const { name, department, course, year, semester, division, academicYear } = req.body;
+    const { name, department, course, year, semester, division, academicYear, subjects } = req.body;
 
     if (!name || !department || !course || !year || !semester || !division || !academicYear) {
       return res.status(400).json({ success: false, message: "All class details are required" });
@@ -861,8 +912,18 @@ exports.createClass = async (req, res) => {
       return res.status(400).json({ success: false, message: "A class with these exact details already exists in your institute." });
     }
 
-    const classData = await Class.create({ ...req.body, institute: req.institute });
+    // Remove subjects from the data before creating the class (Class model doesn't have a subjects field)
+    const { subjects: _subjects, ...classPayload } = req.body;
+    const classData = await Class.create({ ...classPayload, institute: req.institute });
     console.log(req.body)
+
+    // Sync subjects: add this class to selected subjects' classes array
+    if (subjects && Array.isArray(subjects) && subjects.length > 0) {
+      await Subject.updateMany(
+        { _id: { $in: subjects }, institute: req.institute },
+        { $addToSet: { classes: classData._id } }
+      );
+    }
 
     res.status(201).json({
       success: true,
@@ -949,9 +1010,12 @@ exports.updateClassStatus = async (req, res) => {
 // @access  Private/Admin
 exports.updateClass = async (req, res) => {
   try {
+    const { subjects, ...updatePayload } = req.body;
+    const classId = req.params.id;
+
     const classData = await Class.findOneAndUpdate(
-      { _id: req.params.id, institute: req.institute },
-      req.body,
+      { _id: classId, institute: req.institute },
+      updatePayload,
       { new: true, runValidators: true }
     );
 
@@ -959,6 +1023,22 @@ exports.updateClass = async (req, res) => {
       return res
         .status(404)
         .json({ success: false, message: "Class not found" });
+    }
+
+    // Sync subjects: remove this class from all subjects, then add to selected ones
+    if (subjects && Array.isArray(subjects)) {
+      // Remove this class from all subjects that currently reference it
+      await Subject.updateMany(
+        { classes: classId, institute: req.institute },
+        { $pull: { classes: classId } }
+      );
+      // Add this class to the newly selected subjects
+      if (subjects.length > 0) {
+        await Subject.updateMany(
+          { _id: { $in: subjects }, institute: req.institute },
+          { $addToSet: { classes: classId } }
+        );
+      }
     }
 
     res.status(200).json({ success: true, class: classData });
@@ -1006,12 +1086,76 @@ exports.deleteClass = async (req, res) => {
   }
 };
 
+// @desc    Get members of a class (students, subjects, teachers)
+// @route   GET /api/admin/classes/:id/members
+// @access  Private/Admin
+exports.getClassMembers = async (req, res) => {
+  try {
+    const classId = req.params.id;
+
+    const classData = await Class.findOne({ _id: classId, institute: req.institute })
+      .populate('department')
+      .populate('course');
+
+    if (!classData) {
+      return res.status(404).json({ success: false, message: "Class not found" });
+    }
+
+    // 1. Fetch Students
+    const students = await Student.find({ class: classId, institute: req.institute })
+      .populate({ path: 'userId', select: 'name email' })
+      .populate('department')
+      .sort({ rollNumber: 1 });
+
+    // 2. Fetch Subjects linked to this class
+    const subjects = await Subject.find({ classes: classId, institute: req.institute })
+      .populate('department')
+      .populate('course');
+
+    // 3. Fetch Teachers assigned to these subjects for this class
+    // We can find teachers by looking at TeacherAssignments for this class
+    const assignments = await TeacherAssignment.find({ classId, institute: req.institute })
+      .populate({
+        path: 'teacherId',
+        populate: { path: 'userId', select: 'name email' }
+      })
+      .populate('subjectId');
+
+    // Extract unique teachers from assignments
+    const teacherMap = new Map();
+    assignments.forEach(a => {
+      if (a.teacherId && !teacherMap.has(a.teacherId._id.toString())) {
+        teacherMap.set(a.teacherId._id.toString(), {
+          ...a.teacherId.toObject(),
+          assignedSubjects: []
+        });
+      }
+      if (a.teacherId && a.subjectId) {
+        const teacher = teacherMap.get(a.teacherId._id.toString());
+        if (!teacher.assignedSubjects.find(s => s._id.toString() === a.subjectId._id.toString())) {
+          teacher.assignedSubjects.push(a.subjectId);
+        }
+      }
+    });
+
+    res.status(200).json({
+      success: true,
+      class: classData,
+      students,
+      subjects,
+      teachers: Array.from(teacherMap.values())
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 exports.createSubject = async (req, res) => {
   try {
-    const { name, code, department, course, credits, classes } = req.body;
+    const { name, code, department, course, credits, classes, semester } = req.body;
 
-    if (!name || !code || !department) {
-      return res.status(400).json({ success: false, message: "Name, Code, and Department are required" });
+    if (!name || !code || !department || !semester) {
+      return res.status(400).json({ success: false, message: "Name, Code, Department, and Semester are required" });
     }
 
     // Validate department and course activity
@@ -1033,8 +1177,8 @@ exports.createSubject = async (req, res) => {
       }
     }
 
-    // Check for duplicate subject name within the SAME course
-    const existingSubject = await Subject.findOne({ name, course, institute: req.institute });
+    // Check for duplicate subject name within the SAME course and semester
+    const existingSubject = await Subject.findOne({ name, course, semester, institute: req.institute });
     if (existingSubject) {
       return res.status(400).json({
         success: false,
@@ -1049,6 +1193,7 @@ exports.createSubject = async (req, res) => {
       course,
       credits,
       classes,
+      semester,
       institute: req.institute,
     });
 
@@ -1071,7 +1216,7 @@ exports.createSubject = async (req, res) => {
 
 exports.updateSubject = async (req, res) => {
   try {
-    const { name, course } = req.body;
+    const { name, course, semester } = req.body;
 
     // If name or course is being updated, check for uniqueness
     if (name || course) {
@@ -1082,11 +1227,13 @@ exports.updateSubject = async (req, res) => {
 
       const newName = name || subjectToUpdate.name;
       const newCourse = course || subjectToUpdate.course;
+      const newSemester = semester || subjectToUpdate.semester;
 
-      // Check if ANOTHER subject exists with same name & course in this institute
+      // Check if ANOTHER subject exists with same name, course, & semester in this institute
       const duplicate = await Subject.findOne({
         name: newName,
         course: newCourse,
+        semester: newSemester,
         institute: req.institute,
         _id: { $ne: req.params.id }
       });
@@ -1159,10 +1306,22 @@ exports.deleteSubject = async (req, res) => {
 // @access  Private/Admin
 exports.getAllSubjects = async (req, res) => {
   try {
+    const { search, course, semester, department } = req.query;
     const { skip, limit, page } = getPaginationParams(req.query);
 
-    const total = await Subject.countDocuments({ institute: req.institute });
-    const subjects = await Subject.find({ institute: req.institute })
+    const query = { institute: req.institute };
+    if (search) {
+      query.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { code: { $regex: search, $options: "i" } },
+      ];
+    }
+    if (department) query.department = department;
+    if (course) query.course = course;
+    if (semester) query.semester = Number(semester);
+
+    const total = await Subject.countDocuments(query);
+    const subjects = await Subject.find(query)
       .populate("classes")
       .populate("department", "name")
       .populate("course", "name code")
@@ -1262,67 +1421,41 @@ exports.autoProgressSemesters = async (req, res) => {
 // @access  Private/Admin
 exports.createTeacherAssignment = async (req, res) => {
   try {
-    const { teacherId, subjectId, classId, year, semester, academicYear, date, timeSlot } =
-      req.body;
+    const { teacherId, subjectId, classId } = req.body;
 
-    if (!teacherId || !subjectId || !classId || !academicYear || !date || !timeSlot) {
+    if (!teacherId || !subjectId || !classId) {
       return res.status(400).json({
         success: false,
-        message: "Teacher, Subject, Class, Academic Year, Date, and Time Slot are required",
+        message: "Teacher, Subject, and Class are required",
       });
     }
 
-    const normalizedDate = new Date(date);
-    normalizedDate.setHours(0, 0, 0, 0);
-
-    // Check if this teacher is already booked at this date + timeSlot
-    const teacherConflict = await TeacherAssignment.findOne({
+    // Check for duplicate assignment
+    const existingAssignment = await TeacherAssignment.findOne({
       teacherId,
-      date: normalizedDate,
-      timeSlot,
-    });
-
-    if (teacherConflict) {
-      return res.status(409).json({
-        success: false,
-        message: `This teacher already has a lecture scheduled at ${timeSlot} on this date`,
-      });
-    }
-
-    // Check if this class already has a lecture at this date + timeSlot
-    const classConflict = await TeacherAssignment.findOne({
+      subjectId,
       classId,
-      date: normalizedDate,
-      timeSlot,
     });
 
-    if (classConflict) {
+    if (existingAssignment) {
       return res.status(409).json({
         success: false,
-        message: `This class already has a lecture scheduled at ${timeSlot} on this date`,
+        message: "This teacher is already assigned to this subject in the selected class.",
       });
     }
 
-    // Auto-resolve year/semester from class if not provided
-    let resolvedYear = year;
-    let resolvedSemester = semester;
-    let classObj = null;
+    // Auto-resolve year/semester/academicYear from class
+    const classObj = await Class.findById(classId).populate('department');
+    if (!classObj) {
+      return res.status(404).json({ success: false, message: "Class not found" });
+    }
 
-    if (classId) {
-      classObj = await Class.findById(classId).populate('department');
-      if (classObj) {
-        // Validate department activity
-        if (classObj.department && !classObj.department.isActive) {
-          return res.status(401).json({ 
-            success: false, 
-            message: "Cannot assign lectures to a class in a deactivated department" 
-          });
-        }
-        resolvedYear = resolvedYear || classObj.year;
-        resolvedSemester = resolvedSemester || classObj.semester;
-      } else {
-        return res.status(404).json({ success: false, message: "Class not found" });
-      }
+    // Validate department activity
+    if (classObj.department && !classObj.department.isActive) {
+      return res.status(401).json({
+        success: false,
+        message: "Cannot assign to a class in a deactivated department"
+      });
     }
 
     // Curriculum validation: ensure the subject belongs to the class's course
@@ -1331,7 +1464,7 @@ exports.createTeacherAssignment = async (req, res) => {
       return res.status(404).json({ success: false, message: "Subject not found" });
     }
 
-    if (classObj && subject.course.toString() !== classObj.course.toString()) {
+    if (subject.course.toString() !== classObj.course.toString()) {
       return res.status(400).json({
         success: false,
         message: "This subject does not belong to the curriculum for the selected class's course.",
@@ -1342,18 +1475,22 @@ exports.createTeacherAssignment = async (req, res) => {
       teacherId,
       subjectId,
       classId,
-      year: resolvedYear,
-      semester: resolvedSemester,
-      academicYear,
-      date: normalizedDate,
-      timeSlot,
+      year: classObj.year,
+      semester: classObj.semester,
+      academicYear: classObj.academicYear,
       institute: req.institute,
     });
 
     const populatedAssignment = await TeacherAssignment.findById(assignment._id)
       .populate("teacherId")
       .populate("subjectId")
-      .populate("classId");
+      .populate({
+        path: "classId",
+        populate: [
+          { path: "department", select: "name" },
+          { path: "course", select: "name code" }
+        ]
+      });
 
     res.status(201).json({
       success: true,
@@ -1363,7 +1500,7 @@ exports.createTeacherAssignment = async (req, res) => {
     if (error.code === 11000) {
       return res.status(409).json({
         success: false,
-        message: "A scheduling conflict was detected. Please check the date, time slot, teacher, and class.",
+        message: "A duplicate assignment conflict was detected.",
       });
     }
     res.status(500).json({ success: false, message: error.message });
@@ -1394,8 +1531,14 @@ exports.getAllTeacherAssignments = async (req, res) => {
         populate: { path: "userId", select: "name email" },
       })
       .populate("subjectId")
-      .populate("classId")
-      .sort({ date: 1, timeSlot: 1 })
+      .populate({
+        path: "classId",
+        populate: [
+          { path: "department", select: "name" },
+          { path: "course", select: "name code" }
+        ]
+      })
+      .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit);
 
@@ -1463,9 +1606,9 @@ exports.createDepartment = async (req, res) => {
     });
   } catch (error) {
     if (error.code === 11000) {
-      return res.status(400).json({ 
-        success: false, 
-        message: "Department with this name or code already exists in your institute" 
+      return res.status(400).json({
+        success: false,
+        message: "Department with this name or code already exists in your institute"
       });
     }
     res.status(500).json({ success: false, message: error.message });

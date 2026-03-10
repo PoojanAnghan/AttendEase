@@ -33,6 +33,16 @@
                         </select>
                     </div>
 
+                    <div class="mb-3" *ngIf="subjectForm.course">
+                        <label class="form-label">Semester</label>
+                        <select class="form-select" [(ngModel)]="subjectForm.semester" name="semester" required>
+                            <option value="">Select Semester</option>
+                            <option *ngFor="let sem of getSemesterOptions()" [value]="sem">
+                                Semester {{ sem }}
+                            </option>
+                        </select>
+                    </div>
+
                     <div class="mb-3">
                         <label class="form-label">Department</label>
                         <input type="text" class="form-control" [value]="getDepartmentName()" disabled readonly

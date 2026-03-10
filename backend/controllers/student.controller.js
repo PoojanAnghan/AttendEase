@@ -25,8 +25,8 @@ exports.getMyLectures = async (req, res) => {
 
     // All scheduled lectures for this student's class
     const { skip, limit, page } = getPaginationParams(req.query);
-    const totalCount = await TeacherAssignment.countDocuments({ classId: student.class });
-    const lectures = await TeacherAssignment.find({ classId: student.class })
+    const totalCount = await TeacherAssignment.countDocuments({ classId: student.class, date: { $exists: true, $ne: null } });
+    const lectures = await TeacherAssignment.find({ classId: student.class, date: { $exists: true, $ne: null } })
       .populate("subjectId", "name code")
       .populate("teacherId", "userId")
       .populate({ path: "teacherId", populate: { path: "userId", select: "name" } })

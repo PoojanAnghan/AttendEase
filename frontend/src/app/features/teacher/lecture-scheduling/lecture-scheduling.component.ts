@@ -14,16 +14,20 @@ import { TeacherService } from '../../../core/services/teacher.service';
 export class LectureSchedulingComponent implements OnInit {
 
     lectures: any[] = [];
-    classes: any[] = [];
-    filteredSubjects: any[] = [];
+    myAssignments: any[] = [];
     loading = true;
-    loadingSubjects = false;
     showForm = false;
     saving = false;
     errorMessage = '';
 
     // Filter
     filterDate = '';
+
+    // Cascading dropdown data derived from assignments
+    departments: any[] = [];
+    filteredCourses: any[] = [];
+    filteredClasses: any[] = [];
+    filteredSubjects: any[] = [];
 
     // Confirm modal state
     showConfirmModal = false;
@@ -45,13 +49,13 @@ export class LectureSchedulingComponent implements OnInit {
     ];
 
     lectureForm = {
+        departmentId: '',
+        courseId: '',
         classId: '',
         subjectId: '',
         date: '',
         timeSlot: ''
     };
-
-    selectedClass: any = null;
 
     constructor(private teacherService: TeacherService) { }
 
@@ -63,21 +67,118 @@ export class LectureSchedulingComponent implements OnInit {
         this.loading = true;
 
         import('rxjs').then(({ forkJoin }) => {
-            const p1 = this.teacherService.getMyLectures();
-            const p2 = this.teacherService.getClasses();
-
-            forkJoin([p1, p2]).subscribe({
-                next: ([lecturesRes, classesRes]) => {
+            forkJoin([
+                this.teacherService.getMyLectures(),
+                this.teacherService.getMyAssignments()
+            ]).subscribe({
+                next: ([lecturesRes, assignmentsRes]) => {
                     this.lectures = lecturesRes.lectures || [];
-                    this.classes = classesRes.classes || [];
+                    this.myAssignments = assignmentsRes.assignments || [];
+                    this.buildDepartments();
                     this.loading = false;
                 },
-                error: (err) => {
+                error: () => {
                     this.showToast('Failed to load scheduling data.', 'error');
                     this.loading = false;
                 }
             });
         });
+    }
+
+    /** Derive unique departments from the teacher's assignments */
+    buildDepartments(): void {
+        const deptMap = new Map<string, any>();
+        for (const a of this.myAssignments) {
+            const dept = a.classId?.department;
+            if (dept && dept._id && !deptMap.has(dept._id)) {
+                deptMap.set(dept._id, { _id: dept._id, name: dept.name });
+            }
+        }
+        this.departments = Array.from(deptMap.values());
+    }
+
+    onDeptChange(): void {
+        this.lectureForm.courseId = '';
+        this.lectureForm.classId = '';
+        this.lectureForm.subjectId = '';
+        this.filteredClasses = [];
+        this.filteredSubjects = [];
+
+        if (!this.lectureForm.departmentId) {
+            this.filteredCourses = [];
+            return;
+        }
+
+        const courseMap = new Map<string, any>();
+        for (const a of this.myAssignments) {
+            const dept = a.classId?.department;
+            const course = a.classId?.course;
+            if (dept?._id === this.lectureForm.departmentId && course && !courseMap.has(course._id)) {
+                courseMap.set(course._id, { _id: course._id, name: course.name, code: course.code });
+            }
+        }
+        this.filteredCourses = Array.from(courseMap.values());
+
+        if (this.filteredCourses.length === 1) {
+            this.lectureForm.courseId = this.filteredCourses[0]._id;
+            this.onCourseChange();
+        }
+    }
+
+    onCourseChange(): void {
+        this.lectureForm.classId = '';
+        this.lectureForm.subjectId = '';
+        this.filteredSubjects = [];
+
+        if (!this.lectureForm.courseId) {
+            this.filteredClasses = [];
+            return;
+        }
+
+        const classMap = new Map<string, any>();
+        for (const a of this.myAssignments) {
+            const cls = a.classId;
+            if (cls?.department?._id === this.lectureForm.departmentId &&
+                cls?.course?._id === this.lectureForm.courseId &&
+                !classMap.has(cls._id)) {
+                classMap.set(cls._id, cls);
+            }
+        }
+        this.filteredClasses = Array.from(classMap.values());
+
+        if (this.filteredClasses.length === 1) {
+            this.lectureForm.classId = this.filteredClasses[0]._id;
+            this.onClassChange();
+        }
+    }
+
+    onClassChange(): void {
+        this.lectureForm.subjectId = '';
+
+        if (!this.lectureForm.classId) {
+            this.filteredSubjects = [];
+            return;
+        }
+
+        this.filteredSubjects = this.myAssignments
+            .filter(a => {
+                const cId = typeof a.classId === 'object' ? a.classId._id : a.classId;
+                return cId === this.lectureForm.classId;
+            })
+            .map(a => a.subjectId)
+            .filter((s: any) => s != null);
+
+        // de-duplicate subjects
+        const seen = new Set<string>();
+        this.filteredSubjects = this.filteredSubjects.filter((s: any) => {
+            if (seen.has(s._id)) return false;
+            seen.add(s._id);
+            return true;
+        });
+
+        if (this.filteredSubjects.length === 1) {
+            this.lectureForm.subjectId = this.filteredSubjects[0]._id;
+        }
     }
 
     openForm(): void {
@@ -91,27 +192,6 @@ export class LectureSchedulingComponent implements OnInit {
         this.resetForm();
     }
 
-    onClassChange(): void {
-        this.lectureForm.subjectId = '';
-        this.filteredSubjects = [];
-
-        if (!this.lectureForm.classId) {
-            this.selectedClass = null;
-            return;
-        }
-
-        this.selectedClass = this.classes.find(c => c._id === this.lectureForm.classId) || null;
-        this.loadingSubjects = true;
-
-        this.teacherService.getSubjectsByClass(this.lectureForm.classId).subscribe({
-            next: (res) => {
-                this.filteredSubjects = res.subjects || [];
-                this.loadingSubjects = false;
-            },
-            error: () => { this.loadingSubjects = false; }
-        });
-    }
-
     submitForm(): void {
         if (!this.lectureForm.classId || !this.lectureForm.subjectId || !this.lectureForm.date || !this.lectureForm.timeSlot) {
             this.errorMessage = 'All fields are required.';
@@ -121,13 +201,19 @@ export class LectureSchedulingComponent implements OnInit {
         this.saving = true;
         this.errorMessage = '';
 
-        this.teacherService.selfAssignLecture(this.lectureForm).subscribe({
+        this.teacherService.selfAssignLecture({
+            classId: this.lectureForm.classId,
+            subjectId: this.lectureForm.subjectId,
+            date: this.lectureForm.date,
+            timeSlot: this.lectureForm.timeSlot
+        }).subscribe({
             next: () => {
                 this.saving = false;
+                this.showToast('Lecture scheduled successfully!', 'success');
                 this.closeForm();
                 this.loadData();
             },
-            error: (err) => {
+            error: (err: any) => {
                 this.saving = false;
                 this.errorMessage = err.error?.message || 'Failed to schedule lecture. Please try again.';
             }
@@ -136,7 +222,7 @@ export class LectureSchedulingComponent implements OnInit {
 
     deleteLecture(id: string): void {
         const lecture = this.lectures.find(l => l._id === id);
-        const lectureName = lecture ? `${lecture.subject?.name || 'Unknown'} – ${new Date(lecture.date).toLocaleDateString()}` : 'this lecture';
+        const lectureName = lecture ? `${lecture.subjectId?.name || 'Unknown'} – ${new Date(lecture.date).toLocaleDateString()}` : 'this lecture';
 
         this.openConfirmModal(
             'Delete Lecture',
@@ -148,15 +234,16 @@ export class LectureSchedulingComponent implements OnInit {
                         this.showToast('Lecture deleted successfully!', 'success');
                         this.loadData();
                     },
-                    error: (err) => this.showToast(err.error?.message || 'Failed to delete lecture.', 'error')
+                    error: (err: any) => this.showToast(err.error?.message || 'Failed to delete lecture.', 'error')
                 });
             }
         );
     }
 
     resetForm(): void {
-        this.lectureForm = { classId: '', subjectId: '', date: '', timeSlot: '' };
-        this.selectedClass = null;
+        this.lectureForm = { departmentId: '', courseId: '', classId: '', subjectId: '', date: '', timeSlot: '' };
+        this.filteredCourses = [];
+        this.filteredClasses = [];
         this.filteredSubjects = [];
     }
 
@@ -184,6 +271,10 @@ export class LectureSchedulingComponent implements OnInit {
 
     clearFilter(): void {
         this.filterDate = '';
+    }
+
+    getSelectedClassInfo(): any {
+        return this.filteredClasses.find(c => c._id === this.lectureForm.classId);
     }
 
     // --- Confirm Modal ---
