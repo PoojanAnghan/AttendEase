@@ -29,6 +29,8 @@ const Student = require("./models/Student.model");
 const Teacher = require("./models/Teacher.model");
 const TeacherAssignment = require("./models/TeacherAssignment.model");
 const Attendance = require("./models/Attendance.model");
+const PromotionLog = require("./models/PromotionLog.model");
+const Counter = require("./models/Counter.model");
 
 // ─── Institute definitions ───────────────────────────────────
 const INSTITUTES = [
@@ -53,18 +55,18 @@ const INSTITUTES = [
             { courseIndex: 1, deptIndex: 1, year: 1, semester: 1, division: "A", academicYear: "2025-2026" },
         ],
         subjects: [
-            { name: "Data Structures", code: "CS201", deptIndex: 0, courseIndex: 0, classIndices: [0], credits: 4 },
-            { name: "Linear Algebra", code: "MATH101", deptIndex: 1, courseIndex: 1, classIndices: [1], credits: 3 },
+            { name: "Data Structures", code: "CS201", deptIndex: 0, courseIndex: 0, semester: 1, classIndices: [0], credits: 4 },
+            { name: "Linear Algebra", code: "MATH101", deptIndex: 1, courseIndex: 1, semester: 1, classIndices: [1], credits: 3 },
         ],
         teachers: [
             { name: "Dr. Priya Gupta", email: "priya@greenfield.edu", password: "teacher123", employeeId: "GFU-T001", deptIndices: [0], courseIndices: [0], qualification: "Ph.D. in CS", specialization: "Algorithms" },
             { name: "Dr. Suresh Das", email: "suresh@greenfield.edu", password: "teacher123", employeeId: "GFU-T002", deptIndices: [1], courseIndices: [1], qualification: "Ph.D. in Mathematics", specialization: "Pure Mathematics" },
         ],
         students: [
-            { name: "Arjun Singh", email: "arjun@greenfield.edu", password: "student123", rollNumber: "BTCS_1_1_A_001", classIndex: 0, deptIndex: 0, courseIndex: 0, year: 1, semester: 1, division: "A" },
-            { name: "Meera Patel", email: "meera@greenfield.edu", password: "student123", rollNumber: "BTCS_1_1_A_002", classIndex: 0, deptIndex: 0, courseIndex: 0, year: 1, semester: 1, division: "A" },
-            { name: "Karan Verma", email: "karan@greenfield.edu", password: "student123", rollNumber: "BSCM_1_1_A_001", classIndex: 1, deptIndex: 1, courseIndex: 1, year: 1, semester: 1, division: "A" },
-            { name: "Neha Joshi", email: "neha@greenfield.edu", password: "student123", rollNumber: "BSCM_1_1_A_002", classIndex: 1, deptIndex: 1, courseIndex: 1, year: 1, semester: 1, division: "A" },
+            { name: "Arjun Singh", email: "arjun@greenfield.edu", password: "student123", rollNumber: 1001, classIndex: 0, deptIndex: 0, courseIndex: 0, year: 1, semester: 1, division: "A" },
+            { name: "Meera Patel", email: "meera@greenfield.edu", password: "student123", rollNumber: 1002, classIndex: 0, deptIndex: 0, courseIndex: 0, year: 1, semester: 1, division: "A" },
+            { name: "Karan Verma", email: "karan@greenfield.edu", password: "student123", rollNumber: 1003, classIndex: 1, deptIndex: 1, courseIndex: 1, year: 1, semester: 1, division: "A" },
+            { name: "Neha Joshi", email: "neha@greenfield.edu", password: "student123", rollNumber: 1004, classIndex: 1, deptIndex: 1, courseIndex: 1, year: 1, semester: 1, division: "A" },
         ],
     },
     {
@@ -88,18 +90,18 @@ const INSTITUTES = [
             { courseIndex: 1, deptIndex: 1, year: 1, semester: 2, division: "B", academicYear: "2025-2026" },
         ],
         subjects: [
-            { name: "Database Management", code: "IT301", deptIndex: 0, courseIndex: 0, classIndices: [0], credits: 4 },
-            { name: "Digital Circuits", code: "ECE102", deptIndex: 1, courseIndex: 1, classIndices: [1], credits: 3 },
+            { name: "Database Management", code: "IT301", deptIndex: 0, courseIndex: 0, semester: 3, classIndices: [0], credits: 4 },
+            { name: "Digital Circuits", code: "ECE102", deptIndex: 1, courseIndex: 1, semester: 2, classIndices: [1], credits: 3 },
         ],
         teachers: [
             { name: "Prof. Anil Kumar", email: "anil@sdjic.org", password: "teacher123", employeeId: "SDJIC-T001", deptIndices: [0], courseIndices: [0], qualification: "M.Tech", specialization: "Databases" },
             { name: "Dr. Divya Menon", email: "divya@sdjic.org", password: "teacher123", employeeId: "SDJIC-T002", deptIndices: [1], courseIndices: [1], qualification: "Ph.D. in ECE", specialization: "VLSI Design" },
         ],
         students: [
-            { name: "Rohan Iyer", email: "rohan@sdjic.org", password: "student123", rollNumber: "BTIT_2_3_A_001", classIndex: 0, deptIndex: 0, courseIndex: 0, year: 2, semester: 3, division: "A" },
-            { name: "Priya Shetty", email: "priya.s@sdjic.org", password: "student123", rollNumber: "BTIT_2_3_A_002", classIndex: 0, deptIndex: 0, courseIndex: 0, year: 2, semester: 3, division: "A" },
-            { name: "Tanvi Rao", email: "tanvi@sdjic.org", password: "student123", rollNumber: "BTECE_1_2_B_001", classIndex: 1, deptIndex: 1, courseIndex: 1, year: 1, semester: 2, division: "B" },
-            { name: "Amit Hegde", email: "amit@sdjic.org", password: "student123", rollNumber: "BTECE_1_2_B_002", classIndex: 1, deptIndex: 1, courseIndex: 1, year: 1, semester: 2, division: "B" },
+            { name: "Rohan Iyer", email: "rohan@sdjic.org", password: "student123", rollNumber: 2001, classIndex: 0, deptIndex: 0, courseIndex: 0, year: 2, semester: 3, division: "A" },
+            { name: "Priya Shetty", email: "priya.s@sdjic.org", password: "student123", rollNumber: 2002, classIndex: 0, deptIndex: 0, courseIndex: 0, year: 2, semester: 3, division: "A" },
+            { name: "Tanvi Rao", email: "tanvi@sdjic.org", password: "student123", rollNumber: 2003, classIndex: 1, deptIndex: 1, courseIndex: 1, year: 1, semester: 2, division: "B" },
+            { name: "Amit Hegde", email: "amit@sdjic.org", password: "student123", rollNumber: 2004, classIndex: 1, deptIndex: 1, courseIndex: 1, year: 1, semester: 2, division: "B" },
         ],
     },
 ];
@@ -124,6 +126,8 @@ async function seed() {
         await Teacher.deleteMany({});
         await TeacherAssignment.deleteMany({});
         await Attendance.deleteMany({});
+        await PromotionLog.deleteMany({});
+        await Counter.deleteMany({});
         console.log("✅ Collections cleared\n");
 
         // 0. Create Super Admin
@@ -231,6 +235,7 @@ async function seed() {
                     code: s.code,
                     department: departments[s.deptIndex]._id,
                     course: courses[s.courseIndex]._id,
+                    semester: s.semester,
                     institute: institute._id,
                     credits: s.credits,
                     classes: s.classIndices.map((i) => classes[i]._id),
@@ -287,13 +292,14 @@ async function seed() {
             }
 
             // 10. Create teacher assignments (1 per teacher)
+            const assignments = [];
             for (let i = 0; i < teachers.length; i++) {
                 const date = new Date();
                 date.setDate(date.getDate() + i); // stagger days
                 date.setHours(0, 0, 0, 0);
 
                 const classIndex = Math.min(i, classes.length - 1);
-                await TeacherAssignment.create({
+                const assignment = await TeacherAssignment.create({
                     teacherId: teachers[i]._id,
                     subjectId: subjects[Math.min(i, subjects.length - 1)]._id,
                     classId: classes[classIndex]._id,
@@ -304,18 +310,20 @@ async function seed() {
                     date,
                     timeSlot: "09:00-10:00",
                 });
+                assignments.push(assignment);
                 console.log(`  ✅ Assignment: Teacher ${i + 1} → Subject ${i + 1}`);
             }
 
             // 11. Create a few attendance records
             for (let i = 0; i < Math.min(2, instDef.students.length); i++) {
                 const studentDoc = await Student.findOne({ rollNumber: instDef.students[i].rollNumber });
-                if (studentDoc && subjects[0] && teachers[0] && classes[0]) {
+                if (studentDoc && subjects[0] && teachers[0] && classes[0] && assignments[0]) {
                     await Attendance.create({
                         student: studentDoc._id,
                         subject: subjects[0]._id,
                         class: classes[0]._id,
                         teacher: teachers[0]._id,
+                        lecture: assignments[0]._id,
                         institute: institute._id,
                         date: new Date(),
                         lectureNumber: 1,
