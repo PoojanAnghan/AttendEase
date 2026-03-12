@@ -201,6 +201,32 @@ export class LectureSchedulingComponent implements OnInit {
         this.saving = true;
         this.errorMessage = '';
 
+        // Validate date is not in the past
+        const selectedDate = new Date(this.lectureForm.date);
+        selectedDate.setHours(0, 0, 0, 0);
+        
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        if (selectedDate < today) {
+            this.errorMessage = 'You cannot schedule a lecture in the past.';
+            this.saving = false;
+            return;
+        }
+
+        // Validate time if it's today
+        if (selectedDate.getTime() === today.getTime()) {
+            const [startHourStr] = this.lectureForm.timeSlot.split(':');
+            const startHour = parseInt(startHourStr, 10);
+            const currentHour = new Date().getHours();
+            
+            if (startHour < currentHour) {
+                this.errorMessage = 'You cannot schedule a lecture for a past hour today.';
+                this.saving = false;
+                return;
+            }
+        }
+
         this.teacherService.selfAssignLecture({
             classId: this.lectureForm.classId,
             subjectId: this.lectureForm.subjectId,

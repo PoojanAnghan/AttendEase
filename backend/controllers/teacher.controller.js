@@ -468,6 +468,31 @@ exports.selfAssignLecture = async (req, res) => {
     const normalizedDate = new Date(date);
     normalizedDate.setHours(0, 0, 0, 0);
 
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    // Validate that date is not in the past
+    if (normalizedDate < today) {
+      return res.status(400).json({
+        success: false,
+        message: "You cannot schedule a lecture in the past",
+      });
+    }
+
+    // If it is today, validate that the time slot has not already passed
+    if (normalizedDate.getTime() === today.getTime()) {
+      const currentHour = new Date().getHours();
+      const [startHourStr] = timeSlot.split(':');
+      const startHour = parseInt(startHourStr, 10);
+      
+      if (startHour < currentHour) {
+        return res.status(400).json({
+          success: false,
+          message: "You cannot schedule a lecture for a past hour today",
+        });
+      }
+    }
+
     // Check teacher conflict
     const teacherConflict = await TeacherAssignment.findOne({
       teacherId: teacher._id,
