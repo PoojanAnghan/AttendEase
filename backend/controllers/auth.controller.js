@@ -2,6 +2,7 @@ const User = require("../models/User.model");
 const Student = require("../models/Student.model");
 const Teacher = require("../models/Teacher.model");
 const jwt = require("jsonwebtoken");
+const mongoose = require("mongoose");
 
 // Generate JWT Token
 const generateToken = (id, instituteId) => {
@@ -106,7 +107,6 @@ exports.login = async (req, res) => {
 
     // Check if the user's institute is active
     if (user.role !== "superadmin" && user.institute) {
-      const mongoose = require("mongoose");
       const instituteData = await mongoose.model("Institute").findById(user.institute);
       if (instituteData && instituteData.isActive === false) {
         return res.status(401).json({

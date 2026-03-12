@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User.model");
+const mongoose = require("mongoose");
 
 // Protect routes - Check if user is authenticated
 exports.protect = async (req, res, next) => {
@@ -41,7 +42,6 @@ exports.protect = async (req, res, next) => {
       }
 
       if (req.user.role !== "superadmin" && req.user.institute) {
-        const mongoose = require("mongoose");
         const instituteData = await mongoose.model("Institute").findById(req.user.institute);
         if (instituteData && instituteData.isActive === false) {
           return res.status(401).json({
