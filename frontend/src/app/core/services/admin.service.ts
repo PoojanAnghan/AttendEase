@@ -179,6 +179,10 @@ export class AdminService {
     return this.http.delete(`${this.apiUrl}/courses/${id}`);
   }
 
+  getCourseSummary(id: string): Observable<any> {
+    return this.http.get(`${this.apiUrl}/courses/${id}/summary`);
+  }
+
   // Promotion
   getEligibleStudents(filters: any): Observable<any> {
     return this.http.get(`${this.apiUrl}/promotion/eligible`, { params: filters });

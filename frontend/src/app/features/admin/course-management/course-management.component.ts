@@ -3,19 +3,23 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
 import { CourseFormComponent } from '../../../shared/components/course-form/course-form.component';
+import { SubjectFormComponent } from '../../../shared/components/subject-form/subject-form.component';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { Pagination } from '../../../core/models/pagination.model';
+import { ViewChild } from '@angular/core';
 
 
 @Component({
     selector: 'app-course-management',
     standalone: true,
-    imports: [CommonModule, FormsModule, CourseFormComponent, PaginationComponent],
+    imports: [CommonModule, FormsModule, CourseFormComponent, PaginationComponent, SubjectFormComponent],
 
     templateUrl: './course-management.component.html',
     styleUrls: ['./course-management.component.css']
 })
 export class CourseManagementComponent implements OnInit {
+    @ViewChild('subjectFormModal') subjectFormModal!: SubjectFormComponent;
+
     courses: any[] = [];
     filteredCourses: any[] = [];
     deptFilter = '';
@@ -42,6 +46,12 @@ export class CourseManagementComponent implements OnInit {
     toastMessage = '';
     toastType: 'success' | 'error' = 'success';
     private toastTimer: any;
+
+    // View Details Modal State
+    showViewModal = false;
+    loadingView = false;
+    viewingCourse: any = null;
+    courseSummary: any = null;
 
     constructor(private adminService: AdminService) { }
 
@@ -188,6 +198,61 @@ export class CourseManagementComponent implements OnInit {
                             }
                         }
                     });
+                });
+            }
+        );
+    }
+
+    // --- View Details Logic ---
+    openViewModal(course: any): void {
+        this.viewingCourse = course;
+        this.showViewModal = true;
+        this.loadCourseSummary(course._id);
+    }
+
+    loadCourseSummary(courseId: string = this.viewingCourse?._id): void {
+        if (!courseId) return;
+        this.loadingView = true;
+        this.adminService.getCourseSummary(courseId).subscribe({
+            next: (res: any) => {
+                this.courseSummary = res;
+                this.loadingView = false;
+            },
+            error: (err: any) => {
+                console.error('Error loading course summary:', err);
+                this.showToast('Failed to load course details', 'error');
+                this.loadingView = false;
+            }
+        });
+    }
+
+    closeViewModal(): void {
+        this.showViewModal = false;
+        this.viewingCourse = null;
+        this.courseSummary = null;
+    }
+
+    openAddSubjectModal(): void {
+        if (this.viewingCourse && this.subjectFormModal) {
+            this.subjectFormModal.openWithCourse(this.viewingCourse._id);
+        }
+    }
+
+    deleteSubjectFromCourse(subjectId: string, subjectName: string): void {
+        this.openConfirmModal(
+            'Remove Subject',
+            'Are you sure you want to remove this subject from the course? This action cannot be undone.',
+            [subjectName],
+            () => {
+                this.adminService.deleteSubject(subjectId).subscribe({
+                    next: () => {
+                        this.showToast(`Subject "${subjectName}" removed successfully`, 'success');
+                        this.loadCourseSummary(); // Refresh modal
+                    },
+                    error: (err: any) => {
+                        console.error('Error removing subject:', err);
+                        this.showToast(err.error?.message || 'Failed to remove subject', 'error');
+                    }
                 });
             }
         );

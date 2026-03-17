@@ -37,6 +37,7 @@ const {
   getCourseById,
   updateCourse,
   deleteCourse,
+  getCourseSummary,
   importStudents,
   exportStudents,
   importTeachers,
@@ -140,6 +141,8 @@ router.route("/departments/:id")
 router.route("/courses")
   .get(getAllCourses)
   .post(createCourse);
+
+router.get("/courses/:id/summary", getCourseSummary);
 
 router.route("/courses/:id")
   .get(getCourseById)

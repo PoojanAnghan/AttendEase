@@ -54,6 +54,21 @@ export class SubjectFormComponent implements OnInit {
         }
     }
 
+    openWithCourse(courseId: string): void {
+        this.showModal = true;
+        this.isEdit = false;
+        this.resetForm();
+        this.loadCourses();
+
+        // The courses might already be loaded or in process. 
+        // Best approach is to set the value, and `onCourseChange` will handle department matching if courses are loaded.
+        // Wait for courses to load if they aren't, but practically we can just set the form value.
+        setTimeout(() => {
+            this.subjectForm.course = courseId;
+            this.onCourseChange();
+        }, 100);
+    }
+
     close(): void {
         this.showModal = false;
         this.cancel.emit();

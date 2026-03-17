@@ -2080,6 +2080,47 @@ exports.getDepartmentSummary = async (req, res) => {
       summary
     });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(400).json({ success: false, message: "Department code already exists" });
+    }
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Get course summary (stats & subjects)
+// @route   GET /api/admin/courses/:id/summary
+// @access  Private/Admin
+exports.getCourseSummary = async (req, res) => {
+  try {
+    const courseId = req.params.id;
+
+    // Verify course exists
+    const course = await Course.findOne({ _id: courseId, institute: req.institute });
+    if (!course) {
+      return res.status(404).json({ success: false, message: "Course not found" });
+    }
+
+    // 1. Count associated classes, students, and teachers
+    const classCount = await Class.countDocuments({ course: courseId, institute: req.institute });
+    const studentCount = await Student.countDocuments({ course: courseId, institute: req.institute });
+    const teacherCount = await Teacher.countDocuments({ course: courseId, institute: req.institute });
+
+    // 2. Get all subjects for this course
+    const subjects = await Subject.find({ course: courseId, institute: req.institute })
+      .select('name code semester credits isActive')
+      .sort({ semester: 1, name: 1 });
+
+    res.status(200).json({
+      success: true,
+      courseId,
+      stats: {
+        classes: classCount,
+        students: studentCount,
+        teachers: teacherCount
+      },
+      subjects
+    });
+  } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
 };
