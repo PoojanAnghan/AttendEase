@@ -253,3 +253,30 @@ exports.reactivateAdmin = async (req, res) => {
         res.status(500).json({ success: false, message: error.message });
     }
 };
+
+// @desc    Delete admin permanently
+// @route   DELETE /api/institute-owner/admins/:id/permanent
+// @access  Private/InstituteOwner
+exports.deleteAdmin = async (req, res) => {
+    try {
+        const admin = await User.findOneAndDelete({
+            _id: req.params.id,
+            institute: req.institute,
+            role: "admin",
+        });
+
+        if (!admin) {
+            return res.status(404).json({
+                success: false,
+                message: "Admin not found in your institute",
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Admin deleted permanently",
+        });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+};

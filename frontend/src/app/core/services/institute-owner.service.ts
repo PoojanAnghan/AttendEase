@@ -45,4 +45,8 @@ export class InstituteOwnerService {
     reactivateAdmin(id: string): Observable<any> {
         return this.http.put(`${this.apiUrl}/admins/${id}/reactivate`, {});
     }
+
+    deleteAdmin(id: string): Observable<any> {
+        return this.http.delete(`${this.apiUrl}/admins/${id}/permanent`);
+    }
 }

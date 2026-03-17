@@ -129,6 +129,12 @@ export class AdminManagementComponent implements OnInit {
         }
     }
 
+    // Delete Confirmation Modal State
+    showConfirmModal = false;
+    confirmTitle = '';
+    confirmMessage = '';
+    adminToDeleteId: string | null = null;
+
     reactivateAdmin(id: string): void {
         if (confirm('Are you sure you want to reactivate this admin?')) {
             this.ownerService.reactivateAdmin(id).subscribe({
@@ -139,6 +145,35 @@ export class AdminManagementComponent implements OnInit {
                 },
                 error: (err) => {
                     this.error = err.error?.message || 'Failed to reactivate';
+                }
+            });
+        }
+    }
+
+    deleteAdmin(id: string): void {
+        this.adminToDeleteId = id;
+        this.confirmTitle = 'Delete Admin';
+        this.confirmMessage = 'Are you sure you want to PERMANENTLY delete this admin? This action cannot be undone.';
+        this.showConfirmModal = true;
+    }
+
+    closeConfirmModal(): void {
+        this.showConfirmModal = false;
+        this.adminToDeleteId = null;
+    }
+
+    deleteAdminConfirmed(): void {
+        if (this.adminToDeleteId) {
+            this.ownerService.deleteAdmin(this.adminToDeleteId).subscribe({
+                next: () => {
+                    this.success = 'Admin deleted permanently';
+                    this.loadAdmins();
+                    this.closeConfirmModal();
+                    setTimeout(() => this.success = '', 3000);
+                },
+                error: (err) => {
+                    this.error = err.error?.message || 'Failed to delete admin';
+                    this.closeConfirmModal();
                 }
             });
         }

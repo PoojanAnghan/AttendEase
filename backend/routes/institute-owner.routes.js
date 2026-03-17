@@ -9,6 +9,7 @@ const {
     updateAdmin,
     deactivateAdmin,
     reactivateAdmin,
+    deleteAdmin,
 } = require("../controllers/institute-owner.controller");
 const { protect, authorize, attachInstitute } = require("../middleware/auth.middleware");
 
@@ -35,5 +36,6 @@ router.route("/admins/:id")
     .delete(deactivateAdmin);
 
 router.put("/admins/:id/reactivate", reactivateAdmin);
+router.delete("/admins/:id/permanent", deleteAdmin);
 
 module.exports = router;
