@@ -71,9 +71,14 @@ export class AdminManagementComponent implements OnInit {
 
     closeModal(): void {
         this.showModal = false;
+        this.error = '';
+        this.success = '';
     }
 
     createAdmin(): void {
+        this.error = '';
+        this.success = '';
+
         if (!this.newAdmin.name || !this.newAdmin.email) {
             this.error = 'Name and Email are required';
             return;
