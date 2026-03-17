@@ -22,6 +22,7 @@ export class CourseManagementComponent implements OnInit {
 
     courses: any[] = [];
     filteredCourses: any[] = [];
+    departments: any[] = [];
     deptFilter = '';
     searchQuery = '';
     isLoading = false;
@@ -56,7 +57,17 @@ export class CourseManagementComponent implements OnInit {
     constructor(private adminService: AdminService) { }
 
     ngOnInit(): void {
+        this.loadDepartments();
         this.loadCourses();
+    }
+
+    loadDepartments(): void {
+        this.adminService.getAllDepartments({ activeOnly: true }).subscribe({
+            next: (res: any) => {
+                this.departments = res.departments || [];
+            },
+            error: (err: any) => console.error('Error loading departments:', err)
+        });
     }
 
     loadCourses(): void {

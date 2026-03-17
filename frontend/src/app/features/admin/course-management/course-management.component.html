@@ -31,15 +31,8 @@
                 <div class="col-md-4">
                     <select class="form-select" [(ngModel)]="deptFilter" (change)="applyFilter()">
                         <option value="">All Departments</option>
-                        <option *ngFor="let course of courses | keyvalue" [value]="course.value.department?.name">
-                            <!-- This is tricky, I need a unique list of departments from the courses or load departments separately. 
-                               Ideally easier to just filter by text match or specific ID. 
-                               For now, let's just use a simple approach or remove this if logic is complex without loading depts.
-                               Actually, I should load departments in the component to show this dropdown properly. 
-                               But for now I'll skip the dropdown population logic inside HTML and assume simple text filter or just show 'All'.
-                               Wait, I didn't load departments in TS.
-                               I will stick to search for now or update TS later. 
-                               Let's keep it simple: Search covers most needs. -->
+                        <option *ngFor="let dept of departments" [value]="dept.name">
+                            {{ dept.name }}
                         </option>
                     </select>
                 </div>
