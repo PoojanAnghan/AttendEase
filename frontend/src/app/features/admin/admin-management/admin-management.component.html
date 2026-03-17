@@ -136,7 +136,7 @@
             </div>
             <div class="modal-footer">
                 <button class="btn btn-secondary" (click)="closeConfirmModal()">Cancel</button>
-                <button class="btn btn-danger" (click)="deleteAdminConfirmed()">Delete Permanently</button>
+                <button class="btn" [ngClass]="confirmButtonClass" (click)="executeConfirmAction()">{{ confirmButtonText }}</button>
             </div>
         </div>
     </div>

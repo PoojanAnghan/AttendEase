@@ -120,66 +120,82 @@ export class AdminManagementComponent implements OnInit {
     }
 
     deactivateAdmin(id: string): void {
-        if (confirm('Are you sure you want to deactivate this admin?')) {
-            this.ownerService.deactivateAdmin(id).subscribe({
-                next: () => {
-                    this.success = 'Admin deactivated';
-                    this.loadAdmins();
-                    setTimeout(() => this.success = '', 3000);
-                },
-                error: (err) => {
-                    this.error = err.error?.message || 'Failed to deactivate';
-                }
-            });
-        }
+        this.adminActionId = id;
+        this.confirmActionType = 'deactivate';
+        this.confirmTitle = 'Deactivate Admin';
+        this.confirmMessage = 'Are you sure you want to deactivate this admin? They will lose access to the system.';
+        this.confirmButtonClass = 'btn-warning';
+        this.confirmButtonText = 'Deactivate';
+        this.showConfirmModal = true;
     }
 
-    // Delete Confirmation Modal State
+    // Generic Confirmation Modal State
     showConfirmModal = false;
     confirmTitle = '';
     confirmMessage = '';
-    adminToDeleteId: string | null = null;
+    confirmButtonClass = 'btn-danger';
+    confirmButtonText = 'Confirm';
+    adminActionId: string | null = null;
+    confirmActionType: 'delete' | 'deactivate' | 'reactivate' | null = null;
 
     reactivateAdmin(id: string): void {
-        if (confirm('Are you sure you want to reactivate this admin?')) {
-            this.ownerService.reactivateAdmin(id).subscribe({
-                next: () => {
-                    this.success = 'Admin reactivated';
-                    this.loadAdmins();
-                    setTimeout(() => this.success = '', 3000);
-                },
-                error: (err) => {
-                    this.error = err.error?.message || 'Failed to reactivate';
-                }
-            });
-        }
+        this.adminActionId = id;
+        this.confirmActionType = 'reactivate';
+        this.confirmTitle = 'Reactivate Admin';
+        this.confirmMessage = 'Are you sure you want to reactivate this admin? They will regain access to the system.';
+        this.confirmButtonClass = 'btn-success';
+        this.confirmButtonText = 'Reactivate';
+        this.showConfirmModal = true;
     }
 
     deleteAdmin(id: string): void {
-        this.adminToDeleteId = id;
+        this.adminActionId = id;
+        this.confirmActionType = 'delete';
         this.confirmTitle = 'Delete Admin';
         this.confirmMessage = 'Are you sure you want to PERMANENTLY delete this admin? This action cannot be undone.';
+        this.confirmButtonClass = 'btn-danger';
+        this.confirmButtonText = 'Delete Permanently';
         this.showConfirmModal = true;
     }
 
     closeConfirmModal(): void {
         this.showConfirmModal = false;
-        this.adminToDeleteId = null;
+        this.adminActionId = null;
+        this.confirmActionType = null;
     }
 
-    deleteAdminConfirmed(): void {
-        if (this.adminToDeleteId) {
-            this.ownerService.deleteAdmin(this.adminToDeleteId).subscribe({
-                next: () => {
-                    this.success = 'Admin deleted permanently';
-                    this.loadAdmins();
-                    this.closeConfirmModal();
-                    setTimeout(() => this.success = '', 3000);
-                },
-                error: (err) => {
-                    this.error = err.error?.message || 'Failed to delete admin';
-                    this.closeConfirmModal();
-                }
+    executeConfirmAction(): void {
+        if (!this.adminActionId || !this.confirmActionType) return;
+
+        const id = this.adminActionId;
+        const action = this.confirmActionType;
+
+        const handleSuccess = (msg: string) => {
+            this.success = msg;
+            this.loadAdmins();
+            this.closeConfirmModal();
+            setTimeout(() => this.success = '', 3000);
+        };
+
+        const handleError = (err: any, defaultMsg: string) => {
+            this.error = err.error?.message || defaultMsg;
+            this.closeConfirmModal();
+        };
+
+        if (action === 'delete') {
+            this.ownerService.deleteAdmin(id).subscribe({
+                next: () => handleSuccess('Admin deleted permanently'),
+                error: (err) => handleError(err, 'Failed to delete admin')
+            });
+        } else if (action === 'deactivate') {
+            this.ownerService.deactivateAdmin(id).subscribe({
+                next: () => handleSuccess('Admin deactivated'),
+                error: (err) => handleError(err, 'Failed to deactivate admin')
+            });
+        } else if (action === 'reactivate') {
+            this.ownerService.reactivateAdmin(id).subscribe({
+                next: () => handleSuccess('Admin reactivated'),
+                error: (err) => handleError(err, 'Failed to reactivate admin')
             });
         }
     }
