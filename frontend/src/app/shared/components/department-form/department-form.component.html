@@ -26,10 +26,9 @@
                             Department Code <span class="text-danger">*</span>
                         </label>
                         <input type="text" class="form-control" [(ngModel)]="departmentForm.code" name="code"
-                            placeholder="e.g., CS or COMP_SCI" required [disabled]="isEdit" />
+                            placeholder="e.g., CS or COMP_SCI" required [disabled]="!canEditCode" />
                         <small class="text-muted">
-                            {{ isEdit ? 'Code cannot be changed after creation' : 'Unique code for the department (will
-                            be auto-uppercased)' }}
+                            {{ !canEditCode ? 'Code can only be changed if the department name changes' : 'Unique code for the department (will be auto-uppercased)' }}
                         </small>
                     </div>
 

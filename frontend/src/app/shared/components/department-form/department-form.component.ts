@@ -17,6 +17,7 @@ export class DepartmentFormComponent implements OnInit {
     showModal = false;
     isEdit = false;
     currentDepartmentId = '';
+    originalName = '';
 
     // Toast notification state
     toastVisible = false;
@@ -30,6 +31,11 @@ export class DepartmentFormComponent implements OnInit {
         description: '',
         isActive: true
     };
+
+    get canEditCode(): boolean {
+        if (!this.isEdit) return true;
+        return this.departmentForm.name !== this.originalName;
+    }
 
     constructor(private adminService: AdminService) { }
 
@@ -53,6 +59,7 @@ export class DepartmentFormComponent implements OnInit {
     }
 
     populateForm(dept: any): void {
+        this.originalName = dept.name || '';
         this.departmentForm = {
             name: dept.name || '',
             code: dept.code || '',
@@ -62,6 +69,7 @@ export class DepartmentFormComponent implements OnInit {
     }
 
     resetForm(): void {
+        this.originalName = '';
         this.departmentForm = {
             name: '',
             code: '',
