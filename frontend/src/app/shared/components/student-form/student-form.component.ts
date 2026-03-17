@@ -33,9 +33,12 @@ export class StudentFormComponent implements OnInit {
 
     // Filtered Options
     filteredCourses: any[] = [];
-    availableDivisions: string[] = [];
+    availableDivisions: any[] = []; // Array of {division, isActive} objects
     availableYears: number[] = [];
     availableSemesters: number[] = [];
+
+    // Selected class object (used for isActive validation)
+    selectedClass: any = null;
 
     studentForm = {
         name: '',
@@ -160,6 +163,7 @@ export class StudentFormComponent implements OnInit {
         this.availableDivisions = [];
         this.availableYears = [];
         this.availableSemesters = [];
+        this.selectedClass = null;
     }
 
     // --- Hierarchical Change Handlers (New Flow: Course -> Dept -> Year -> Sem -> Div) ---
@@ -171,6 +175,7 @@ export class StudentFormComponent implements OnInit {
             this.studentForm.semester = null;
             this.studentForm.division = '';
             this.studentForm.classId = '';
+            this.selectedClass = null;
         }
 
         if (!this.studentForm.course) {
@@ -182,16 +187,13 @@ export class StudentFormComponent implements OnInit {
         const courseObj = this.courses.find(c => c._id === this.studentForm.course);
         if (courseObj) {
             this.studentForm.department = typeof courseObj.department === 'object' ? courseObj.department._id : courseObj.department;
+
+            // 2. Derive years from the course's duration (e.g., 3-year course → [1, 2, 3])
+            const duration = courseObj.duration || 1;
+            this.availableYears = Array.from({ length: duration }, (_, i) => i + 1);
+        } else {
+            this.availableYears = [];
         }
-
-        // 2. Fetch Years for this Course
-        const classesForCourse = this.classes.filter(c => {
-            const cCourseId = typeof c.course === 'object' ? c.course._id : c.course;
-            return cCourseId === this.studentForm.course;
-        });
-
-        const years = new Set(classesForCourse.map(c => c.year));
-        this.availableYears = Array.from(years).sort((a, b) => a - b);
     }
 
     onYearChange(resetDownstream: boolean = true): void {
@@ -199,6 +201,7 @@ export class StudentFormComponent implements OnInit {
             this.studentForm.semester = null;
             this.studentForm.division = '';
             this.studentForm.classId = '';
+            this.selectedClass = null;
         }
 
         if (this.studentForm.year === null) {
@@ -206,20 +209,32 @@ export class StudentFormComponent implements OnInit {
             return;
         }
 
-        // Find semesters for Course + Year
-        const classesForYear = this.classes.filter(c => {
-            const cCourseId = typeof c.course === 'object' ? c.course._id : c.course;
-            return cCourseId === this.studentForm.course && c.year == this.studentForm.year;
-        });
-
-        const sems = new Set(classesForYear.map(c => c.semester));
-        this.availableSemesters = Array.from(sems).sort((a, b) => a - b);
+        // Derive semesters mathematically from course duration and total semesters
+        // e.g., 6 semesters over 3 years = 2 per year
+        // Year 1 → Sem 1,2 | Year 2 → Sem 3,4 | Year 3 → Sem 5,6
+        const courseObj = this.courses.find(c => c._id === this.studentForm.course);
+        if (courseObj && courseObj.duration && courseObj.semesters) {
+            const semsPerYear = Math.ceil(courseObj.semesters / courseObj.duration);
+            const year = this.studentForm.year!;
+            const startSem = (year - 1) * semsPerYear + 1;
+            const endSem = Math.min(year * semsPerYear, courseObj.semesters);
+            this.availableSemesters = Array.from({ length: endSem - startSem + 1 }, (_, i) => startSem + i);
+        } else {
+            // Fallback: derive from existing classes
+            const classesForYear = this.classes.filter(c => {
+                const cCourseId = typeof c.course === 'object' ? c.course._id : c.course;
+                return cCourseId === this.studentForm.course && c.year == this.studentForm.year;
+            });
+            const sems = new Set(classesForYear.map(c => c.semester));
+            this.availableSemesters = Array.from(sems).sort((a, b) => a - b);
+        }
     }
 
     onSemesterChange(resetDownstream: boolean = true): void {
         if (resetDownstream) {
             this.studentForm.division = '';
             this.studentForm.classId = '';
+            this.selectedClass = null;
         }
 
         if (this.studentForm.semester === null) {
@@ -227,7 +242,7 @@ export class StudentFormComponent implements OnInit {
             return;
         }
 
-        // Find divisions for Course + Year + Sem
+        // Find divisions for Course + Year + Sem, preserving isActive status per class
         const classesForSem = this.classes.filter(c => {
             const cCourseId = typeof c.course === 'object' ? c.course._id : c.course;
             return cCourseId === this.studentForm.course &&
@@ -235,12 +250,20 @@ export class StudentFormComponent implements OnInit {
                 c.semester == this.studentForm.semester;
         });
 
-        const divs = new Set(classesForSem.map(c => c.division));
-        this.availableDivisions = Array.from(divs).sort();
+        // Build division options with their active status (unique by division name)
+        const divMap = new Map<string, boolean>();
+        classesForSem.forEach(c => {
+            if (!divMap.has(c.division)) {
+                divMap.set(c.division, c.isActive !== false);
+            }
+        });
+        this.availableDivisions = Array.from(divMap.entries())
+            .map(([div, isActive]) => ({ division: div, isActive }))
+            .sort((a, b) => a.division.localeCompare(b.division));
     }
 
     onDivisionChange(isInitialization: boolean = false): void {
-        // Find the specific Class ID
+        // Find the specific Class object (including isActive status)
         const matchingClass = this.classes.find(c => {
             const cCourseId = typeof c.course === 'object' ? c.course._id : c.course;
             return cCourseId === this.studentForm.course &&
@@ -251,8 +274,10 @@ export class StudentFormComponent implements OnInit {
 
         if (matchingClass) {
             this.studentForm.classId = matchingClass._id;
+            this.selectedClass = matchingClass; // Store for isActive validation
         } else {
             this.studentForm.classId = '';
+            this.selectedClass = null;
         }
 
         if (!isInitialization) {
@@ -281,6 +306,12 @@ export class StudentFormComponent implements OnInit {
     saveStudent(): void {
         if (this.studentNgForm.invalid) {
             this.studentNgForm.form.markAllAsTouched();
+            return;
+        }
+
+        // Validate division active status before saving
+        if (this.studentForm.division && this.selectedClass && this.selectedClass.isActive === false) {
+            this.showToast(`Division "${this.studentForm.division}" is currently inactive. Please select an active division.`, 'error');
             return;
         }
 

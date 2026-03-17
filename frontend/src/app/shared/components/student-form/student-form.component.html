@@ -110,10 +110,17 @@
                                 (change)="onDivisionChange()" [disabled]="studentForm.semester === null"
                                 #division="ngModel">
                                 <option value="">Select Division (Optional)</option>
-                                <option *ngFor="let div of availableDivisions" [value]="div">
-                                    {{ div }}
+                                <option *ngFor="let div of availableDivisions" [value]="div.division"
+                                    [class.text-danger]="!div.isActive">
+                                    {{ div.division }}{{ !div.isActive ? ' (Inactive)' : '' }}
                                 </option>
                             </select>
+                            <!-- Inactive division warning -->
+                            <div class="text-danger small mt-1"
+                                *ngIf="selectedClass && selectedClass.isActive === false">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                This division is <strong>inactive</strong>. You cannot assign a student to it.
+                            </div>
                         </div>
 
                         <div class="col-md-6">
@@ -133,7 +140,7 @@
                     Cancel
                 </button>
                 <button type="button" class="btn btn-primary" (click)="saveStudent()"
-                    [disabled]="studentNgForm.invalid">
+                    [disabled]="studentNgForm.invalid || (selectedClass && selectedClass.isActive === false)">
                     {{ isEdit ? "Update" : "Save" }} Student
                 </button>
             </div>

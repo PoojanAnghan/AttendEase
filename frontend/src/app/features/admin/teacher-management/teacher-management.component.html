@@ -109,7 +109,7 @@
               <td>
                 <button class="btn btn-sm btn-outline-info" (click)="openAssignmentModal(teacher)">
                   <i class="bi bi-info-circle me-1"></i>
-                  View / Assign ({{ getTeacherAssignments(teacher._id).length }})
+                  View / Assign
                 </button>
               </td>
               <td>
@@ -161,7 +161,11 @@
           <!-- Existing Assignments -->
           <div class="mb-4" *ngIf="currentTeacher">
             <h6>Current Assignments:</h6>
-            <div *ngIf="getTeacherAssignments(currentTeacher._id).length === 0" class="text-muted mb-2">
+            <!-- Loading state -->
+            <div *ngIf="assignmentsLoading" class="text-muted mb-2">
+              <span class="spinner-border spinner-border-sm me-2"></span>Loading assignments...
+            </div>
+            <div *ngIf="!assignmentsLoading && getTeacherAssignments(currentTeacher._id).length === 0" class="text-muted mb-2">
               No assignments yet.
             </div>
             <div class="table-responsive" *ngIf="getTeacherAssignments(currentTeacher._id).length > 0">

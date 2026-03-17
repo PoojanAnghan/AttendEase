@@ -46,10 +46,12 @@ const teacherAssignmentSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Prevent duplicate: same teacher + subject + class combo
 teacherAssignmentSchema.index(
   { teacherId: 1, subjectId: 1, classId: 1 },
-  { unique: true }
+  {
+    unique: true,
+    partialFilterExpression: { date: { $exists: false } }
+  }
 );
 
 module.exports = mongoose.model("TeacherAssignment", teacherAssignmentSchema);

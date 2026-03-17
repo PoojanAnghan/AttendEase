@@ -25,7 +25,8 @@ export class TeacherManagementComponent implements OnInit {
   filteredClassesForSubject: any[] = [];
   subjects: any[] = [];
   filteredSubjects: any[] = [];
-  assignments: any[] = [];
+  currentTeacherAssignments: any[] = [];
+  assignmentsLoading = false;
   loading = true;
   pagination?: Pagination;
   currentPage = 1;
@@ -90,7 +91,7 @@ export class TeacherManagementComponent implements OnInit {
     let completed = 0;
     const checkComplete = () => {
       completed++;
-      if (completed === 4) {
+      if (completed === 3) {
         this.filteredTeachers = [...this.teachers];
         this.loading = false;
         // The applyFilters() call here was causing a recursive loop.
@@ -124,10 +125,7 @@ export class TeacherManagementComponent implements OnInit {
       next: (subjects) => { this.subjects = subjects.subjects || []; checkComplete(); },
       error: () => checkComplete()
     });
-    this.adminService.getAllTeacherAssignments({ limit: 1000 }).subscribe({
-      next: (assignments) => { this.assignments = assignments.assignments || []; checkComplete(); },
-      error: () => checkComplete()
-    });
+    // Assignments are fetched on-demand when a teacher's modal is opened
 
     // Fetch all for filters
     this.adminService.getAllDepartments().subscribe({
@@ -158,11 +156,11 @@ export class TeacherManagementComponent implements OnInit {
   }
 
   getTeacherAssignments(teacherId: string): any[] {
-    return this.assignments.filter(a => a.teacherId?._id === teacherId && !a.date);
+    return this.currentTeacherAssignments.filter(a => a.teacherId?._id === teacherId);
   }
 
   getTeacherLectures(teacherId: string): any[] {
-    return this.assignments.filter(a => a.teacherId?._id === teacherId && a.date);
+    return this.currentTeacherAssignments.filter(a => a.teacherId?._id === teacherId && a.date);
   }
 
   openLecturesModal(teacher: any): void {
@@ -187,6 +185,17 @@ export class TeacherManagementComponent implements OnInit {
       this.onAssignDeptChange();
     }
 
+    // Fetch assignments only for this teacher (on-demand, not pre-loaded)
+    this.assignmentsLoading = true;
+    this.currentTeacherAssignments = [];
+    this.adminService.getAllTeacherAssignments({ teacherId: teacher._id, limit: 100 }).subscribe({
+      next: (res) => {
+        this.currentTeacherAssignments = res.assignments || [];
+        this.assignmentsLoading = false;
+      },
+      error: () => { this.assignmentsLoading = false; }
+    });
+
     this.showAssignmentModal = true;
   }
 
@@ -196,8 +205,8 @@ export class TeacherManagementComponent implements OnInit {
       return;
     }
 
-    // Client-side duplicate check
-    const isDuplicate = this.getTeacherAssignments(this.assignmentForm.teacherId).some(
+    // Client-side duplicate check (against already-loaded teacher assignments)
+    const isDuplicate = this.currentTeacherAssignments.some(
       a => (a.subjectId?._id === this.assignmentForm.subjectId || a.subjectId === this.assignmentForm.subjectId) &&
         (a.classId?._id === this.assignmentForm.classId || a.classId === this.assignmentForm.classId)
     );
@@ -215,7 +224,10 @@ export class TeacherManagementComponent implements OnInit {
 
     this.adminService.createTeacherAssignment(payload).subscribe({
       next: () => {
-        this.loadData();
+        // Refresh only this teacher's assignments, not the whole page
+        this.adminService.getAllTeacherAssignments({ teacherId: this.assignmentForm.teacherId, limit: 100 }).subscribe({
+          next: (res) => { this.currentTeacherAssignments = res.assignments || []; }
+        });
         this.resetAssignmentForm();
         this.showToast('Assignment created successfully!', 'success');
       },
@@ -226,7 +238,7 @@ export class TeacherManagementComponent implements OnInit {
   }
 
   deleteAssignment(assignmentId: string): void {
-    const assignment = this.assignments.find(a => a._id === assignmentId);
+    const assignment = this.currentTeacherAssignments.find((a: any) => a._id === assignmentId);
     const subjectName = assignment?.subjectId?.name || 'this assignment';
 
     this.openConfirmModal(
@@ -236,7 +248,10 @@ export class TeacherManagementComponent implements OnInit {
       () => {
         this.adminService.deleteTeacherAssignment(assignmentId).subscribe({
           next: () => {
-            this.loadData();
+            // Refresh only this teacher's assignments
+            this.adminService.getAllTeacherAssignments({ teacherId: this.currentTeacher._id, limit: 100 }).subscribe({
+              next: (res) => { this.currentTeacherAssignments = res.assignments || []; }
+            });
             this.showToast('Assignment deleted successfully!', 'success');
           },
           error: (err) => {
@@ -310,14 +325,31 @@ export class TeacherManagementComponent implements OnInit {
     this.assignmentForm.subjectId = '';
 
     if (this.assignmentForm.classId) {
-      const selectedClassId = this.assignmentForm.classId;
+      // Find the selected class object to get its course and semester
+      const selectedClass = this.classes.find(c => c._id === this.assignmentForm.classId);
+      if (!selectedClass) {
+        this.assignSubjectsFiltered = [];
+        return;
+      }
+
+      const classCourseId = typeof selectedClass.course === 'object'
+        ? selectedClass.course._id
+        : selectedClass.course;
+
+      // Get IDs of subjects already assigned to this teacher in this class
+      const alreadyAssigned = new Set(
+        this.getTeacherAssignments(this.assignmentForm.teacherId)
+          .filter(a => (a.classId?._id || a.classId) === this.assignmentForm.classId)
+          .map(a => a.subjectId?._id || a.subjectId)
+      );
+
+      // Filter subjects: must belong to the same course as the selected class
+      // and not already assigned to this teacher in this class
       this.assignSubjectsFiltered = this.subjects.filter(s => {
-        if (!s.classes || s.classes.length === 0) return false;
-        return s.classes.some((c: any) => {
-          // Handle both populated objects and raw ID strings
-          const cId = (typeof c === 'object' && c !== null) ? (c._id || c).toString() : c.toString();
-          return cId === selectedClassId;
-        });
+        const subjectCourseId = typeof s.course === 'object' ? s.course._id : s.course;
+        const matchesCourse = subjectCourseId === classCourseId;
+        const notAssigned = !alreadyAssigned.has(s._id);
+        return matchesCourse && notAssigned && s.isActive !== false;
       });
     } else {
       this.assignSubjectsFiltered = [];

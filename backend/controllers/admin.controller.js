@@ -257,6 +257,7 @@ exports.createStudent = async (req, res) => {
       classId,
       division,
       department,
+      course,
       year,
       semester,
       dateOfBirth,
@@ -305,6 +306,7 @@ exports.createStudent = async (req, res) => {
         finalRollNumber = await generateRollNumber(classId, req.institute);
       } else {
         // Last resort: count all students in institute + 1
+        const count = await Student.countDocuments({ institute: req.institute });
         finalRollNumber = count + 1;
       }
     } else {
@@ -333,7 +335,7 @@ exports.createStudent = async (req, res) => {
       class: classId || undefined,
       division: division || undefined,
       department: department || undefined,
-      course: courseId || undefined,
+      course: courseId || course || undefined,  // use req.body.course when no classId
       year: year || undefined,
       semester: semester || undefined,
       dateOfBirth: dateOfBirth || undefined,
@@ -1430,11 +1432,12 @@ exports.createTeacherAssignment = async (req, res) => {
       });
     }
 
-    // Check for duplicate assignment
+    // Check for duplicate assignment (exclude lecture records which have a date field)
     const existingAssignment = await TeacherAssignment.findOne({
       teacherId,
       subjectId,
       classId,
+      date: { $exists: false },
     });
 
     if (existingAssignment) {
@@ -1512,7 +1515,8 @@ exports.createTeacherAssignment = async (req, res) => {
 // @access  Private/Admin
 exports.getAllTeacherAssignments = async (req, res) => {
   try {
-    const filter = { institute: req.institute };
+    const { teacherId } = req.query;
+    const filter = { institute: req.institute, date: { $exists: false } }; // exclude lecture records
     if (teacherId) filter.teacherId = teacherId;
 
     const { skip, limit, page } = getPaginationParams(req.query);
