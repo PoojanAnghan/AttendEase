@@ -102,12 +102,23 @@ exports.createAdmin = async (req, res) => {
         }
 
         // Check if user with this email already exists
-        const existingUser = await User.findOne({ email });
-        if (existingUser) {
+        const existingEmail = await User.findOne({ email });
+        if (existingEmail) {
             return res.status(400).json({
                 success: false,
                 message: "User with this email already exists",
             });
+        }
+
+        // Check if user with this phone already exists (if phone is provided)
+        if (phone) {
+            const existingPhone = await User.findOne({ phone });
+            if (existingPhone) {
+                return res.status(400).json({
+                    success: false,
+                    message: "User with this phone number already exists",
+                });
+            }
         }
 
         const finalPassword = password || "admin123";
@@ -178,9 +189,21 @@ exports.updateAdmin = async (req, res) => {
         }
 
         if (name) admin.name = name;
-        if (phone !== undefined) admin.phone = phone;
         if (password) admin.password = password;
         if (isActive !== undefined) admin.isActive = isActive;
+
+        if (phone !== undefined && phone !== admin.phone) {
+            if (phone) {
+                const existingPhone = await User.findOne({ phone, _id: { $ne: admin._id } });
+                if (existingPhone) {
+                    return res.status(400).json({
+                        success: false,
+                        message: "User with this phone number already exists",
+                    });
+                }
+            }
+            admin.phone = phone;
+        }
 
         await admin.save();
 
