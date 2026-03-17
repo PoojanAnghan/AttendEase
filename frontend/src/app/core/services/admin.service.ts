@@ -34,6 +34,14 @@ export class AdminService {
     });
   }
 
+  importStudents(csvData: string, classId?: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/students/import`, { csvData, classId });
+  }
+
+  exportStudents(): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/students/export`, { responseType: 'blob' });
+  }
+
   // Teachers
   getAllTeachers(params?: any): Observable<any> {
     return this.http.get(`${this.apiUrl}/teachers`, { params });
@@ -49,6 +57,14 @@ export class AdminService {
 
   deleteTeacher(id: string): Observable<any> {
     return this.http.delete(`${this.apiUrl}/teachers/${id}`);
+  }
+
+  importTeachers(csvData: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/teachers/import`, { csvData });
+  }
+
+  exportTeachers(): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/teachers/export`, { responseType: 'blob' });
   }
 
   // Classes

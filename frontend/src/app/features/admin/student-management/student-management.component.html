@@ -7,9 +7,18 @@
         selectedStudents.size
         }})
       </button>
+      <button class="btn btn-outline-secondary me-2" (click)="exportCsv()">
+        <i class="bi bi-download me-2"></i>Export CSV
+      </button>
+      <button class="btn btn-outline-success me-2" (click)="triggerImport()">
+        <i class="bi bi-upload me-2"></i>Import CSV
+      </button>
       <button class="btn btn-primary" (click)="openAddModal()">
         <i class="bi bi-plus-circle me-2"></i>Add Student
       </button>
+      
+      <!-- Hidden File Input for CSV Import -->
+      <input type="file" #fileInput style="display: none" (change)="onFileSelected($event)" accept=".csv" />
     </div>
   </div>
 

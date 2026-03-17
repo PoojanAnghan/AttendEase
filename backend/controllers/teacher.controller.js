@@ -3,6 +3,7 @@ const Teacher = require("../models/Teacher.model");
 const Student = require("../models/Student.model");
 const Subject = require("../models/Subject.model");
 const TeacherAssignment = require("../models/TeacherAssignment.model");
+const Lecture = require("../models/Lecture.model");
 const { isValidObjectId } = require("../utils/validation");
 const Class = require("../models/Class.model");
 const { getPaginationParams, getPaginationMetadata } = require("../utils/pagination");
@@ -493,8 +494,8 @@ exports.selfAssignLecture = async (req, res) => {
       }
     }
 
-    // Check teacher conflict
-    const teacherConflict = await TeacherAssignment.findOne({
+    // Check teacher conflict in Lecture model
+    const teacherConflict = await Lecture.findOne({
       teacherId: teacher._id,
       date: normalizedDate,
       timeSlot,
@@ -507,8 +508,8 @@ exports.selfAssignLecture = async (req, res) => {
       });
     }
 
-    // Check class conflict
-    const classConflict = await TeacherAssignment.findOne({
+    // Check class conflict in Lecture model
+    const classConflict = await Lecture.findOne({
       classId,
       date: normalizedDate,
       timeSlot,
@@ -540,7 +541,6 @@ exports.selfAssignLecture = async (req, res) => {
       teacherId: teacher._id,
       subjectId,
       classId,
-      $or: [{ date: { $exists: false } }, { date: null }]
     });
 
     if (!hasAssignment) {
@@ -566,7 +566,7 @@ exports.selfAssignLecture = async (req, res) => {
     const currentYear = new Date().getFullYear();
     const dynamicAcademicYear = new Date().getMonth() >= 5 ? `${currentYear}-${currentYear + 1}` : `${currentYear - 1}-${currentYear}`;
 
-    const assignment = await TeacherAssignment.create({
+    const lecture = await Lecture.create({
       teacherId: teacher._id,
       subjectId,
       classId,
@@ -578,13 +578,13 @@ exports.selfAssignLecture = async (req, res) => {
       institute: req.institute,
     });
 
-    const populatedAssignment = await TeacherAssignment.findById(assignment._id)
+    const populatedLecture = await Lecture.findById(lecture._id)
       .populate("subjectId", "name code")
       .populate("classId", "name className year semester division");
 
     res.status(201).json({
       success: true,
-      assignment: populatedAssignment,
+      assignment: populatedLecture,
     });
   } catch (error) {
     if (error.code === 11000) {
@@ -608,8 +608,7 @@ exports.getMyAssignments = async (req, res) => {
     }
 
     const assignments = await TeacherAssignment.find({
-      teacherId: teacher._id,
-      $or: [{ date: { $exists: false } }, { date: null }]
+      teacherId: teacher._id
     })
       .populate("subjectId", "name code")
       .populate({
@@ -658,8 +657,8 @@ exports.getMyLectures = async (req, res) => {
     }
 
     const { skip, limit, page } = getPaginationParams(req.query);
-    const total = await TeacherAssignment.countDocuments(query);
-    const lectures = await TeacherAssignment.find(query)
+    const total = await Lecture.countDocuments(query);
+    const lectures = await Lecture.find(query)
       .populate("subjectId", "name code")
       .populate("classId", "name className year semester division")
       .sort({ date: 1, timeSlot: 1 })
@@ -687,19 +686,19 @@ exports.deleteMyLecture = async (req, res) => {
       return res.status(404).json({ success: false, message: "Teacher profile not found" });
     }
 
-    const assignment = await TeacherAssignment.findOne({
+    const lecture = await Lecture.findOne({
       _id: req.params.id,
       teacherId: teacher._id,
     });
 
-    if (!assignment) {
+    if (!lecture) {
       return res.status(404).json({
         success: false,
         message: "Lecture not found or you do not have permission to delete it",
       });
     }
 
-    await TeacherAssignment.findByIdAndDelete(req.params.id);
+    await Lecture.findByIdAndDelete(req.params.id);
 
     // Cascade delete any corresponding attendance records strictly tied to this lecture
     await Attendance.deleteMany({
@@ -776,7 +775,7 @@ exports.getLectureStudents = async (req, res) => {
       return res.status(404).json({ success: false, message: "Teacher profile not found" });
     }
 
-    const lecture = await TeacherAssignment.findById(req.params.id)
+    const lecture = await Lecture.findById(req.params.id)
       .populate("classId")
       .populate("subjectId", "name code");
 
@@ -848,7 +847,7 @@ exports.markLectureAttendance = async (req, res) => {
       return res.status(404).json({ success: false, message: "Teacher profile not found" });
     }
 
-    const lecture = await TeacherAssignment.findById(req.params.id)
+    const lecture = await Lecture.findById(req.params.id)
       .populate("classId")
       .populate("subjectId", "name code");
 
@@ -948,8 +947,8 @@ exports.getPendingAttendanceLectures = async (req, res) => {
 
     // All lectures for this teacher (past, today, future)
     const { skip, limit, page } = getPaginationParams(req.query);
-    const total = await TeacherAssignment.countDocuments({ teacherId: teacher._id });
-    const lectures = await TeacherAssignment.find({
+    const total = await Lecture.countDocuments({ teacherId: teacher._id });
+    const lectures = await Lecture.find({
       teacherId: teacher._id,
     })
       .populate("subjectId", "name code")

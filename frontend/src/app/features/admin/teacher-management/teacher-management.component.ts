@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnInit, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
@@ -17,6 +17,7 @@ import { Pagination } from '../../../core/models/pagination.model';
 })
 export class TeacherManagementComponent implements OnInit {
   @ViewChild('teacherFormModal') teacherFormModal!: TeacherFormComponent;
+  @ViewChild('fileInput') fileInput!: ElementRef;
 
   teachers: any[] = [];
   filteredTeachers: any[] = [];
@@ -504,5 +505,67 @@ export class TeacherManagementComponent implements OnInit {
   dismissToast(): void {
     this.toastVisible = false;
     if (this.toastTimer) clearTimeout(this.toastTimer);
+  }
+
+  // --- CSV Import/Export ---
+
+  triggerImport(): void {
+    this.fileInput.nativeElement.click();
+  }
+
+  onFileSelected(event: any): void {
+    const file = event.target.files[0];
+    if (file) {
+      if (file.type !== 'text/csv' && !file.name.endsWith('.csv')) {
+        this.showToast('Please select a valid CSV file', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e: any) => {
+        const csvData = e.target.result;
+        this.importCsv(csvData);
+      };
+      reader.readAsText(file);
+      
+      // Reset input so the same file can be selected again
+      event.target.value = '';
+    }
+  }
+
+  importCsv(csvData: string): void {
+    this.loading = true;
+    this.adminService.importTeachers(csvData).subscribe({
+      next: (res) => {
+        this.loadTeachers();
+        if (res.results.failed.length > 0) {
+          this.showToast(`Imported ${res.results.success.length} teachers. ${res.results.failed.length} failed.`, 'error');
+        } else {
+          this.showToast(`Successfully imported ${res.results.success.length} teachers!`, 'success');
+        }
+      },
+      error: (err) => {
+        this.loading = false;
+        this.showToast(err.error?.message || 'Error importing teachers', 'error');
+      }
+    });
+  }
+
+  exportCsv(): void {
+    this.adminService.exportTeachers().subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `teachers_${new Date().toISOString().split('T')[0]}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+      },
+      error: (err) => {
+        this.showToast('Error exporting teachers', 'error');
+      }
+    });
   }
 }

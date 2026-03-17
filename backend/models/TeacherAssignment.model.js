@@ -35,17 +35,8 @@ const teacherAssignmentSchema = new mongoose.Schema(
       default: function () {
         const date = new Date();
         const year = date.getFullYear();
-        // Assuming academic year starts around June (month index 5)
         return date.getMonth() >= 5 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
       }
-    },
-    date: {
-      type: Date,
-    },
-    timeSlot: {
-      type: String,
-      trim: true,
-      // e.g. "09:00-10:00"
     },
     isActive: {
       type: Boolean,
@@ -55,9 +46,9 @@ const teacherAssignmentSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Prevent duplicate: same teacher + subject + class + date + timeSlot combo
+// Prevent duplicate: same teacher + subject + class combo
 teacherAssignmentSchema.index(
-  { teacherId: 1, subjectId: 1, classId: 1, date: 1, timeSlot: 1 },
+  { teacherId: 1, subjectId: 1, classId: 1 },
   { unique: true }
 );
 

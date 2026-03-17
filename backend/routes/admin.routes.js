@@ -35,7 +35,11 @@ const {
   getAllCourses,
   getCourseById,
   updateCourse,
-  deleteCourse
+  deleteCourse,
+  importStudents,
+  exportStudents,
+  importTeachers,
+  exportTeachers
 } = require("../controllers/admin.controller");
 const {
   getEligibleStudents,
@@ -64,6 +68,8 @@ router.route("/students/:id")
   .delete(deleteStudent);
 
 router.get("/students/next-roll-number", getNextRollNumber);
+router.post("/students/import", importStudents);
+router.get("/students/export", exportStudents);
 
 // Promotion routes
 router.get("/promotion/eligible", getEligibleStudents);
@@ -84,6 +90,9 @@ router.route("/teachers")
 router.route("/teachers/:id")
   .put(updateTeacher)
   .delete(deleteTeacher);
+
+router.post("/teachers/import", importTeachers);
+router.get("/teachers/export", exportTeachers);
 
 // Class routes
 router.route("/classes")

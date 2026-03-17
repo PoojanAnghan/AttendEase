@@ -1512,15 +1512,8 @@ exports.createTeacherAssignment = async (req, res) => {
 // @access  Private/Admin
 exports.getAllTeacherAssignments = async (req, res) => {
   try {
-    const { teacherId, date } = req.query;
-
     const filter = { institute: req.institute };
     if (teacherId) filter.teacherId = teacherId;
-    if (date) {
-      const d = new Date(date);
-      d.setHours(0, 0, 0, 0);
-      filter.date = d;
-    }
 
     const { skip, limit, page } = getPaginationParams(req.query);
 
@@ -1567,12 +1560,8 @@ exports.deleteTeacherAssignment = async (req, res) => {
       });
     }
 
-    // Cascade delete any corresponding attendance records
-    await Attendance.deleteMany({
-      class: assignment.classId,
-      subject: assignment.subjectId,
-      date: new Date(assignment.date).setHours(0, 0, 0, 0),
-    });
+    // Base assignments don't strictly cascade attendance deletion 
+    // because attendance is now tied to specific Lectures.
 
     res.status(200).json({
       success: true,
@@ -1785,6 +1774,238 @@ exports.deleteDepartment = async (req, res) => {
       success: true,
       message: "Department deleted successfully",
     });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// --- CSV Import/Export Implementation ---
+
+/**
+ * Helper to parse CSV string into array of objects
+ */
+const parseCSV = (csvData) => {
+  const lines = csvData.split(/\r?\n/);
+  if (lines.length < 2) return [];
+
+  const headers = lines[0].split(',').map(h => h.trim());
+  const results = [];
+
+  for (let i = 1; i < lines.length; i++) {
+    const currentline = lines[i].split(',');
+    if (currentline.length === headers.length) {
+      const obj = {};
+      for (let j = 0; j < headers.length; j++) {
+        obj[headers[j]] = currentline[j].trim();
+      }
+      results.push(obj);
+    }
+  }
+  return results;
+};
+
+/**
+ * Helper to convert array of objects to CSV string
+ */
+const jsonToCSV = (items) => {
+  if (items.length === 0) return '';
+  const replacer = (key, value) => (value === null ? '' : value);
+  const header = Object.keys(items[0]);
+  const csv = [
+    header.join(','),
+    ...items.map((row) =>
+      header
+        .map((fieldName) => JSON.stringify(row[fieldName], replacer))
+        .join(',')
+    ),
+  ].join('\r\n');
+  return csv;
+};
+
+// @desc    Import students from CSV
+// @route   POST /api/admin/students/import
+// @access  Private/Admin
+exports.importStudents = async (req, res) => {
+  try {
+    const { csvData, classId } = req.body;
+    if (!csvData) {
+      return res.status(400).json({ success: false, message: "CSV data is required" });
+    }
+
+    const studentsToImport = parseCSV(csvData);
+    const results = { success: [], failed: [] };
+
+    for (const studentData of studentsToImport) {
+      try {
+        const { name, email, phone, rollNumber, department, year, semester, division } = studentData;
+        
+        const emailRegex = /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/;
+        if (!email || !emailRegex.test(email)) {
+          throw new Error("Invalid email");
+        }
+
+        const existingUser = await User.findOne({ email });
+        if (existingUser) {
+          throw new Error("Email already in use");
+        }
+
+        const finalClassId = classId || studentData.classId;
+        let finalRollNumber = rollNumber;
+        if (!finalRollNumber && finalClassId) {
+          finalRollNumber = await generateRollNumber(finalClassId, req.institute);
+        }
+
+        const user = await User.create({
+          name,
+          email,
+          password: `${email.split('@')[0]}123`,
+          phone,
+          role: "student",
+          institute: req.institute,
+        });
+
+        await Student.create({
+          userId: user._id,
+          rollNumber: finalRollNumber || 0,
+          institute: req.institute,
+          class: finalClassId || undefined,
+          department: department || undefined,
+          year: year || undefined,
+          semester: semester || undefined,
+          division: division || undefined,
+        });
+
+        results.success.push(email);
+      } catch (err) {
+        results.failed.push({ email: studentData.email, error: err.message });
+      }
+    }
+
+    res.status(200).json({
+      success: true,
+      message: `Imported ${results.success.length} students. Failed: ${results.failed.length}`,
+      results,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Export students to CSV
+// @route   GET /api/admin/students/export
+// @access  Private/Admin
+exports.exportStudents = async (req, res) => {
+  try {
+    const students = await Student.find({ institute: req.institute })
+      .populate("userId", "name email phone isActive")
+      .populate("class", "name");
+
+    const exportData = students.map(s => ({
+      name: s.userId.name,
+      email: s.userId.email,
+      phone: s.userId.phone || '',
+      rollNumber: s.rollNumber,
+      class: s.class ? s.class.name : '',
+      department: s.department || '',
+      year: s.year || '',
+      semester: s.semester || '',
+      division: s.division || '',
+      isActive: s.userId.isActive
+    }));
+
+    const csv = jsonToCSV(exportData);
+    res.setHeader('Content-Type', 'text/csv');
+    res.attachment('students.csv');
+    res.status(200).send(csv);
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Import teachers from CSV
+// @route   POST /api/admin/teachers/import
+// @access  Private/Admin
+exports.importTeachers = async (req, res) => {
+  try {
+    const { csvData } = req.body;
+    if (!csvData) {
+      return res.status(400).json({ success: false, message: "CSV data is required" });
+    }
+
+    const teachersToImport = parseCSV(csvData);
+    const results = { success: [], failed: [] };
+
+    for (const teacherData of teachersToImport) {
+      try {
+        const { name, email, phone, employeeId, department, qualification, specialization } = teacherData;
+        
+        const emailRegex = /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/;
+        if (!email || !emailRegex.test(email)) {
+          throw new Error("Invalid email");
+        }
+
+        const existingUser = await User.findOne({ email });
+        if (existingUser) {
+          throw new Error("Email already in use");
+        }
+
+        const user = await User.create({
+          name,
+          email,
+          password: `${email.split('@')[0]}123`,
+          phone,
+          role: "teacher",
+          institute: req.institute,
+        });
+
+        await Teacher.create({
+          userId: user._id,
+          employeeId: employeeId || `TCH${Date.now().toString().slice(-4)}`,
+          institute: req.institute,
+          department: department ? department.split(';') : [],
+          qualification,
+          specialization,
+        });
+
+        results.success.push(email);
+      } catch (err) {
+        results.failed.push({ email: teacherData.email, error: err.message });
+      }
+    }
+
+    res.status(200).json({
+      success: true,
+      message: `Imported ${results.success.length} teachers. Failed: ${results.failed.length}`,
+      results,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Export teachers to CSV
+// @route   GET /api/admin/teachers/export
+// @access  Private/Admin
+exports.exportTeachers = async (req, res) => {
+  try {
+    const teachers = await Teacher.find({ institute: req.institute })
+      .populate("userId", "name email phone isActive");
+
+    const exportData = teachers.map(t => ({
+      name: t.userId.name,
+      email: t.userId.email,
+      phone: t.userId.phone || '',
+      employeeId: t.employeeId,
+      department: t.department ? t.department.join(';') : '',
+      qualification: t.qualification || '',
+      specialization: t.specialization || '',
+      isActive: t.userId.isActive
+    }));
+
+    const csv = jsonToCSV(exportData);
+    res.setHeader('Content-Type', 'text/csv');
+    res.attachment('teachers.csv');
+    res.status(200).send(csv);
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
