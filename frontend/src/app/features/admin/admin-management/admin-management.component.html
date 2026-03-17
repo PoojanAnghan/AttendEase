@@ -4,9 +4,15 @@
             <h2>Admin Management</h2>
             <p class="subtitle">Create and manage administrators for your institute</p>
         </div>
-        <button class="btn btn-primary" (click)="openModal()">
-            <i class="bi bi-plus-circle me-1"></i> Add Admin
-        </button>
+        <div class="header-actions">
+            <div class="search-box">
+                <i class="bi bi-search"></i>
+                <input type="text" [(ngModel)]="searchTerm" placeholder="Search admins...">
+            </div>
+            <button class="btn btn-primary" (click)="openModal()">
+                <i class="bi bi-plus-circle me-1"></i> Add Admin
+            </button>
+        </div>
     </div>
 
     <!-- Alerts -->
@@ -31,8 +37,16 @@
         <button class="btn btn-primary" (click)="openModal()">Add First Admin</button>
     </div>
 
+    <!-- No Search Results State -->
+    <div class="empty-state" *ngIf="!loading && admins.length > 0 && filteredAdmins.length === 0">
+        <i class="bi bi-search" style="font-size: 3rem; color: #94a3b8;"></i>
+        <h3>No Admins Found</h3>
+        <p>No administrators matches for : "{{ searchTerm }}"</p>
+        <button class="btn btn-secondary" (click)="searchTerm = ''">Clear Search</button>
+    </div>
+
     <!-- Admin Table -->
-    <div class="table-container" *ngIf="!loading && admins.length > 0">
+    <div class="table-container" *ngIf="!loading && filteredAdmins.length > 0">
         <table class="data-table">
             <thead>
                 <tr>
@@ -44,7 +58,7 @@
                 </tr>
             </thead>
             <tbody>
-                <tr *ngFor="let admin of admins">
+                <tr *ngFor="let admin of filteredAdmins">
                     <td>
                         <div class="user-info">
                             <div class="avatar">{{ admin.name?.charAt(0)?.toUpperCase() }}</div>

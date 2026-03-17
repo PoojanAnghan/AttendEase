@@ -18,6 +18,17 @@ export class AdminManagementComponent implements OnInit {
     editAdminId = '';
     error = '';
     success = '';
+    searchTerm = '';
+
+    get filteredAdmins(): any[] {
+        if (!this.searchTerm) return this.admins;
+        const term = this.searchTerm.toLowerCase();
+        return this.admins.filter(admin => 
+            (admin.name && admin.name.toLowerCase().includes(term)) ||
+            (admin.email && admin.email.toLowerCase().includes(term)) ||
+            (admin.phone && admin.phone.includes(term))
+        );
+    }
 
     newAdmin = {
         name: '',
