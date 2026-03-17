@@ -21,6 +21,7 @@ const {
   getAllSubjects,
   updateSubject,
   deleteSubject,
+  getDepartmentSummary,
   getAttendanceStats,
   autoProgressSemesters,
   createTeacherAssignment,
@@ -127,6 +128,8 @@ router.get("/attendance/stats", getAttendanceStats);
 router.route("/departments")
   .get(getAllDepartments)
   .post(createDepartment);
+
+router.get("/departments/:id/summary", getDepartmentSummary);
 
 router.route("/departments/:id")
   .get(getDepartmentById)

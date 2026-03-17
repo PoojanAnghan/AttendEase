@@ -189,6 +189,37 @@ export class DepartmentManagementComponent implements OnInit {
         });
     }
 
+    // --- View Modal ---
+    showViewModal = false;
+    loadingView = false;
+    viewingDepartment: any = null;
+    departmentCourses: any[] = [];
+
+    openViewModal(dept: any): void {
+        this.viewingDepartment = dept;
+        this.showViewModal = true;
+        this.loadingView = true;
+        this.departmentCourses = [];
+
+        this.adminService.getDepartmentSummary(dept._id).subscribe({
+            next: (res) => {
+                this.departmentCourses = res.summary || [];
+                this.loadingView = false;
+            },
+            error: (err: any) => {
+                console.error('Error loading department summary:', err);
+                this.showToast('Failed to load department details', 'error');
+                this.loadingView = false;
+            }
+        });
+    }
+
+    closeViewModal(): void {
+        this.showViewModal = false;
+        this.viewingDepartment = null;
+        this.departmentCourses = [];
+    }
+
     // --- Confirm Modal ---
     openConfirmModal(title: string, message: string, details: string[], callback: () => void): void {
         this.confirmTitle = title;

@@ -154,6 +154,10 @@ export class AdminService {
     return this.http.delete(`${this.apiUrl}/departments/${id}`);
   }
 
+  getDepartmentSummary(id: string): Observable<any> {
+    return this.http.get(`${this.apiUrl}/departments/${id}/summary`);
+  }
+
   // Courses
   getAllCourses(params?: any): Observable<any> {
     return this.http.get(`${this.apiUrl}/courses`, { params });

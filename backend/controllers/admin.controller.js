@@ -2015,3 +2015,68 @@ exports.exportTeachers = async (req, res) => {
   }
 };
 
+// @desc    Get department summary (courses & their stats)
+// @route   GET /api/admin/departments/:id/summary
+// @access  Private/Admin
+exports.getDepartmentSummary = async (req, res) => {
+  try {
+    const departmentId = req.params.id;
+    
+    // 1. Get all active courses in this department
+    const courses = await Course.find({
+      department: departmentId,
+      institute: req.institute,
+      isActive: true
+    }).select('name code duration semesters');
+
+    // 2. For each course, count classes, students, and teachers
+    const summaryPromises = courses.map(async (course) => {
+      // Count classes for this course & department
+      const classCount = await Class.countDocuments({
+        course: course._id,
+        department: departmentId,
+        institute: req.institute,
+        isActive: true
+      });
+
+      // Count students for this course & department
+      const studentCount = await Student.countDocuments({
+        course: course._id,
+        department: departmentId,
+        institute: req.institute,
+        isActive: true
+      });
+
+      // Count teachers for this course & department
+      const teacherCount = await Teacher.countDocuments({
+        course: course._id,
+        department: departmentId,
+        institute: req.institute,
+        isActive: true
+      });
+
+      return {
+        _id: course._id,
+        name: course.name,
+        code: course.code,
+        duration: course.duration,
+        semesters: course.semesters,
+        stats: {
+          classes: classCount,
+          students: studentCount,
+          teachers: teacherCount
+        }
+      };
+    });
+
+    const summary = await Promise.all(summaryPromises);
+
+    res.status(200).json({
+      success: true,
+      departmentId,
+      summary
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
