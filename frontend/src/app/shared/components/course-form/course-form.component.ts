@@ -92,6 +92,19 @@ export class CourseFormComponent implements OnInit {
             return;
         }
 
+        const duration = Number(this.courseForm.duration);
+        const semesters = Number(this.courseForm.semesters);
+
+        if (duration <= 0 || semesters <= 0) {
+            this.showToast('Duration and total semesters must be greater than 0', 'error');
+            return;
+        }
+
+        if (semesters % duration !== 0) {
+            this.showToast(`Total semesters (${semesters}) must be a multiple of duration in years (${duration})`, 'error');
+            return;
+        }
+
         if (this.isEdit) {
             this.adminService.updateCourse(this.currentCourseId, this.courseForm).subscribe({
                 next: () => {
