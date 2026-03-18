@@ -5,18 +5,24 @@ import { AdminService } from '../../../core/services/admin.service';
 import { ClassFormComponent } from '../../../shared/components/class-form/class-form.component';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { Pagination } from '../../../core/models/pagination.model';
+import { StudentFormComponent } from '../../../shared/components/student-form/student-form.component';
+import { TeacherFormComponent } from '../../../shared/components/teacher-form/teacher-form.component';
+import { SubjectFormComponent } from '../../../shared/components/subject-form/subject-form.component';
 
 
 @Component({
   selector: 'app-class-management',
   standalone: true,
-  imports: [CommonModule, FormsModule, ClassFormComponent, PaginationComponent],
+  imports: [CommonModule, FormsModule, ClassFormComponent, PaginationComponent, StudentFormComponent, TeacherFormComponent, SubjectFormComponent],
 
   templateUrl: './class-management.component.html',
   styleUrls: ['./class-management.component.css']
 })
 export class ClassManagementComponent implements OnInit {
   @ViewChild('classFormModal') classFormModal!: ClassFormComponent;
+  @ViewChild('studentFormModal') studentFormModal!: StudentFormComponent;
+  @ViewChild('teacherFormModal') teacherFormModal!: TeacherFormComponent;
+  @ViewChild('subjectFormModal') subjectFormModal!: SubjectFormComponent;
 
   classes: any[] = [];
   filteredClasses: any[] = [];
@@ -466,6 +472,45 @@ export class ClassManagementComponent implements OnInit {
         this.showToast(err.error?.message || 'Error loading class members', 'error');
       }
     });
+  }
+
+  refreshClassDetails(): void {
+    if (this.currentClass) {
+      this.adminService.getClassMembers(this.currentClass._id).subscribe({
+        next: (res) => {
+          this.classStudents = res.students || [];
+          this.classSubjects = res.subjects || [];
+          this.classTeachers = res.teachers || [];
+        },
+        error: (err) => {
+          console.error('Error reloading class members:', err);
+        }
+      });
+    }
+  }
+
+  editStudent(student: any): void {
+    this.showStudentsModal = false;
+    this.studentFormModal.open(student);
+  }
+
+  editTeacher(teacher: any): void {
+    this.showStudentsModal = false;
+    this.teacherFormModal.open(teacher);
+  }
+
+  editSubject(subject: any): void {
+    this.showStudentsModal = false;
+    this.subjectFormModal.open(subject);
+  }
+
+  onEditSave(): void {
+    this.showStudentsModal = true;
+    this.refreshClassDetails();
+  }
+
+  onEditCancel(): void {
+    this.showStudentsModal = true;
   }
 
   // --- Confirm Modal ---

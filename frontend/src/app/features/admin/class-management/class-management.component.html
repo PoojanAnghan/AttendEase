@@ -242,8 +242,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title">
-          <i class="bi bi-people-fill me-2"></i>Students in
-          {{ currentClass?.className || currentClass?.name }}
+          <i class="bi bi-book me-2"></i>{{ currentClass?.className || currentClass?.name }}
         </h5>
         <button type="button" class="btn-close" (click)="showStudentsModal = false"></button>
       </div>
@@ -305,6 +304,7 @@
                   <th>Roll No</th>
                   <th>Name</th>
                   <th>Email</th>
+                  <th class="text-end">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -312,6 +312,11 @@
                   <td><strong>{{ student.rollNumber }}</strong></td>
                   <td>{{ student.userId?.name }}</td>
                   <td>{{ student.userId?.email }}</td>
+                  <td class="text-end">
+                    <button class="btn btn-sm btn-link text-primary p-0" (click)="editStudent(student)" title="Edit">
+                      <i class="bi bi-pencil-square"></i>
+                    </button>
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -331,6 +336,7 @@
                   <th>Code</th>
                   <th>Name</th>
                   <th>Type</th>
+                  <th class="text-end">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -339,6 +345,11 @@
                   <td>{{ subject.name }}</td>
                   <td>
                     <span class="badge bg-info text-dark">{{ subject.course?.name }}</span>
+                  </td>
+                  <td class="text-end">
+                    <button class="btn btn-sm btn-link text-primary p-0" (click)="editSubject(subject)" title="Edit">
+                      <i class="bi bi-pencil-square"></i>
+                    </button>
                   </td>
                 </tr>
               </tbody>
@@ -359,6 +370,7 @@
                   <th>Emp ID</th>
                   <th>Name</th>
                   <th>Subjects Assigned</th>
+                  <th class="text-end">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -371,6 +383,11 @@
                         {{ sub.name }}
                       </span>
                     </div>
+                  </td>
+                  <td class="text-end">
+                    <button class="btn btn-sm btn-link text-primary p-0" (click)="editTeacher(teacher)" title="Edit">
+                      <i class="bi bi-pencil-square"></i>
+                    </button>
                   </td>
                 </tr>
               </tbody>
@@ -430,3 +447,7 @@
     <button class="toast-close" (click)="dismissToast()">&times;</button>
   </div>
 </div>
+
+<app-student-form #studentFormModal (save)="onEditSave()" (cancel)="onEditCancel()"></app-student-form>
+<app-teacher-form #teacherFormModal (save)="onEditSave()" (cancel)="onEditCancel()"></app-teacher-form>
+<app-subject-form #subjectFormModal (save)="onEditSave()" (cancel)="onEditCancel()"></app-subject-form>
