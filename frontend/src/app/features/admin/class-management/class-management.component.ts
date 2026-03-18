@@ -35,7 +35,7 @@ export class ClassManagementComponent implements OnInit {
   filterYear = '';
   selectedClasses: Set<string> = new Set();
   selectAll = false;
-  showInactive = false;
+  showInactive = true;
 
 
   // Confirm modal state
