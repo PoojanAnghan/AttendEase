@@ -23,7 +23,9 @@
                         <label class="form-label">Select Course</label>
                         <select class="form-select" [(ngModel)]="classForm.course" (change)="onCourseChange()"
                             name="course" [disabled]="!classForm.department" required>
-                            <option value="">Select Course</option>
+                            <option value="" disabled selected *ngIf="courses.length === 0">No courses available</option>
+                            <option value="" disabled selected *ngIf="courses.length > 0 && classForm.department && filteredCourses.length === 0">No courses available for selected department</option>
+                            <option value="" *ngIf="courses.length > 0 && (!classForm.department || filteredCourses.length > 0)">Select Course</option>
                             <option *ngFor="let course of filteredCourses" [value]="course._id">{{ course.name }} ({{
                                 course.code }})</option>
                         </select>

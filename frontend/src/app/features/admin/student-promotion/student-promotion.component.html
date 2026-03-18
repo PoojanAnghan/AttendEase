@@ -46,7 +46,9 @@
                 <label>2. Course *</label>
                 <select [(ngModel)]="sourceFilters.course" (change)="onCourseChange()" class="form-control"
                     [disabled]="!sourceFilters.department">
-                    <option value="">Select Course</option>
+                    <option value="" disabled selected *ngIf="courses.length === 0">No courses available</option>
+                    <option value="" disabled selected *ngIf="courses.length > 0 && sourceFilters.department && filteredCourses.length === 0">No courses available for selected department</option>
+                    <option value="" *ngIf="courses.length > 0 && (!sourceFilters.department || filteredCourses.length > 0)">Select Course</option>
                     <option *ngFor="let course of filteredCourses" [value]="course?._id">
                         {{ course?.name }} ({{ course?.code }})
                     </option>
