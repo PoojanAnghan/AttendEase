@@ -63,37 +63,54 @@ export class StudentFormComponent implements OnInit {
         this.loadData();
     }
 
-    loadData(): void {
+    loadData(callback?: () => void): void {
         // Load Departments
         this.adminService.getAllDepartments({ activeOnly: true }).subscribe({
-            next: (res) => this.departments = res.departments || [],
+            next: (res) => {
+                this.departments = res.departments || [];
+                if (callback) this.checkAllLoaded(callback);
+            },
             error: (err) => console.error('Error loading departments', err)
         });
 
         // Load Courses
         this.adminService.getAllCourses({ activeOnly: true }).subscribe({
-            next: (res) => this.courses = res.courses || [],
+            next: (res) => {
+                this.courses = res.courses || [];
+                if (callback) this.checkAllLoaded(callback);
+            },
             error: (err) => console.error('Error loading courses', err)
         });
 
         // Load Classes (needed for filtering)
         this.adminService.getAllClasses().subscribe({
-            next: (res) => this.classes = res.classes || [],
+            next: (res) => {
+                this.classes = res.classes || [];
+                if (callback) this.checkAllLoaded(callback);
+            },
             error: (err) => console.error('Error loading classes', err)
         });
     }
 
+    private checkAllLoaded(callback: () => void): void {
+        if (this.departments.length > 0 && this.courses.length > 0 && this.classes.length > 0) {
+            callback();
+        }
+    }
+
     open(student?: any): void {
         this.showModal = true;
-        this.loadData();
-        if (student) {
-            this.isEdit = true;
-            this.currentStudentId = student._id;
-            this.populateForm(student);
-        } else {
-            this.isEdit = false;
-            this.resetForm();
-        }
+        this.resetForm(); // Reset before loading
+        
+        this.loadData(() => {
+            if (student) {
+                this.isEdit = true;
+                this.currentStudentId = student._id;
+                this.populateForm(student);
+            } else {
+                this.isEdit = false;
+            }
+        });
     }
 
     close(): void {

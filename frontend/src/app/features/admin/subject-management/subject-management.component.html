@@ -81,7 +81,7 @@
               <th>Name</th>
               <th>Department</th>
               <th>Course</th>
-              <th>Class</th>
+
               <th>Semester</th>
               <th>Credits</th>
               <th>Actions</th>
@@ -99,12 +99,6 @@
               <td>{{ subject.name }}</td>
               <td>{{ subject.department?.name }}</td>
               <td>{{ subject.course?.name || '-' }}</td>
-              <td>
-                <span *ngFor="let cls of subject.classes" class="badge bg-primary me-1 mb-1">
-                  {{ cls?.className || cls?.name || "N/A" }}
-                </span>
-                <span *ngIf="!subject.classes || subject.classes.length === 0" class="text-muted">No classes</span>
-              </td>
               <td>{{ subject.semester || '-' }}</td>
               <td>{{ subject.credits }}</td>
               <td>
@@ -129,9 +123,7 @@
         </table>
       </div>
 
-      <app-pagination 
-        [pagination]="pagination" 
-        (pageChange)="onPageChange($event)">
+      <app-pagination [pagination]="pagination" (pageChange)="onPageChange($event)">
       </app-pagination>
     </div>
   </div>
