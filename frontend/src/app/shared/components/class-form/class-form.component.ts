@@ -50,8 +50,17 @@ export class ClassFormComponent implements OnInit {
     constructor(private adminService: AdminService) { }
 
     ngOnInit(): void {
+        this.generateAcademicYears();
         this.loadDepartments();
         this.loadCourses();
+    }
+
+    generateAcademicYears(): void {
+        const currentYear = new Date().getFullYear();
+        this.academicYears = [
+            `${currentYear - 1}-${currentYear}`,
+            `${currentYear}-${currentYear + 1}`,
+        ];
     }
 
     open(cls?: any): void {

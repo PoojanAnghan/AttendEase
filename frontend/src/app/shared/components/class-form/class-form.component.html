@@ -63,8 +63,14 @@
                     <!-- Academic Year -->
                     <div class="mb-3">
                         <label class="form-label">Academic Year</label>
-                        <input type="text" class="form-control" [(ngModel)]="classForm.academicYear" name="academicYear"
-                            (input)="updateClassName()" placeholder="e.g. 2024-2025" required>
+                        <select class="form-select" [(ngModel)]="classForm.academicYear" name="academicYear"
+                            (change)="updateClassName()" required #academicYearModel="ngModel">
+                            <option value="">Select Academic Year</option>
+                            <option *ngFor="let year of academicYears" [value]="year">{{ year }}</option>
+                        </select>
+                        <div class="text-danger small mt-1" *ngIf="academicYearModel.invalid && academicYearModel.touched">
+                            Academic Year is required.
+                        </div>
                     </div>
 
                     <!-- Select Subjects (Multi-select chip dropdown) -->
