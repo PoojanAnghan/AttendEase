@@ -22,7 +22,14 @@ const { getPaginationParams, getPaginationMetadata } = require("../utils/paginat
  *   4. If no gap, use max + 1
  */
 const generateRollNumber = async (classId, instituteId) => {
-  if (!classId) return 1; // Unassigned students start at 1 if no class
+  if (!classId) {
+    // Unassigned students get sequentially next number among unassigned
+    const count = await Student.countDocuments({ 
+      $or: [{ class: null }, { class: { $exists: false } }], 
+      institute: instituteId 
+    });
+    return count + 1;
+  }
 
   const count = await Student.countDocuments({ class: classId, institute: instituteId });
   return count + 1;
@@ -327,33 +334,39 @@ exports.createStudent = async (req, res) => {
       institute: req.institute,
     });
 
-    // Create student profile
-    const student = await Student.create({
-      userId: user._id,
-      rollNumber: finalRollNumber,
-      institute: req.institute,
-      class: classId || undefined,
-      division: division || undefined,
-      department: department || undefined,
-      course: courseId || course || undefined,  // use req.body.course when no classId
-      year: year || undefined,
-      semester: semester || undefined,
-      dateOfBirth: dateOfBirth || undefined,
-      address: address || undefined,
-      parentContact: parentContact || undefined,
-      lastSemesterUpdate: new Date(),
-    });
+    try {
+      // Create student profile
+      const student = await Student.create({
+        userId: user._id,
+        rollNumber: finalRollNumber,
+        institute: req.institute,
+        class: classId || undefined,
+        division: division || undefined,
+        department: department || undefined,
+        course: courseId || course || undefined,  // use req.body.course when no classId
+        year: year || undefined,
+        semester: semester || undefined,
+        dateOfBirth: dateOfBirth || undefined,
+        address: address || undefined,
+        parentContact: parentContact || undefined,
+        lastSemesterUpdate: new Date(),
+      });
 
-    const populatedStudent = await Student.findById(student._id)
-      .populate("userId", "name email phone isActive")
-      .populate("class", "name")
-      .populate("department", "name")
-      .populate("course", "name code");
+      const populatedStudent = await Student.findById(student._id)
+        .populate("userId", "name email phone isActive")
+        .populate("class", "name")
+        .populate("department", "name")
+        .populate("course", "name code");
 
-    res.status(201).json({
-      success: true,
-      student: populatedStudent,
-    });
+      res.status(201).json({
+        success: true,
+        student: populatedStudent,
+      });
+    } catch (studentError) {
+      // Rollback user creation
+      await User.findByIdAndDelete(user._id);
+      throw studentError; // re-throw to outer catch block for unified error response
+    }
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
