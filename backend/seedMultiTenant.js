@@ -105,12 +105,48 @@ const INSTITUTES = [
         ],
     },
 ];
+// ─── Index Fix Logic ──────────────────────────────────────────
+async function fixIndexes() {
+    try {
+        const collections = [
+            { name: "departments", fields: ["name", "code"] },
+            { name: "courses", fields: ["code"] },
+            { name: "subjects", fields: ["code"] }
+        ];
 
+        for (const col of collections) {
+            console.log(`  🔍 Checking collection: ${col.name}`);
+            const collection = mongoose.connection.db.collection(col.name);
+            const indexes = await collection.indexes();
+
+            for (const field of col.fields) {
+                // Find if there is a global unique index on just the field
+                const globalIndex = indexes.find(idx =>
+                    idx.unique &&
+                    Object.keys(idx.key).length === 1 &&
+                    idx.key[field] === 1
+                );
+
+                if (globalIndex) {
+                    console.log(`  🗑️  Dropping global unique index "${globalIndex.name}" on ${col.name}.${field}`);
+                    await collection.dropIndex(globalIndex.name);
+                }
+            }
+        }
+        console.log("  ✅ Global unique indexes fixed for multi-tenancy\n");
+    } catch (err) {
+        console.warn("  ⚠️  Warning while fixing indexes (might already be fixed):", err.message);
+    }
+}
 // ─── Main ────────────────────────────────────────────────────
 async function seed() {
     try {
         await mongoose.connect(process.env.MONGODB_URI);
         console.log("✅ Connected to MongoDB\n");
+
+        // Fix indexes before seeding
+        console.log("🛠️  Ensuring correct indexes...");
+        await fixIndexes();
 
         // ─── CLEAR DATA ───
         // We clear all institute-related data to ensure the seed is idempotent.
