@@ -16,6 +16,7 @@ export class StudentLoginComponent {
   password = '';
   loading = false;
   error = '';
+  showPassword = false;
 
   constructor(
     private authService: AuthService,
@@ -42,6 +43,10 @@ export class StudentLoginComponent {
         this.error = err.error?.message || 'Login failed. Please check your credentials.';
       }
     });
+  }
+
+  togglePasswordVisibility(): void {
+    this.showPassword = !this.showPassword;
   }
 
   goBack(): void {

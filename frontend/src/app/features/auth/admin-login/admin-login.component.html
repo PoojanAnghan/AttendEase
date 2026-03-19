@@ -26,8 +26,11 @@
         <label for="password" class="form-label">Password</label>
         <div class="input-group">
           <span class="input-group-text"><i class="bi bi-lock"></i></span>
-          <input type="password" class="form-control" id="password" name="password" [(ngModel)]="password" required
-            minlength="6" placeholder="Enter your password" />
+          <input [type]="showPassword ? 'text' : 'password'" class="form-control border-end-0" id="password"
+            name="password" [(ngModel)]="password" required minlength="6" placeholder="Enter your password" />
+          <button class="btn btn-outline-secondary border-start-0" type="button" (click)="togglePasswordVisibility()">
+            <i class="bi" [ngClass]="showPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
+          </button>
         </div>
       </div>
 
