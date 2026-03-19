@@ -111,7 +111,8 @@ async function fixIndexes() {
         const collections = [
             { name: "departments", fields: ["name", "code"] },
             { name: "courses", fields: ["code"] },
-            { name: "subjects", fields: ["code"] }
+            { name: "subjects", fields: ["code"] },
+            { name: "teacherassignments", fields: ["teacherId", "subjectId"] }
         ];
 
         for (const col of collections) {
@@ -119,17 +120,32 @@ async function fixIndexes() {
             const collection = mongoose.connection.db.collection(col.name);
             const indexes = await collection.indexes();
 
-            for (const field of col.fields) {
-                // Find if there is a global unique index on just the field
-                const globalIndex = indexes.find(idx =>
-                    idx.unique &&
-                    Object.keys(idx.key).length === 1 &&
-                    idx.key[field] === 1
-                );
+            // Special handle for teacherassignments: it has 2 fields in its restrictive index
+            const isAssignment = col.name === "teacherassignments";
+            const fieldsCount = isAssignment ? 2 : 1;
 
-                if (globalIndex) {
-                    console.log(`  🗑️  Dropping global unique index "${globalIndex.name}" on ${col.name}.${field}`);
-                    await collection.dropIndex(globalIndex.name);
+            if (isAssignment) {
+                // Drop ALL unique indexes for teacherassignments (except _id)
+                // They will be recreated correctly by Mongoose
+                for (const idx of indexes) {
+                    if (idx.unique && idx.name !== "_id_") {
+                        console.log(`  🗑️  Dropping unique index "${idx.name}" on ${col.name}`);
+                        await collection.dropIndex(idx.name);
+                    }
+                }
+            } else {
+                // For others, check each field individually for a single-field unique index
+                for (const field of col.fields) {
+                    const globalIndex = indexes.find(idx =>
+                        idx.unique &&
+                        Object.keys(idx.key).length === 1 &&
+                        idx.key[field] === 1
+                    );
+
+                    if (globalIndex) {
+                        console.log(`  🗑️  Dropping global unique index "${globalIndex.name}" on ${col.name}.${field}`);
+                        await collection.dropIndex(globalIndex.name);
+                    }
                 }
             }
         }
