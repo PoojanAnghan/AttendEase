@@ -5,24 +5,23 @@ import { roleGuard } from './core/guards/role.guard';
 export const routes: Routes = [
   {
     path: '',
-    loadComponent: () => import('./features/auth/login-selection/login-selection.component').then(m => m.LoginSelectionComponent)
+    loadComponent: () => import('./features/landing/landing.component').then(m => m.LandingComponent)
   },
   {
     path: 'login',
-    redirectTo: '/',
-    pathMatch: 'full'
+    loadComponent: () => import('./features/auth/login/login.component').then(m => m.LoginComponent)
   },
   {
     path: 'login/admin',
-    loadComponent: () => import('./features/auth/admin-login/admin-login.component').then(m => m.AdminLoginComponent)
+    loadComponent: () => import('./features/auth/login/login.component').then(m => m.LoginComponent)
   },
   {
     path: 'login/faculty',
-    loadComponent: () => import('./features/auth/faculty-login/faculty-login.component').then(m => m.FacultyLoginComponent)
+    loadComponent: () => import('./features/auth/login/login.component').then(m => m.LoginComponent)
   },
   {
     path: 'login/student',
-    loadComponent: () => import('./features/auth/student-login/student-login.component').then(m => m.StudentLoginComponent)
+    loadComponent: () => import('./features/auth/login/login.component').then(m => m.LoginComponent)
   },
   {
     path: 'superadmin',
@@ -44,22 +43,7 @@ export const routes: Routes = [
       },
     ],
   },
-  {
-    path: 'institute-owner',
-    canActivate: [authGuard, roleGuard],
-    data: { role: 'institute_owner' },
-    children: [
-      {
-        path: '',
-        redirectTo: 'dashboard',
-        pathMatch: 'full'
-      },
-      {
-        path: 'dashboard',
-        loadComponent: () => import('./features/institute-owner/institute-owner-dashboard/institute-owner-dashboard.component').then(m => m.InstituteOwnerDashboardComponent),
-      },
-    ],
-  },
+
   {
     path: 'admin',
     canActivate: [authGuard, roleGuard],

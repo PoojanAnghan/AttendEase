@@ -16,13 +16,12 @@ export class LoginComponent {
   password = '';
   loading = false;
   error = '';
+  showPassword = false;
 
   constructor(
     private authService: AuthService,
     private router: Router
-  ) {
-    console.log('LoginComponent initialized');
-  }
+  ) { }
 
   onSubmit(): void {
     this.loading = true;
@@ -33,7 +32,15 @@ export class LoginComponent {
         this.loading = false;
         if (response.success) {
           const role = response.user.role;
-          this.router.navigate([`/${role}/dashboard`]);
+          const roleRouteMap: Record<string, string> = {
+            superadmin: '/superadmin/dashboard',
+            institute_owner: '/admin/dashboard',
+            admin: '/admin/dashboard',
+            teacher: '/teacher/dashboard',
+            student: '/student/dashboard'
+          };
+          const targetRoute = roleRouteMap[role] || '/';
+          this.router.navigate([targetRoute]);
         }
       },
       error: (err) => {
@@ -41,5 +48,9 @@ export class LoginComponent {
         this.error = err.error?.message || 'Login failed. Please check your credentials.';
       }
     });
+  }
+
+  togglePasswordVisibility(): void {
+    this.showPassword = !this.showPassword;
   }
 }

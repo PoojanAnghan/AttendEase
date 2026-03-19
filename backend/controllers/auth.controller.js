@@ -101,7 +101,7 @@ exports.login = async (req, res) => {
     if (user.isActive === false) {
       return res.status(401).json({
         success: false,
-        message: "Invalid Credentials. Try Again or Contact Admin.",
+        message: "You are deactivated, contact administrator",
       });
     }
 

@@ -1,0 +1,91 @@
+<div class="landing-container">
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-light bg-transparent py-4">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center" routerLink="/">
+        <i class="bi bi-clipboard-check text-primary fs-2 me-2"></i>
+        <span class="fw-bold fs-3 brand-text">AttendEase</span>
+      </a>
+      <div class="ms-auto">
+        <button class="btn btn-login-nav px-4" (click)="navigateToLogin()">
+          Login <i class="bi bi-arrow-right ms-1"></i>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <header class="hero-section py-5">
+    <div class="container px-5">
+      <div class="row gx-5 align-items-center justify-content-center">
+        <div class="col-lg-8 col-xl-7 col-xxl-6">
+          <div class="my-5 text-center text-xl-start">
+            <h1 class="display-5 fw-bolder mb-2 text-dark">Smart Attendance Management Simplified</h1>
+            <p class="lead fw-normal text-muted mb-4">Effortlessly track attendance, manage departments, and generate reports with our comprehensive multi-tenant platform.</p>
+            <div class="d-grid gap-3 d-sm-flex justify-content-sm-center justify-content-xl-start">
+              <button class="btn btn-primary btn-lg px-4 me-sm-3" (click)="navigateToLogin()">Get Started</button>
+              <a class="btn btn-outline-dark btn-lg px-4" href="#features">Learn More</a>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-5 col-xxl-6 d-none d-xl-block text-center">
+          <div class="hero-img-container">
+            <i class="bi bi-shield-lock-fill hero-icon"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Features Section -->
+  <section class="py-5" id="features">
+    <div class="container px-5 my-5">
+      <div class="row gx-5">
+        <div class="col-lg-4 mb-5 mb-lg-0">
+          <h2 class="fw-bolder mb-0">A better way to manage campus life.</h2>
+          <p class="text-muted mt-3">Whether you're an administrator, a teacher, or a student, AttendEase provides the tools you need to succeed.</p>
+        </div>
+        <div class="col-lg-8">
+          <div class="row gx-5 row-cols-1 row-cols-md-2">
+            <div class="col mb-5 h-100" *ngFor="let feature of features">
+              <div class="feature bg-primary bg-gradient text-white rounded-3 mb-3">
+                <i class="bi" [ngClass]="feature.icon"></i>
+              </div>
+              <h2 class="h5 fw-bolder">{{feature.title}}</h2>
+              <p class="mb-0 text-muted">{{feature.description}}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Call to Action -->
+  <section class="py-5 bg-light">
+    <div class="container px-5 my-5">
+      <div class="bg-primary bg-gradient rounded-3 p-4 p-sm-5 text-center text-white">
+        <h2 class="display-6 fw-bolder mb-2">Ready to streamline your institution?</h2>
+        <p class="lead mb-4">Join hundreds of institutions already using AttendEase to manage their attendance.</p>
+        <button class="btn btn-light btn-lg px-4" (click)="navigateToLogin()">Login Now</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-white py-4 mt-auto">
+    <div class="container px-5">
+      <div class="row align-items-center justify-content-between flex-column flex-sm-row">
+        <div class="col-auto">
+          <div class="small m-0 text-muted">&copy; 2026 AttendEase. All rights reserved.</div>
+        </div>
+        <div class="col-auto">
+          <a class="link-dark small" href="#!">Privacy</a>
+          <span class="text-white mx-1">&middot;</span>
+          <a class="link-dark small" href="#!">Terms</a>
+          <span class="text-white mx-1">&middot;</span>
+          <a class="link-dark small" href="#!">Contact</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+</div>
