@@ -294,8 +294,15 @@
             </div>
             <div class="form-group">
                 <label>New Password</label>
-                <input type="password" [(ngModel)]="selectedOwner.password" name="ownerPassword"
-                    placeholder="Leave blank to keep current">
+                <div class="input-group">
+                    <input [type]="showOwnerPassword ? 'text' : 'password'" [(ngModel)]="selectedOwner.password"
+                        name="ownerPassword" class="form-control" placeholder="Leave blank to keep current"
+                        style="border-top-right-radius: 0; border-bottom-right-radius: 0;">
+                    <button class="btn btn-outline-secondary" type="button" (click)="toggleOwnerPasswordVisibility()"
+                        style="border-top-left-radius: 0; border-bottom-left-radius: 0; border-color: #ddd;">
+                        <i class="bi" [class.bi-eye]="!showOwnerPassword" [class.bi-eye-slash]="showOwnerPassword"></i>
+                    </button>
+                </div>
             </div>
             <div class="form-group">
                 <label>Phone *</label>

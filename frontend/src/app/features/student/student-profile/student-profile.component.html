@@ -96,18 +96,39 @@
           <div *ngIf="passwordMode">
             <div class="mb-3">
               <label class="form-label fw-semibold">Current Password</label>
-              <input type="password" class="form-control" [(ngModel)]="passwordForm.currentPassword"
-                placeholder="Enter current password">
+              <div class="input-group">
+                <input [type]="showCurrentPassword ? 'text' : 'password'" class="form-control"
+                  [(ngModel)]="passwordForm.currentPassword" placeholder="Enter current password"
+                  style="border-top-right-radius: 0; border-bottom-right-radius: 0;">
+                <button class="btn btn-outline-secondary" type="button" (click)="toggleCurrentPasswordVisibility()"
+                  style="border-top-left-radius: 0; border-bottom-left-radius: 0; border-color: #dee2e6;">
+                  <i class="bi" [class.bi-eye]="!showCurrentPassword" [class.bi-eye-slash]="showCurrentPassword"></i>
+                </button>
+              </div>
             </div>
             <div class="mb-3">
               <label class="form-label fw-semibold">New Password</label>
-              <input type="password" class="form-control" [(ngModel)]="passwordForm.newPassword"
-                placeholder="Enter new password (min 6 chars)">
+              <div class="input-group">
+                <input [type]="showNewPassword ? 'text' : 'password'" class="form-control"
+                  [(ngModel)]="passwordForm.newPassword" placeholder="Enter new password (min 6 chars)"
+                  style="border-top-right-radius: 0; border-bottom-right-radius: 0;">
+                <button class="btn btn-outline-secondary" type="button" (click)="toggleNewPasswordVisibility()"
+                  style="border-top-left-radius: 0; border-bottom-left-radius: 0; border-color: #dee2e6;">
+                  <i class="bi" [class.bi-eye]="!showNewPassword" [class.bi-eye-slash]="showNewPassword"></i>
+                </button>
+              </div>
             </div>
             <div class="mb-3">
               <label class="form-label fw-semibold">Confirm New Password</label>
-              <input type="password" class="form-control" [(ngModel)]="passwordForm.confirmPassword"
-                placeholder="Confirm new password">
+              <div class="input-group">
+                <input [type]="showConfirmPassword ? 'text' : 'password'" class="form-control"
+                  [(ngModel)]="passwordForm.confirmPassword" placeholder="Confirm new password"
+                  style="border-top-right-radius: 0; border-bottom-right-radius: 0;">
+                <button class="btn btn-outline-secondary" type="button" (click)="toggleConfirmPasswordVisibility()"
+                  style="border-top-left-radius: 0; border-bottom-left-radius: 0; border-color: #dee2e6;">
+                  <i class="bi" [class.bi-eye]="!showConfirmPassword" [class.bi-eye-slash]="showConfirmPassword"></i>
+                </button>
+              </div>
             </div>
             <button class="btn btn-warning w-100" (click)="changePassword()" [disabled]="saving">
               <span *ngIf="saving" class="spinner-border spinner-border-sm me-2"></span>

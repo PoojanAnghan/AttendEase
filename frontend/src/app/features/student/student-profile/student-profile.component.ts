@@ -15,6 +15,9 @@ export class StudentProfileComponent implements OnInit {
   profile: any = null;
   loading = true;
   saving = false;
+  showCurrentPassword = false;
+  showNewPassword = false;
+  showConfirmPassword = false;
 
   passwordMode = false;
   passwordForm = {
@@ -65,6 +68,21 @@ export class StudentProfileComponent implements OnInit {
   togglePasswordMode(): void {
     this.passwordMode = !this.passwordMode;
     this.passwordForm = { currentPassword: '', newPassword: '', confirmPassword: '' };
+    this.showCurrentPassword = false;
+    this.showNewPassword = false;
+    this.showConfirmPassword = false;
+  }
+
+  toggleCurrentPasswordVisibility(): void {
+    this.showCurrentPassword = !this.showCurrentPassword;
+  }
+
+  toggleNewPasswordVisibility(): void {
+    this.showNewPassword = !this.showNewPassword;
+  }
+
+  toggleConfirmPasswordVisibility(): void {
+    this.showConfirmPassword = !this.showConfirmPassword;
   }
 
   changePassword(): void {

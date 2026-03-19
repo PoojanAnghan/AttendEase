@@ -22,6 +22,7 @@ export class InstituteOwnerDashboardComponent implements OnInit {
     showCreateAdminModal = false;
 
     newAdmin = { name: '', email: '', password: '', phone: '' };
+    showAdminPassword = false;
 
     constructor(
         private authService: AuthService,
@@ -69,11 +70,16 @@ export class InstituteOwnerDashboardComponent implements OnInit {
             next: () => {
                 this.showCreateAdminModal = false;
                 this.newAdmin = { name: '', email: '', password: '', phone: '' };
+                this.showAdminPassword = false;
                 this.loadAdmins();
                 this.loadDashboard();
             },
             error: (err) => alert(err.error?.message || 'Failed to create admin'),
         });
+    }
+
+    toggleAdminPasswordVisibility(): void {
+        this.showAdminPassword = !this.showAdminPassword;
     }
 
     deactivateAdmin(id: string): void {

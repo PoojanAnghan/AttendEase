@@ -15,6 +15,9 @@ export class TeacherProfileComponent implements OnInit {
   profile: any = null;
   loading: boolean = true;
   saving: boolean = false;
+  showCurrentPassword = false;
+  showNewPassword = false;
+  showConfirmPassword = false;
 
   isEditing: boolean = false;
   passwordMode: boolean = false;
@@ -102,6 +105,21 @@ export class TeacherProfileComponent implements OnInit {
   togglePasswordMode(): void {
     this.passwordMode = !this.passwordMode;
     this.passwordForm = { currentPassword: '', newPassword: '', confirmPassword: '' };
+    this.showCurrentPassword = false;
+    this.showNewPassword = false;
+    this.showConfirmPassword = false;
+  }
+
+  toggleCurrentPasswordVisibility(): void {
+    this.showCurrentPassword = !this.showCurrentPassword;
+  }
+
+  toggleNewPasswordVisibility(): void {
+    this.showNewPassword = !this.showNewPassword;
+  }
+
+  toggleConfirmPasswordVisibility(): void {
+    this.showConfirmPassword = !this.showConfirmPassword;
   }
 
   saveProfile(): void {

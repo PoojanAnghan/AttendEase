@@ -29,6 +29,7 @@ export class SuperadminDashboardComponent implements OnInit, OnDestroy {
 
     newInstitute = { name: '', code: '', address: '', email: '', phone: '' };
     newOwner = { name: '', email: '', password: '', phone: '' };
+    showOwnerPassword = false;
     creatingNewInstitute = false;
 
     searchQuery: string = '';
@@ -108,6 +109,7 @@ export class SuperadminDashboardComponent implements OnInit, OnDestroy {
     closeOwnerModal(): void {
         this.showOwnerModal = false;
         this.newOwner = { name: '', email: '', password: '', phone: '' };
+        this.showOwnerPassword = false;
     }
 
     closeEditModal(): void {
@@ -156,7 +158,12 @@ export class SuperadminDashboardComponent implements OnInit, OnDestroy {
         this.selectedInstituteId = instituteId;
         this.creatingNewInstitute = false;
         this.newOwner = { name: '', email: '', password: '', phone: '' };
+        this.showOwnerPassword = false;
         this.showOwnerModal = true;
+    }
+
+    toggleOwnerPasswordVisibility(): void {
+        this.showOwnerPassword = !this.showOwnerPassword;
     }
 
     submitOwnerForm(): void {

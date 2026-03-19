@@ -116,9 +116,15 @@
                 <div class="form-group">
                     <label>Password <small class="text-muted">{{ isEditMode ? '(Leave empty to keep current)' : ''
                             }}</small></label>
-                    <input type="password" [(ngModel)]="newAdmin.password"
-                        [placeholder]="isEditMode ? 'Enter new password to change' : 'Default: admin123'"
-                        class="form-control">
+                    <div class="input-group">
+                        <input [type]="showAdminPassword ? 'text' : 'password'" [(ngModel)]="newAdmin.password"
+                            [placeholder]="isEditMode ? 'Enter new password to change' : 'Default: admin123'"
+                            class="form-control" style="border-top-right-radius: 0; border-bottom-right-radius: 0;">
+                        <button class="btn btn-outline-secondary" type="button" (click)="toggleAdminPasswordVisibility()"
+                            style="border-top-left-radius: 0; border-bottom-left-radius: 0; border-color: #d1d3e2;">
+                            <i class="bi" [class.bi-eye]="!showAdminPassword" [class.bi-eye-slash]="showAdminPassword"></i>
+                        </button>
+                    </div>
                 </div>
                 <div class="form-group">
                     <label>Phone</label>

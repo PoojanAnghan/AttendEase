@@ -123,9 +123,20 @@
                     <input type="email" [(ngModel)]="newAdmin.email" name="adminEmail" required>
                 </div>
                 <div class="form-group">
-                    <label>Password</label>
-                    <input type="password" [(ngModel)]="newAdmin.password" name="adminPassword"
-                        placeholder="Default: admin123">
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <div class="input-group">
+                            <input [type]="showAdminPassword ? 'text' : 'password'" class="form-control"
+                                [(ngModel)]="newAdmin.password" name="password" placeholder="Default: admin123"
+                                style="border-top-right-radius: 0; border-bottom-right-radius: 0;">
+                            <button class="btn btn-outline-secondary" type="button"
+                                (click)="toggleAdminPasswordVisibility()"
+                                style="border-top-left-radius: 0; border-bottom-left-radius: 1  ; border-color: #ddd;">
+                                <i class="bi" [class.bi-eye]="!showAdminPassword"
+                                    [class.bi-eye-slash]="showAdminPassword"></i>
+                            </button>
+                        </div>
+                    </div>
                 </div>
                 <div class="form-group">
                     <label>Phone</label>

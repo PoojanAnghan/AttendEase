@@ -21,6 +21,7 @@ export class InstituteOverviewComponent implements OnInit {
   // Edit Owner Modal State
   showEditOwnerModal: boolean = false;
   selectedOwner: any = { name: '', email: '', phone: '', password: '' };
+  showOwnerPassword: boolean = false;
   savingOwner: boolean = false;
 
   constructor(
@@ -59,12 +60,18 @@ export class InstituteOverviewComponent implements OnInit {
   openEditOwnerModal(owner: any): void {
     // Copy the original owner data
     this.selectedOwner = { ...owner, password: '' }; // Keep password empty initially
+    this.showOwnerPassword = false;
     this.showEditOwnerModal = true;
   }
 
   closeEditOwnerModal(): void {
     this.showEditOwnerModal = false;
     this.selectedOwner = { name: '', email: '', phone: '', password: '' };
+    this.showOwnerPassword = false;
+  }
+
+  toggleOwnerPasswordVisibility(): void {
+    this.showOwnerPassword = !this.showOwnerPassword;
   }
 
   updateOwner(): void {

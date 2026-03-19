@@ -19,6 +19,7 @@ export class AdminManagementComponent implements OnInit {
     error = '';
     success = '';
     searchTerm = '';
+    showAdminPassword = false;
 
     get filteredAdmins(): any[] {
         if (!this.searchTerm) return this.admins;
@@ -63,6 +64,7 @@ export class AdminManagementComponent implements OnInit {
         this.success = '';
         this.isEditMode = false;
         this.editAdminId = '';
+        this.showAdminPassword = false;
         this.showModal = true;
     }
 
@@ -71,12 +73,13 @@ export class AdminManagementComponent implements OnInit {
             name: admin.name || '',
             email: admin.email || '',
             password: '',
-            phone: admin.phone || ''
+            phone: admin.phone || '—'
         };
         this.error = '';
         this.success = '';
         this.isEditMode = true;
         this.editAdminId = admin._id;
+        this.showAdminPassword = false;
         this.showModal = true;
     }
 
@@ -84,6 +87,11 @@ export class AdminManagementComponent implements OnInit {
         this.showModal = false;
         this.error = '';
         this.success = '';
+        this.showAdminPassword = false;
+    }
+
+    toggleAdminPasswordVisibility(): void {
+        this.showAdminPassword = !this.showAdminPassword;
     }
 
     createAdmin(): void {

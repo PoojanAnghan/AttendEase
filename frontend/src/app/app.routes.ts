@@ -25,10 +25,6 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/student-login/student-login.component').then(m => m.StudentLoginComponent)
   },
   {
-    path: 'signup',
-    loadComponent: () => import('./features/auth/signup/signup.component').then(m => m.SignupComponent)
-  },
-  {
     path: 'superadmin',
     canActivate: [authGuard, roleGuard],
     data: { role: 'superadmin' },
