@@ -1,0 +1,220 @@
+/* Global Styles */
+:root {
+  --primary-color: #4f46e5;
+  /* Modern Indigo */
+  --primary-hover: #4338ca;
+  --secondary-color: #64748b;
+  /* Slate */
+  --success-color: #10b981;
+  /* Emerald */
+  --danger-color: #ef4444;
+  /* Red */
+  --warning-color: #f59e0b;
+  /* Amber */
+  --info-color: #0ea5e9;
+  /* Sky */
+  --light-color: #f8fafc;
+  /* Cool Gray */
+  --dark-color: #0f172a;
+  /* Slate dark */
+  --surface-color: #ffffff;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--light-color);
+  color: var(--dark-color);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+/* Card hover effect */
+.card {
+  transition: transform 0.2s, box-shadow 0.2s;
+  border: none;
+  box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+}
+
+/* Custom button styles */
+.btn {
+  border-radius: 0.35rem;
+  font-weight: 500;
+  padding: 0.5rem 1.5rem;
+  transition: all 0.3s;
+}
+
+.btn-primary {
+  background-color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.btn-success {
+  background-color: var(--success-color);
+  border-color: var(--success-color);
+}
+
+.btn-danger {
+  background-color: var(--danger-color);
+  border-color: var(--danger-color);
+}
+
+/* Table styles */
+.table {
+  background-color: white;
+  border-radius: 0.35rem;
+}
+
+.table thead th {
+  border-bottom: 2px solid #e3e6f0;
+  color: var(--primary-color);
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+}
+
+/* Badge styles */
+.badge {
+  padding: 0.5rem 0.75rem;
+  font-weight: 500;
+  border-radius: 0.35rem;
+}
+
+/* Sidebar styles */
+.sidebar {
+  /* background: linear-gradient(180deg, var(--primary-color) 10%, #224abe 100%); */
+  background-color: #0f172a;
+  min-height: 100vh;
+  box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+}
+
+.sidebar .nav-link {
+  color: rgba(255, 255, 255, 0.8);
+  padding: 1rem;
+  transition: all 0.3s;
+}
+
+.sidebar .nav-link:hover,
+.sidebar .nav-link.active {
+  color: white;
+  background-color: rgba(255, 255, 255, 0.1);
+  border-left: 4px solid white;
+}
+
+/* Dashboard cards */
+.dashboard-card {
+  border-left: 4px solid var(--primary-color);
+  padding: 1.5rem;
+}
+
+.dashboard-card.success {
+  border-left-color: var(--success-color);
+}
+
+.dashboard-card.warning {
+  border-left-color: var(--warning-color);
+}
+
+.dashboard-card.danger {
+  border-left-color: var(--danger-color);
+}
+
+.dashboard-card.info {
+  border-left-color: var(--info-color);
+}
+
+/* Form styles */
+.form-control,
+.form-select {
+  border-radius: 0.35rem;
+  border: 1px solid #d1d3e2;
+  padding: 0.75rem 1rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25);
+}
+
+/* Animation */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in {
+  animation: fadeIn 0.5s ease-in;
+}
+
+/* Utility classes */
+.text-primary {
+  color: var(--primary-color) !important;
+}
+
+.bg-gradient-primary {
+  background: linear-gradient(180deg, var(--primary-color) 10%, #224abe 100%);
+}
+
+.shadow-lg {
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.175) !important;
+}
+
+/* Loading spinner */
+.spinner-border-sm {
+  width: 1rem;
+  height: 1rem;
+  border-width: 0.15rem;
+}
+
+/* Attendance status colors */
+.status-present {
+  background-color: var(--success-color);
+  color: white;
+}
+
+.status-absent {
+  background-color: var(--danger-color);
+  color: white;
+}
+
+.status-late {
+  background-color: var(--warning-color);
+  color: white;
+}
+
+.status-excused {
+  background-color: var(--info-color);
+  color: white;
+}

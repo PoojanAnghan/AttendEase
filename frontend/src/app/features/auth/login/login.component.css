@@ -1,0 +1,111 @@
+.login-container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+  padding: 20px;
+}
+
+.login-card {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  border-radius: 1.5rem;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  width: 100%;
+  max-width: 450px;
+  padding: 3rem;
+  transition: transform 0.3s ease;
+}
+
+/* Icons and Branding */
+.bi-clipboard-check {
+  background: linear-gradient(45deg, #2a5298, #1e3c72);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
+}
+
+.brand-title {
+  font-family: 'Inter', sans-serif;
+  letter-spacing: -1px;
+  color: #1e3c72;
+}
+
+/* Form Styles */
+.form-label {
+  font-weight: 600;
+  color: #444;
+  margin-bottom: 0.5rem;
+}
+
+.input-group-text {
+  background-color: #f8f9fa;
+  border-right: none;
+  color: #6c757d;
+  padding-left: 1rem;
+}
+
+.form-control {
+  border-left: none;
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+  transition: all 0.3s ease;
+}
+
+.form-control:focus {
+  box-shadow: none;
+  border-color: #dee2e6;
+  background-color: #fff;
+}
+
+.input-group-text.password-toggle {
+  background-color: #fff;
+  border-left: none;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.input-group-text.password-toggle:hover {
+  color: #1e3c72;
+}
+
+.btn-login {
+  background: linear-gradient(45deg, #1e3c72, #2a5298);
+  color: white;
+  border: none;
+  padding: 0.8rem;
+  font-weight: 600;
+  font-size: 1.1rem;
+  border-radius: 0.75rem;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 15px rgba(30, 60, 114, 0.3);
+}
+
+.btn-login:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(30, 60, 114, 0.4);
+  background: linear-gradient(45deg, #2a5298, #1e3c72);
+}
+
+.btn-login:active {
+  transform: translateY(0);
+}
+
+.alert {
+  border-radius: 0.75rem;
+  border: none;
+  font-weight: 500;
+}
+
+/* Info Section */
+.info-section {
+  background-color: #f8faff;
+  border-left: 4px solid #1e3c72;
+  font-size: 0.85rem;
+}
+
+.bi-info-circle-fill {
+  color: #1e3c72;
+}

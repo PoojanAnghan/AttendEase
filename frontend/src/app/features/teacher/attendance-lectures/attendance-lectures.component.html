@@ -1,0 +1,143 @@
+<div class="fade-in">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="bi bi-clipboard2-check me-2 text-primary"></i>Mark Attendance</h2>
+            <p class="text-muted mb-0">All your past lectures — select one to mark or update attendance</p>
+        </div>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="loading" class="text-center py-5">
+        <div class="spinner-border text-primary"></div>
+        <p class="text-muted mt-2">Loading lectures...</p>
+    </div>
+
+    <div *ngIf="!loading">
+        <!-- Stat cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+                <div class="stat-card upcoming-card d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-bold fs-4 text-secondary">{{ stats.upcoming }}</div>
+                        <small class="text-muted">Upcoming</small>
+                    </div>
+                    <i class="bi bi-calendar-event text-secondary fs-3 opacity-50"></i>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-card pending-card d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-bold fs-4 text-warning">{{ stats.pending }}</div>
+                        <small class="text-muted">Pending</small>
+                    </div>
+                    <i class="bi bi-hourglass-split text-warning fs-3 opacity-50"></i>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-card partial-card d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-bold fs-4 text-primary">{{ stats.partial }}</div>
+                        <small class="text-muted">Partial</small>
+                    </div>
+                    <i class="bi bi-pie-chart text-primary fs-3 opacity-50"></i>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-card completed-card d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-bold fs-4 text-success">{{ stats.completed }}</div>
+                        <small class="text-muted">Completed</small>
+                    </div>
+                    <i class="bi bi-check-circle text-success fs-3 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="d-flex align-items-center gap-2 flex-wrap mb-3">
+            <div class="d-flex gap-2 flex-wrap">
+                <button class="filter-btn" [class.active]="filterStatus === 'all'" (click)="setFilter('all')">
+                    All ({{ stats.total }})
+                </button>
+                <button class="filter-btn" [class.active]="filterStatus === 'upcoming'" (click)="setFilter('upcoming')">
+                    Upcoming ({{ stats.upcoming }})
+                </button>
+                <button class="filter-btn" [class.active]="filterStatus === 'pending'" (click)="setFilter('pending')">
+                    Pending ({{ stats.pending }})
+                </button>
+                <button class="filter-btn" [class.active]="filterStatus === 'partial'" (click)="setFilter('partial')">
+                    Partial ({{ stats.partial }})
+                </button>
+                <button class="filter-btn" [class.active]="filterStatus === 'completed'"
+                    (click)="setFilter('completed')">
+                    Completed ({{ stats.completed }})
+                </button>
+            </div>
+            <div class="d-flex align-items-center gap-2 ms-auto">
+                <input type="date" class="form-control form-control-sm" style="max-width: 175px;"
+                    [(ngModel)]="filterDate" (ngModelChange)="applyFilter()" placeholder="Filter by date" />
+                <button class="btn btn-sm btn-outline-secondary" *ngIf="filterDate" (click)="clearDate()">
+                    <i class="bi bi-x-circle"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Empty state -->
+        <div class="card text-center py-5" *ngIf="filteredLectures.length === 0">
+            <div class="card-body">
+                <i class="bi bi-calendar-check text-muted" style="font-size: 3rem; opacity: 0.25;"></i>
+                <p class="text-muted mt-3">No lectures found for this filter.</p>
+            </div>
+        </div>
+
+        <!-- Lecture cards -->
+        <div class="row g-3">
+            <div class="col-md-6 col-lg-4" *ngFor="let lecture of filteredLectures">
+                <a [routerLink]="lecture.attendanceStatus === 'upcoming' ? null : ['/teacher/lectures', lecture._id, 'mark-attendance']"
+                    (click)="onLectureClick($event, lecture)"
+                    class="text-decoration-none" 
+                    [style.cursor]="lecture.attendanceStatus === 'upcoming' ? 'not-allowed' : 'pointer'"
+                    [style.opacity]="lecture.attendanceStatus === 'upcoming' ? '0.65' : '1'"
+                    [title]="lecture.attendanceStatus === 'upcoming' ? 'Cannot mark attendance for future lectures' : ''">
+                    <div class="card lecture-card h-100"
+                        [class]="'card lecture-card h-100 ' + statusClass(lecture.attendanceStatus)">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <span class="status-chip"
+                                    [class]="'status-chip ' + statusClass(lecture.attendanceStatus)">
+                                    {{ statusLabel(lecture.attendanceStatus) }}
+                                </span>
+                                <small class="text-muted">{{ lecture.date | date:'MMM d, y' }}</small>
+                            </div>
+
+                            <h6 class="fw-bold mb-1 text-dark">{{ lecture.subject?.name || '—' }}</h6>
+                            <small class="text-muted d-block mb-2">
+                                <i class="bi bi-building me-1"></i>{{ lecture.class?.className || lecture.class?.name }}
+                            </small>
+
+                            <div class="d-flex align-items-center justify-content-between">
+                                <span class="badge bg-light text-dark border">
+                                    <i class="bi bi-clock me-1"></i>{{ lecture.timeSlot }}
+                                </span>
+                                <small class="text-muted">{{ lecture.markedCount }}/{{ lecture.studentCount }}
+                                    marked</small>
+                            </div>
+
+                            <!-- Progress bar -->
+                            <div class="progress-mini mt-2" *ngIf="lecture.studentCount > 0">
+                                <div class="progress-mini-fill"
+                                    [style.width]="((lecture.markedCount / lecture.studentCount) * 100) + '%'"></div>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        <app-pagination 
+        [pagination]="pagination" 
+        (pageChange)="onPageChange($event)">
+        </app-pagination>
+    </div>
+</div>

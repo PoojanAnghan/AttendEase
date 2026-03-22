@@ -1,0 +1,497 @@
+<div class="fade-in">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold">Class Management</h2>
+    <div>
+      <button class="btn btn-primary me-2" (click)="openBulkUpdateModal()" *ngIf="selectedClasses.size > 0">
+        <i class="bi bi-pencil-square me-2"></i>Update Selected ({{
+        selectedClasses.size
+        }})
+      </button>
+      <button class="btn btn-danger me-2" (click)="deleteSelected()" *ngIf="selectedClasses.size > 0">
+        <i class="bi bi-trash me-2"></i>Delete Selected ({{
+        selectedClasses.size
+        }})
+      </button>
+      <button class="btn btn-warning" (click)="openAddModal()">
+        <i class="bi bi-plus-circle me-2"></i>Add Class
+      </button>
+    </div>
+  </div>
+
+  <!-- Search and Filter -->
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Search</label>
+          <input type="text" class="form-control" [(ngModel)]="searchText" (ngModelChange)="applyFilters()"
+            placeholder="Search by name or department..." />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Filter by Year</label>
+          <select class="form-select" [(ngModel)]="filterYear" (ngModelChange)="applyFilters()">
+            <option value="">All Years</option>
+            <option *ngFor="let year of getYears()" [value]="year">
+              Year {{ year }}
+            </option>
+          </select>
+        </div>
+        <div class="col-md-3 d-flex align-items-end pb-2">
+          <button class="btn btn-secondary w-100" (click)="searchText = ''; filterYear = ''; applyFilters()">
+            <i class="bi bi-x-circle me-1"></i>Clear
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="row mt-3">
+      <div class="col-12">
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" id="showInactive" [(ngModel)]="showInactive"
+            (change)="loadClasses()">
+          <label class="form-check-label" for="showInactive">Show Inactive Classes</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary"></div>
+  </div>
+
+  <!-- Cards Grid View -->
+  <div *ngIf="!loading" class="row g-4">
+    <div class="col-md-4" *ngFor="let class of filteredClasses">
+      <div class="card h-100 class-card" [class.selected]="selectedClasses.has(class._id)"
+        [class.border-secondary]="!class.isActive">
+        <div class="card-body" [class.opacity-75]="!class.isActive">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div class="form-check">
+              <input type="checkbox" class="form-check-input" [checked]="selectedClasses.has(class._id)"
+                (change)="toggleSelection(class._id); $event.stopPropagation()" />
+            </div>
+            <span *ngIf="!class.isActive" class="badge bg-secondary ms-2">Inactive</span>
+            <div class="dropdown">
+              <button class="btn btn-sm btn-link text-dark" type="button" data-bs-toggle="dropdown">
+                <i class="bi bi-three-dots-vertical"></i>
+              </button>
+              <ul class="dropdown-menu">
+                <li>
+                  <a class="dropdown-item" (click)="openEditModal(class)">
+                    <i class="bi bi-pencil me-2"></i>Edit
+                  </a>
+                </li>
+                <li>
+                  <a class="dropdown-item" (click)="toggleClassStatus(class)" [class.text-danger]="class.isActive"
+                    [class.text-success]="!class.isActive">
+                    <i class="bi" [class.bi-slash-circle]="class.isActive"
+                      [class.bi-check-circle]="!class.isActive"></i>
+                    <span class="ms-2">{{ class.isActive ? 'Deactivate' : 'Activate' }}</span>
+                  </a>
+                </li>
+                <li>
+                  <a class="dropdown-item text-danger" (click)="deleteClass(class._id)">
+                    <i class="bi bi-trash me-2"></i>Delete Permanently
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="class-box" (click)="viewClassStudents(class)">
+            <h5 class="card-title fw-bold mb-3">
+              <i class="bi bi-book me-2"></i>{{ class.name || class.className }}
+            </h5>
+            <div class="class-info">
+              <p class="mb-2">
+                <i class="bi bi-building me-2"></i>
+                <strong>Department:</strong> {{ class.department?.name }}
+              </p>
+              <p class="mb-2">
+                <i class="bi bi-calendar-check me-2"></i>
+                <strong>Year:</strong> {{ class.year }} | <strong>Sem:</strong>
+                {{ class.semester }}
+              </p>
+              <p class="mb-2">
+                <i class="bi bi-diagram-3 me-2"></i>
+                <strong>Division:</strong> {{ class.division }}
+              </p>
+              <p class="mb-0">
+                <i class="bi bi-calendar-range me-2"></i>
+                <strong>Academic Year:</strong> {{ class.academicYear }}
+              </p>
+            </div>
+            <div class="mt-3 text-center">
+              <small class="text-gray-200">
+                <i class="bi bi-hand-index me-1"></i>Click to view students
+              </small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-center text-muted py-5">
+      <i class="bi bi-inbox" style="font-size: 3rem"></i>
+      <p class="mt-3">
+        {{
+        searchText || filterYear
+        ? "No classes found matching criteria"
+        : "No classes found"
+        }}
+      </p>
+    </div>
+  </div>
+
+  <app-pagination [pagination]="pagination" (pageChange)="onPageChange($event)">
+  </app-pagination>
+</div>
+
+
+<app-class-form #classFormModal (save)="loadClasses()"></app-class-form>
+
+<!-- Bulk Update Modal -->
+<div class="modal fade" [class.show]="showBulkUpdateModal" [style.display]="showBulkUpdateModal ? 'block' : 'none'">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          Update Class Details ({{ selectedClasses.size }} selected)
+        </h5>
+        <button type="button" class="btn-close" (click)="showBulkUpdateModal = false"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted">
+          Fill only the fields you want to update. Empty fields will be
+          ignored.
+        </p>
+        <form>
+          <!-- Course -->
+          <div class="mb-3">
+            <label class="form-label">Course</label>
+            <select class="form-select" [(ngModel)]="bulkUpdateForm.course" name="bulkCourse"
+              (change)="onBulkCourseChange()">
+              <option value="">Keep current course</option>
+              <option *ngFor="let course of courses" [value]="course._id">
+                {{ course.name }} ({{ course.code }})
+              </option>
+            </select>
+          </div>
+
+          <!-- Department -->
+          <div class="mb-3">
+            <label class="form-label">Department</label>
+            <input type="text" class="form-control" [value]="getBulkDepartmentName()" disabled readonly>
+          </div>
+
+          <!-- Year & Semester -->
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Year</label>
+              <select class="form-select" [(ngModel)]="bulkUpdateForm.year" name="bulkYear"
+                (change)="onBulkYearChange(bulkUpdateForm.year)">
+                <option [ngValue]="null">Keep current year</option>
+                <option [ngValue]="1">1st Year</option>
+                <option [ngValue]="2">2nd Year</option>
+                <option [ngValue]="3">3rd Year</option>
+                <option [ngValue]="4">4th Year</option>
+              </select>
+            </div>
+
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Semester</label>
+              <select class="form-select" [(ngModel)]="bulkUpdateForm.semester" name="bulkSemester"
+                [disabled]="!bulkAllowedSemesters.length">
+                <option [ngValue]="null">Keep current semester</option>
+                <option *ngFor="let sem of bulkAllowedSemesters" [ngValue]="sem">
+                  Semester {{ sem }}
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Academic Year -->
+          <div class="mb-3">
+            <label class="form-label">Academic Year</label>
+            <select class="form-select" [(ngModel)]="bulkUpdateForm.academicYear" name="bulkAcademicYear">
+              <option value="">Keep current academic year</option>
+              <option *ngFor="let y of academicYears" [value]="y">
+                {{ y }}
+              </option>
+            </select>
+          </div>
+        </form>
+
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="showBulkUpdateModal = false">
+          Cancel
+        </button>
+        <button type="button" class="btn btn-primary" (click)="bulkUpdateClasses()">
+          <i class="bi bi-pencil-square me-1"></i> Update Class(es)
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop fade" [class.show]="showBulkUpdateModal" *ngIf="showBulkUpdateModal"></div>
+
+<!-- Students in Class Modal -->
+<div class="modal fade" [class.show]="showStudentsModal" [style.display]="showStudentsModal ? 'block' : 'none'">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-book me-2"></i>{{ currentClass?.className || currentClass?.name }}
+        </h5>
+        <button type="button" class="btn-close" (click)="showStudentsModal = false"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <div class="row">
+            <div class="col-md-6">
+              <p class="mb-1">
+                <strong>Department:</strong> {{ currentClass?.department?.name || currentClass?.department }}
+              </p>
+              <p class="mb-1">
+                <strong>Course:</strong> {{ currentClass?.course?.name }}
+              </p>
+            </div>
+            <div class="col-md-6 text-end">
+              <p class="mb-1">
+                <strong>Academic Year:</strong> {{ currentClass?.academicYear }}
+              </p>
+              <p class="mb-1">
+                <strong>Year:</strong> {{ currentClass?.year }} |
+                <strong>Semester:</strong> {{ currentClass?.semester }}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <ul class="nav nav-tabs mb-3">
+          <li class="nav-item">
+            <a class="nav-link" [class.active]="activeTab === 'students'" (click)="activeTab = 'students'"
+              cursor="pointer" style="cursor: pointer;">
+              <i class="bi bi-people me-2"></i>Students ({{ classStudents.length }})
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" [class.active]="activeTab === 'subjects'" (click)="activeTab = 'subjects'"
+              cursor="pointer" style="cursor: pointer;">
+              <i class="bi bi-book me-2"></i>Subjects ({{ classSubjects.length }})
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" [class.active]="activeTab === 'teachers'" (click)="activeTab = 'teachers'"
+              cursor="pointer" style="cursor: pointer;">
+              <i class="bi bi-person-badge me-2"></i>Teachers ({{ classTeachers.length }})
+            </a>
+          </li>
+        </ul>
+
+        <!-- Students Tab -->
+        <div *ngIf="activeTab === 'students'">
+          <div *ngIf="classStudents.length === 0" class="text-center text-muted py-4">
+            <i class="bi bi-inbox" style="font-size: 2rem"></i>
+            <p class="mt-2">No students enrolled in this class</p>
+            <a routerLink="/admin/students" class="btn btn-outline-primary mt-2">
+              <i class="bi bi-people me-2"></i>Go To Student Management
+            </a>
+          </div>
+          <div *ngIf="classStudents.length > 0" class="table-responsive">
+            <table class="table table-hover">
+              <thead>
+                <tr>
+                  <th>Roll No</th>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let student of classStudents">
+                  <td><strong>{{ student.rollNumber }}</strong></td>
+                  <td>{{ student.userId?.name }}</td>
+                  <td>{{ student.userId?.email }}</td>
+                  <td class="text-end">
+                    <button class="btn btn-sm btn-link text-primary p-0" (click)="editStudent(student)" title="Edit">
+                      <i class="bi bi-pencil-square"></i>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Subjects Tab -->
+        <div *ngIf="activeTab === 'subjects'">
+          <div *ngIf="classSubjects.length === 0" class="text-center text-muted py-4">
+            <i class="bi bi-journal-x" style="font-size: 2rem"></i>
+            <p class="mt-2">No subjects assigned to this class</p>
+            <button class="btn btn-outline-primary mt-2" (click)="editCurrentClass()">
+              <i class="bi bi-pencil-square me-2"></i>Open Class Edit Form
+            </button>
+          </div>
+          <div *ngIf="classSubjects.length > 0" class="table-responsive">
+            <table class="table table-hover">
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Name</th>
+                  <th>Assigned To</th>
+                  <th class="text-end">Update</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let subject of classSubjects">
+                  <td><strong>{{ subject.code }}</strong></td>
+                  <td>{{ subject.name }}</td>
+                  <td>
+                    <span class="badge" [ngClass]="getAssignedTeacherForSubject(subject._id) === 'Not Assigned' ? 'bg-warning text-dark' : 'bg-success'">
+                      <i class="bi bi-person me-1" *ngIf="getAssignedTeacherForSubject(subject._id) !== 'Not Assigned'"></i>
+                      {{ getAssignedTeacherForSubject(subject._id) }}
+                    </span>
+                  </td>
+                  <td class="text-end">
+                    <button class="btn btn-sm btn-link text-primary p-0" (click)="editSubject(subject)" title="Edit">
+                      <i class="bi bi-pencil-square"></i>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Teachers Tab -->
+        <div *ngIf="activeTab === 'teachers'">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+             <h6 class="mb-0">Teacher Assignments</h6>
+             <button class="btn btn-sm" [ngClass]="showAssignForm ? 'btn-secondary' : 'btn-primary'" (click)="toggleAssignForm()">
+               <i class="bi" [ngClass]="showAssignForm ? 'bi-x-lg' : 'bi-person-plus'"></i> 
+               {{ showAssignForm ? 'Cancel' : 'Assign Teacher' }}
+             </button>
+          </div>
+          
+          <div class="card mb-3 bg-light border-0 shadow-sm" *ngIf="showAssignForm">
+             <div class="card-body py-3">
+                 <div class="row align-items-end g-2">
+                     <div class="col-md-5">
+                         <label class="form-label small fw-bold text-muted mb-1">Select Teacher</label>
+                         <select class="form-select form-select-sm" [(ngModel)]="newAssignment.teacherId">
+                            <option value="">-- Choose Teacher --</option>
+                            <option *ngFor="let t of allTeachers" [value]="t._id">{{ t.userId?.name || t.name }} ({{ t.employeeId }})</option>
+                         </select>
+                     </div>
+                     <div class="col-md-5">
+                         <label class="form-label small fw-bold text-muted mb-1">Select Subject</label>
+                         <select class="form-select form-select-sm" [(ngModel)]="newAssignment.subjectId">
+                            <option value="">-- Choose Subject --</option>
+                            <option *ngFor="let s of classSubjects" [value]="s._id">{{ s.name }}</option>
+                         </select>
+                     </div>
+                     <div class="col-md-2 text-end">
+                         <button class="btn btn-sm btn-success w-100" (click)="saveAssignment()" [disabled]="!newAssignment.teacherId || !newAssignment.subjectId">
+                             <i class="bi bi-check-lg me-1"></i> Save
+                         </button>
+                     </div>
+                 </div>
+             </div>
+          </div>
+
+          <div *ngIf="classTeachers.length === 0" class="text-center text-muted py-4">
+            <i class="bi bi-person-x" style="font-size: 2rem"></i>
+            <p class="mt-2">No teachers assigned to lectures in this class</p>
+          </div>
+          <div *ngIf="classTeachers.length > 0" class="table-responsive">
+            <table class="table table-hover">
+              <thead>
+                <tr>
+                  <th>Emp ID</th>
+                  <th>Name</th>
+                  <th>Subjects Assigned</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let teacher of classTeachers">
+                  <td><strong>{{ teacher.employeeId }}</strong></td>
+                  <td>{{ teacher.userId?.name }}</td>
+                  <td>
+                    <div class="d-flex flex-wrap gap-1">
+                      <span class="badge bg-light text-dark border d-flex align-items-center" *ngFor="let sub of teacher.assignedSubjects">
+                        {{ sub.name }}
+                        <i class="bi bi-x-circle-fill ms-2 text-danger opacity-75 custom-hover-opacity" style="cursor: pointer;" (click)="removeAssignment(teacher._id, sub._id); $event.stopPropagation()" title="Remove Assignment"></i>
+                      </span>
+                    </div>
+                  </td>
+                  <td class="text-end">
+                    <button class="btn btn-sm btn-link text-primary p-0" (click)="editTeacher(teacher)" title="Edit">
+                      <i class="bi bi-pencil-square"></i>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="showStudentsModal = false">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop fade" [class.show]="showStudentsModal" *ngIf="showStudentsModal"></div>
+
+<!-- Confirm Modal -->
+<div class="modal fade" [class.show]="showConfirmModal" [style.display]="showConfirmModal ? 'block' : 'none'">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content confirm-modal">
+      <div class="modal-body text-center py-4">
+        <div class="confirm-icon mb-3">
+          <i class="bi bi-exclamation-triangle-fill text-danger"></i>
+        </div>
+        <h5 class="fw-bold">{{ confirmTitle }}</h5>
+        <p class="text-muted mb-3">{{ confirmMessage }}</p>
+        <div class="confirm-details" *ngIf="confirmDetails.length > 0">
+          <div class="detail-list">
+            <span class="badge bg-light text-dark border me-1 mb-1" *ngFor="let name of confirmDetails">
+              <i class="bi bi-book me-1"></i>{{ name }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer justify-content-center border-0 pt-0">
+        <button type="button" class="btn btn-secondary px-4" (click)="onCancelConfirm()">Cancel</button>
+        <button type="button" class="btn btn-danger px-4" (click)="onConfirm()">
+          <i class="bi bi-check-circle me-1"></i>Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop fade" [class.show]="showConfirmModal" *ngIf="showConfirmModal"></div>
+
+<!-- Toast Notification -->
+<div class="custom-toast-wrapper" *ngIf="toastVisible">
+  <div class="custom-toast" [class.toast-success]="toastType === 'success'" [class.toast-error]="toastType === 'error'">
+    <div class="toast-icon">
+      <i [class]="toastType === 'success' ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-triangle-fill'"></i>
+    </div>
+    <div class="toast-body">
+      <strong>{{ toastType === 'success' ? 'Success' : 'Error' }}</strong>
+      <p>{{ toastMessage }}</p>
+    </div>
+    <button class="toast-close" (click)="dismissToast()">&times;</button>
+  </div>
+</div>
+
+<app-student-form #studentFormModal (save)="onEditSave()" (cancel)="onEditCancel()"></app-student-form>
+<app-teacher-form #teacherFormModal (save)="onEditSave()" (cancel)="onEditCancel()"></app-teacher-form>
+<app-subject-form #subjectFormModal (save)="onEditSave()" (cancel)="onEditCancel()"></app-subject-form>

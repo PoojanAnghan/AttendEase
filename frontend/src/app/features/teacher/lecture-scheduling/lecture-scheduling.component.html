@@ -1,0 +1,261 @@
+<div class="fade-in lecture-scheduling">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="bi bi-calendar-week me-2 text-primary"></i>My Lectures</h2>
+            <p class="text-muted mb-0">View and schedule your lectures</p>
+        </div>
+        <button class="btn" [ngClass]="showForm ? 'btn-secondary' : 'btn-primary'" (click)="showForm ? closeForm() : openForm()" [disabled]="myAssignments.length === 0">
+            <i class="bi me-2" [ngClass]="showForm ? 'bi-x-circle' : 'bi-plus-circle'"></i>
+            {{ showForm ? 'Cancel Scheduling' : 'Schedule Lecture' }}
+        </button>
+    </div>
+
+    <!-- No assignments warning -->
+    <div class="alert alert-warning" *ngIf="!loading && myAssignments.length === 0">
+        <i class="bi bi-info-circle me-2"></i>
+        You have no subject assignments yet. Ask your admin to assign you subjects before scheduling lectures.
+    </div>
+
+    <!-- Schedule Form Card -->
+    <div class="card form-card mb-4" *ngIf="showForm">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">
+                    <i class="bi me-2" [ngClass]="isEditMode ? 'bi-pencil-square text-warning' : 'bi-plus-square text-success'"></i>
+                    {{ isEditMode ? 'Edit Lecture' : 'Schedule New Lecture' }}
+                </h5>
+                <button class="btn-close" (click)="closeForm()"></button>
+            </div>
+
+            <div class="alert alert-danger" *ngIf="errorMessage">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ errorMessage }}
+            </div>
+
+            <form (ngSubmit)="submitForm()">
+                <div class="row g-3">
+                    <!-- Department -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Department <span class="text-danger">*</span></label>
+                        <select class="form-select" [(ngModel)]="lectureForm.departmentId" name="departmentId"
+                            (ngModelChange)="onDeptChange()" [disabled]="isEditMode" required>
+                            <option value="">Select Department</option>
+                            <option *ngFor="let dept of departments" [value]="dept._id">
+                                {{ dept.name }}
+                            </option>
+                        </select>
+                    </div>
+
+                    <!-- Course -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Course <span class="text-danger">*</span></label>
+                        <select class="form-select" [(ngModel)]="lectureForm.courseId" name="courseId"
+                            (ngModelChange)="onCourseChange()" [disabled]="!lectureForm.departmentId || isEditMode" required>
+                            <option value="">{{ lectureForm.departmentId ? 'Select Course' : 'Select Department First'
+                                }}</option>
+                            <option *ngFor="let course of filteredCourses" [value]="course._id">
+                                {{ course.name }} ({{ course.code }})
+                            </option>
+                        </select>
+                    </div>
+
+                    <!-- Class (Division) -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Class <span class="text-danger">*</span></label>
+                        <select class="form-select" [(ngModel)]="lectureForm.classId" name="classId"
+                            (ngModelChange)="onClassChange()" [disabled]="!lectureForm.courseId || isEditMode" required>
+                            <option value="">{{ lectureForm.courseId ? 'Select Class' : 'Select Course First' }}
+                            </option>
+                            <option *ngFor="let cls of filteredClasses" [value]="cls._id">
+                                {{ cls.className || cls.name }} (Div {{ cls.division || '-' }})
+                            </option>
+                        </select>
+                    </div>
+
+                    <!-- Subject -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Subject <span class="text-danger">*</span></label>
+                        <select class="form-select" [(ngModel)]="lectureForm.subjectId" name="subjectId"
+                            [disabled]="!lectureForm.classId || isEditMode" required>
+                            <option value="">{{ lectureForm.classId ? 'Select Subject' : 'Select Class First' }}
+                            </option>
+                            <option *ngFor="let sub of filteredSubjects" [value]="sub._id">
+                                {{ sub.name }} ({{ sub.code }})
+                            </option>
+                        </select>
+                        <small class="text-warning" *ngIf="lectureForm.classId && filteredSubjects.length === 0">
+                            <i class="bi bi-exclamation-circle me-1"></i>No subjects assigned for this class.
+                        </small>
+                    </div>
+
+                    <!-- Date -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Date <span class="text-danger">*</span></label>
+                        <input type="date" class="form-control" [(ngModel)]="lectureForm.date" name="date" required />
+                    </div>
+
+                    <!-- Time Slot -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Time Slot <span class="text-danger">*</span></label>
+                        <select class="form-select" [(ngModel)]="lectureForm.timeSlot" name="timeSlot" required>
+                            <option value="">Select time slot...</option>
+                            <option *ngFor="let slot of TIME_SLOTS" [value]="slot">{{ slot }}</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Class Info Preview -->
+                <div class="alert alert-info mt-3" *ngIf="getSelectedClassInfo()">
+                    <i class="bi bi-info-circle me-2"></i>
+                    <strong>{{ getSelectedClassInfo().className || getSelectedClassInfo().name }}</strong> &bull;
+                    Year {{ getSelectedClassInfo().year }}, Semester {{ getSelectedClassInfo().semester }} &bull;
+                    Division {{ getSelectedClassInfo().division }}
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-3">
+                    <button type="button" class="btn btn-secondary" (click)="closeForm()">Cancel</button>
+                    <button type="submit" class="btn" [ngClass]="isEditMode ? 'btn-warning' : 'btn-success'" [disabled]="saving">
+                        <span *ngIf="saving" class="spinner-border spinner-border-sm me-1"></span>
+                        <i class="bi bi-check-circle me-1" *ngIf="!saving"></i>
+                        {{ saving ? (isEditMode ? 'Updating...' : 'Scheduling...') : (isEditMode ? 'Update Lecture' : 'Schedule Lecture') }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="loading" class="text-center py-5">
+        <div class="spinner-border text-primary"></div>
+        <p class="text-muted mt-2">Loading your lectures...</p>
+    </div>
+
+    <!-- Lectures List -->
+    <div *ngIf="!loading">
+        <!-- Empty state -->
+        <div class="empty-state card" *ngIf="lectures.length === 0">
+            <div class="card-body">
+                <div><i class="bi bi-calendar-x d-block"></i></div>
+                <h5 class="fw-bold mt-3">No lectures scheduled</h5>
+                <p class="text-muted">Click "Schedule Lecture" to add your first lecture.</p>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="card mb-4 border-0 shadow-sm" *ngIf="lectures.length > 0">
+            <div class="card-body py-3">
+                <div class="row g-3 align-items-center">
+                    <div class="col-md-auto">
+                        <label class="form-label mb-0 fw-semibold text-muted small text-uppercase">Filter by
+                            Date</label>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white border-end-0"><i
+                                    class="bi bi-calendar3 text-muted"></i></span>
+                            <input type="date" class="form-control border-start-0 ps-0" [(ngModel)]="filterDate" />
+                            <button class="btn btn-outline-secondary" *ngIf="filterDate" (click)="clearFilter()">
+                                <i class="bi bi-x"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- No Results from Filter -->
+        <div class="empty-state card" *ngIf="lectures.length > 0 && groupByDate().length === 0">
+            <div class="card-body py-5">
+                <div class="text-muted mb-3"><i class="bi bi-search fs-1"></i></div>
+                <h5 class="fw-bold">No lectures found</h5>
+                <p class="text-muted">There are no lectures scheduled for the selected date.</p>
+                <button class="btn btn-sm btn-outline-primary mt-2" (click)="clearFilter()">Clear Filter</button>
+            </div>
+        </div>
+
+        <!-- Grouped by date -->
+        <div *ngFor="let group of groupByDate()" class="mb-4">
+            <div [class]="'date-group-header ' + (isUpcoming(group.items[0].date) ? '' : 'past')">
+                <i class="bi bi-calendar-date me-2"></i>{{ group.date }}
+                <span *ngIf="!isUpcoming(group.items[0].date)" class="ms-2 opacity-75">(Past)</span>
+            </div>
+
+            <div class="card lecture-card mb-2" *ngFor="let lecture of group.items">
+                <div class="card-body py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="text-center" style="min-width: 90px;">
+                                <span class="badge bg-primary time-badge">
+                                    <i class="bi bi-clock me-1"></i>{{ lecture.timeSlot }}
+                                </span>
+                            </div>
+                            <div>
+                                <h6 class="mb-1 fw-bold">{{ lecture.subjectId?.name || 'Subject' }}
+                                    <small class="text-muted fw-normal">({{ lecture.subjectId?.code }})</small>
+                                </h6>
+                                <small class="text-muted">
+                                    <i class="bi bi-building me-1"></i>{{ lecture.classId?.className ||
+                                    lecture.classId?.name }}
+                                    &bull; Year {{ lecture.year }}, Sem {{ lecture.semester }}
+                                </small>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a *ngIf="!isUpcoming(lecture.date)"
+                                [routerLink]="['/teacher/lectures', lecture._id, 'mark-attendance']"
+                                class="btn btn-sm btn-outline-primary" title="Mark attendance">
+                                <i class="bi bi-clipboard2-check me-1"></i>Mark Attendance
+                            </a>
+                            <button class="btn btn-sm btn-outline-secondary" (click)="openEditForm(lecture)"
+                                title="Edit this lecture">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" (click)="deleteLecture(lecture._id)"
+                                title="Delete this lecture">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div class="modal-backdrop fade show" *ngIf="showConfirmModal" (click)="onCancelConfirm()"></div>
+    <div class="modal d-block" tabindex="-1" *ngIf="showConfirmModal">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content confirm-modal">
+                <div class="modal-body text-center py-4">
+                    <div class="confirm-icon text-danger mb-3"><i class="bi bi-exclamation-triangle-fill"></i></div>
+                    <h5 class="fw-bold">{{ confirmTitle }}</h5>
+                    <p class="text-muted mb-3">{{ confirmMessage }}</p>
+                    <div class="confirm-details mb-3" *ngIf="confirmDetails.length > 0">
+                        <div class="detail-list">
+                            <span class="badge bg-light text-dark border" *ngFor="let d of confirmDetails">{{ d
+                                }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-center border-0 pt-0 pb-4">
+                    <button class="btn btn-secondary px-4" (click)="onCancelConfirm()">Cancel</button>
+                    <button class="btn btn-danger px-4" (click)="onConfirm()">Confirm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="custom-toast-wrapper" *ngIf="toastVisible">
+        <div class="custom-toast" [ngClass]="toastType === 'success' ? 'toast-success' : 'toast-error'">
+            <div class="toast-icon">
+                <i
+                    [class]="toastType === 'success' ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-triangle-fill'"></i>
+            </div>
+            <div class="toast-body">
+                <strong>{{ toastType === 'success' ? 'Success' : 'Error' }}</strong>
+                <p>{{ toastMessage }}</p>
+            </div>
+            <button class="toast-close" (click)="dismissToast()">&times;</button>
+        </div>
+    </div>
+</div>

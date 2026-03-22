@@ -1,0 +1,32 @@
+classDiagram
+    class Institute {
+        +String name
+        +String code
+        +create()
+    }
+    class User {
+        +String email
+        +String role
+        +ObjectId institute
+        +authenticate()
+    }
+    class StudentProfile {
+        +String rollNumber
+        +ObjectId classId
+        +promote()
+    }
+    class TeacherProfile {
+        +String employeeId
+        +assignSubject()
+    }
+    class AttendanceRecord {
+        +Date date
+        +String status
+        +save()
+    }
+
+    Institute "1" -- "*" User
+    User <|-- StudentProfile
+    User <|-- TeacherProfile
+    StudentProfile "1" -- "*" AttendanceRecord
+    TeacherProfile "1" -- "*" AttendanceRecord : records

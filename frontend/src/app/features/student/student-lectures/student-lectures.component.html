@@ -1,0 +1,153 @@
+<div class="fade-in">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="bi bi-calendar-week me-2 text-primary"></i>My Class Lectures</h2>
+            <p class="text-muted mb-0">All scheduled lectures for your class with attendance status</p>
+        </div>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="loading" class="text-center py-5">
+        <div class="spinner-border text-primary"></div>
+        <p class="text-muted mt-2">Loading lectures...</p>
+    </div>
+
+    <div *ngIf="!loading">
+        <!-- Stats Row -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+                <div class="stat-card upcoming-card">
+                    <div class="fw-bold text-primary fs-4">{{ stats.upcoming }}</div>
+                    <small class="text-muted">Upcoming</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-card present-card">
+                    <div class="fw-bold text-success fs-4">{{ stats.present }}</div>
+                    <small class="text-muted">Present</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-card absent-card">
+                    <div class="fw-bold text-danger fs-4">{{ stats.absent }}</div>
+                    <small class="text-muted">Absent</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-card not-marked-card">
+                    <div class="fw-bold text-warning fs-4">{{ stats.not_marked }}</div>
+                    <small class="text-muted">Not Marked</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Attendance % Bar -->
+        <div class="card mb-4" *ngIf="stats.total > 0">
+            <div class="card-body py-3">
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="fw-semibold">Overall Attendance</span>
+                    <span class="fw-bold text-success">{{ attendancePercentage() }}%</span>
+                </div>
+                <div class="attendance-bar">
+                    <div class="attendance-bar-fill" [style.width]="attendancePercentage() + '%'"></div>
+                </div>
+                <small class="text-muted">Based on {{ stats.present + stats.absent + stats.not_marked }} past
+                    lectures</small>
+            </div>
+        </div>
+
+        <!-- Date Filter -->
+        <div class="d-flex align-items-center gap-2 flex-wrap mb-3">
+            <label class="fw-semibold text-muted mb-0" style="white-space: nowrap;">
+                <i class="bi bi-calendar3 me-1"></i>Filter by date:
+            </label>
+            <input type="date" class="form-control" style="max-width: 200px;" [(ngModel)]="selectedDate"
+                (ngModelChange)="applyFilter()" />
+            <button class="btn btn-sm btn-outline-secondary" *ngIf="selectedDate" (click)="clearDate()">
+                <i class="bi bi-x-circle me-1"></i>Clear
+            </button>
+            <small class="text-primary ms-1" *ngIf="selectedDate">
+                {{ filteredLectures.length }} lecture(s) on {{ selectedDate | date:'EEE, MMM d, y' }}
+            </small>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="d-flex gap-2 flex-wrap mb-3">
+            <button class="filter-btn" [class.active]="filterStatus === 'all'" (click)="setFilter('all')">
+                All ({{ stats.total }})
+            </button>
+            <button class="filter-btn" [class.active]="filterStatus === 'upcoming'" (click)="setFilter('upcoming')">
+                Upcoming ({{ stats.upcoming }})
+            </button>
+            <button class="filter-btn" [class.active]="filterStatus === 'present'" (click)="setFilter('present')">
+                Present ({{ stats.present }})
+            </button>
+            <button class="filter-btn" [class.active]="filterStatus === 'absent'" (click)="setFilter('absent')">
+                Absent ({{ stats.absent }})
+            </button>
+            <button class="filter-btn" [class.active]="filterStatus === 'not_marked'" (click)="setFilter('not_marked')">
+                Not Marked ({{ stats.not_marked }})
+            </button>
+        </div>
+
+        <!-- Empty state -->
+        <div class="card text-center py-5" *ngIf="filteredLectures.length === 0">
+            <div class="card-body">
+                <i class="bi bi-calendar-x text-muted" style="font-size: 3rem; opacity: 0.3;"></i>
+                <p class="text-muted mt-3">No lectures found for this filter.</p>
+            </div>
+        </div>
+
+        <!-- Lectures Table -->
+        <div class="card" *ngIf="filteredLectures.length > 0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Time Slot</th>
+                            <th>Subject</th>
+                            <th>Teacher</th>
+                            <th class="text-center">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="lecture-row" *ngFor="let lecture of filteredLectures">
+                            <td class="align-middle">
+                                <i class="bi bi-calendar3 me-1 text-muted"></i>
+                                {{ lecture.date | date:'EEE, MMM d, y' }}
+                            </td>
+                            <td class="align-middle">
+                                <span class="badge bg-light text-dark border">
+                                    <i class="bi bi-clock me-1"></i>{{ lecture.timeSlot }}
+                                </span>
+                            </td>
+                            <td class="align-middle">
+                                <strong>{{ lecture.subject?.name || '—' }}</strong>
+                                <small class="text-muted d-block">{{ lecture.subject?.code }}</small>
+                            </td>
+                            <td class="align-middle text-muted">
+                                {{ lecture.teacher?.userId?.name || '—' }}
+                            </td>
+                            <td class="align-middle text-center">
+                                <span class="status-badge" [class]="'status-badge ' + statusClass(lecture.status)">
+                                    <i class="bi me-1" [class.bi-clock]="lecture.status === 'upcoming'"
+                                        [class.bi-check-circle-fill]="lecture.status === 'present'"
+                                        [class.bi-x-circle-fill]="lecture.status === 'absent'"
+                                        [class.bi-dash-circle]="lecture.status === 'not_marked'"></i>
+                                    {{ statusLabel(lecture.status) }}
+                                </span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <app-pagination 
+                [pagination]="pagination" 
+                (pageChange)="onPageChange($event)">
+            </app-pagination>
+        </div>
+    </div>
+</div>

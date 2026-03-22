@@ -1,0 +1,297 @@
+<div class="promotion-container">
+    <h2>Student Promotion System</h2>
+
+    <!-- Progress Steps -->
+    <div class="steps">
+        <div class="step" [class.active]="currentStep === 1" [class.completed]="currentStep > 1">
+            <div class="step-number">1</div>
+            <div class="step-label">Select Students</div>
+        </div>
+        <div class="step" [class.active]="currentStep === 2" [class.completed]="currentStep > 2">
+            <div class="step-number">2</div>
+            <div class="step-label">Configure Target</div>
+        </div>
+        <div class="step" [class.active]="currentStep === 3" [class.completed]="currentStep > 3">
+            <div class="step-number">3</div>
+            <div class="step-label">Preview & Confirm</div>
+        </div>
+        <div class="step" [class.active]="currentStep === 4">
+            <div class="step-number">4</div>
+            <div class="step-label">Complete</div>
+        </div>
+    </div>
+
+    <!-- Error/Success Messages -->
+    <div class="alert alert-error" *ngIf="error">{{ error }}</div>
+    <div class="alert alert-success" *ngIf="success">{{ success }}</div>
+
+    <!-- Step 1: Select Source Students -->
+    <div class="step-content" *ngIf="currentStep === 1">
+        <h3>Step 1: Select Source Students</h3>
+
+        <div class="form-grid">
+            <!-- 1. Department -->
+            <div class="form-group">
+                <label>1. Department *</label>
+                <select [(ngModel)]="sourceFilters.department" (change)="onDepartmentChange()" class="form-control">
+                    <option value="">Select Department</option>
+                    <option *ngFor="let dept of departments" [value]="dept?._id">
+                        {{ dept?.name }}
+                    </option>
+                </select>
+            </div>
+
+            <!-- 2. Course -->
+            <div class="form-group">
+                <label>2. Course *</label>
+                <select [(ngModel)]="sourceFilters.course" (change)="onCourseChange()" class="form-control"
+                    [disabled]="!sourceFilters.department">
+                    <option value="" disabled selected *ngIf="courses.length === 0">No courses available</option>
+                    <option value="" disabled selected *ngIf="courses.length > 0 && sourceFilters.department && filteredCourses.length === 0">No courses available for selected department</option>
+                    <option value="" *ngIf="courses.length > 0 && (!sourceFilters.department || filteredCourses.length > 0)">Select Course</option>
+                    <option *ngFor="let course of filteredCourses" [value]="course?._id">
+                        {{ course?.name }} ({{ course?.code }})
+                    </option>
+                </select>
+            </div>
+
+            <!-- 3. Educational Year -->
+            <div class="form-group">
+                <label>3. Educational Year *</label>
+                <select [(ngModel)]="sourceFilters.educationalYear" class="form-control"
+                    [disabled]="!sourceFilters.course">
+                    <option value="">Select Year</option>
+                    <option *ngFor="let year of educationalYears" [value]="year">{{ year }}</option>
+                </select>
+            </div>
+
+            <!-- 4. Academic Level -->
+            <div class="form-group">
+                <label>4. Academic Level *</label>
+                <select [(ngModel)]="sourceFilters.academicLevel" (change)="onAcademicLevelChange()"
+                    class="form-control" [disabled]="!sourceFilters.course">
+                    <option [ngValue]="null">Select Level</option>
+                    <option *ngFor="let level of academicLevels" [ngValue]="level.value">{{ level.label }}</option>
+                </select>
+            </div>
+
+            <!-- 5. Semester -->
+            <div class="form-group">
+                <label>5. Semester *</label>
+                <select [(ngModel)]="sourceFilters.semester" class="form-control"
+                    [disabled]="!sourceFilters.academicLevel">
+                    <option [ngValue]="null">Select Semester</option>
+                    <option *ngFor="let sem of availableSemesters" [ngValue]="sem">Semester {{ sem }}</option>
+                </select>
+            </div>
+
+            <!-- 6. Division -->
+            <div class="form-group">
+                <label>6. Division *</label>
+                <input type="text" [(ngModel)]="sourceFilters.division" class="form-control" placeholder="e.g., A"
+                    [disabled]="!sourceFilters.semester">
+            </div>
+        </div>
+
+        <button (click)="loadEligibleStudents()" [disabled]="loading" class="btn btn-primary">
+            {{ loading ? 'Loading...' : 'Load Students' }}
+        </button>
+
+        <!-- Student List -->
+        <div class="student-list" *ngIf="eligibleStudents.length > 0">
+            <div class="list-header">
+                <h4>Eligible Students ({{ eligibleStudents.length }})</h4>
+                <div class="actions">
+                    <button (click)="selectAll()" class="btn btn-sm">Select All</button>
+                    <button (click)="deselectAll()" class="btn btn-sm">Deselect All</button>
+                </div>
+            </div>
+
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th><input type="checkbox" [checked]="selectedStudentIds.length === eligibleStudents.length"
+                                (change)="selectedStudentIds.length === eligibleStudents.length ? deselectAll() : selectAll()">
+                        </th>
+                        <th>Roll Number</th>
+                        <th>Name</th>
+                        <th>Year</th>
+                        <th>Semester</th>
+                        <th>Division</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let student of eligibleStudents">
+                        <td>
+                            <input type="checkbox" [checked]="selectedStudentIds.includes(student._id)"
+                                (change)="toggleStudentSelection(student._id)">
+                        </td>
+                        <td>{{ student.rollNumber }}</td>
+                        <td>{{ student.userId?.name }}</td>
+                        <td>{{ student.year }}</td>
+                        <td>{{ student.semester }}</td>
+                        <td>{{ student.division }}</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="step-actions">
+                <button (click)="nextStep()" [disabled]="selectedStudentIds.length === 0" class="btn btn-primary">
+                    Next: Configure Target
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 2: Configure Target -->
+    <div class="step-content" *ngIf="currentStep === 2">
+        <h3>Step 2: Configure Target</h3>
+
+        <p class="info">Selected {{ selectedStudentIds.length }} students for promotion</p>
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Target Year *</label>
+                <select [(ngModel)]="targetConfig.year" (change)="onTargetYearChange()" class="form-control">
+                    <option [ngValue]="null">Select Year</option>
+                    <option *ngFor="let year of targetYears" [ngValue]="year.value">{{ year.label }}</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Target Semester *</label>
+                <select [(ngModel)]="targetConfig.semester" (change)="validateTargetClass()" class="form-control"
+                    [disabled]="!targetConfig.year">
+                    <option [ngValue]="null">Select Semester</option>
+                    <option *ngFor="let sem of targetSemesters" [ngValue]="sem">Semester {{ sem }}</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Target Division *</label>
+                <input type="text" [(ngModel)]="targetConfig.division" (blur)="validateTargetClass()"
+                    class="form-control" placeholder="e.g., A, B, C">
+            </div>
+
+            <div class="form-group">
+                <label>Academic Year *</label>
+                <select [(ngModel)]="targetConfig.academicYear" (change)="validateTargetClass()" class="form-control">
+                    <option value="">Select Academic Year</option>
+                    <option *ngFor="let year of targetAcademicYearsList" [value]="year">{{ year }}</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="alert" [class.alert-danger]="classValidationError.startsWith('Error')"
+            [class.alert-warning]="!classValidationError.startsWith('Error')" *ngIf="classValidationError">
+            {{ classValidationError }}
+        </div>
+
+        <div class="step-actions">
+            <button (click)="previousStep()" class="btn btn-secondary">Back</button>
+            <button (click)="previewPromotionChanges()" [disabled]="loading" class="btn btn-primary">
+                {{ loading ? 'Loading...' : 'Preview Promotion' }}
+            </button>
+        </div>
+    </div>
+
+    <!-- Step 3: Preview & Confirm -->
+    <div class="step-content" *ngIf="currentStep === 3 && previewData">
+        <h3>Step 3: Preview & Confirm</h3>
+
+        <div class="summary-card">
+            <h4>Promotion Summary</h4>
+            <div class="summary-grid">
+                <div class="summary-item">
+                    <span class="label">Total Students:</span>
+                    <span class="value">{{ previewData.summary.totalStudents }}</span>
+                </div>
+                <div class="summary-item">
+                    <span class="label">Will Promote:</span>
+                    <span class="value">{{ previewData.summary.promotingCount }}</span>
+                </div>
+                <div class="summary-item">
+                    <span class="label">Will Graduate:</span>
+                    <span class="value">{{ previewData.summary.graduatingCount }}</span>
+                </div>
+                <div class="summary-item">
+                    <span class="label">Target:</span>
+                    <span class="value">Year {{ previewData.summary.targetYear }}, Sem {{
+                        previewData.summary.targetSemester }}, Div {{ previewData.summary.targetDivision }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="preview-table">
+            <h4>Roll Number Changes</h4>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Student Name</th>
+                        <th>Current Roll No</th>
+                        <th>→</th>
+                        <th>New Roll No</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let item of previewData.preview" [class.graduating]="item.willGraduate">
+                        <td>{{ item.name }}</td>
+                        <td>{{ item.oldRollNumber }}</td>
+                        <td>→</td>
+                        <td>{{ item.newRollNumber }}</td>
+                        <td>
+                            <span class="badge" [class.badge-warning]="item.willGraduate"
+                                [class.badge-success]="!item.willGraduate">
+                                {{ item.willGraduate ? 'Graduating' : 'Promoting' }}
+                            </span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="warning-box" *ngIf="previewData.summary.graduatingCount > 0">
+            <strong>⚠️ Warning:</strong> {{ previewData.summary.graduatingCount }} student(s) will be marked as
+            graduated and inactive.
+        </div>
+
+        <div class="step-actions">
+            <button (click)="previousStep()" class="btn btn-secondary">Back</button>
+            <button (click)="executePromotionNow()" [disabled]="loading" class="btn btn-danger">
+                {{ loading ? 'Executing...' : 'Execute Promotion' }}
+            </button>
+        </div>
+    </div>
+
+    <!-- Step 4: Complete -->
+    <div class="step-content" *ngIf="currentStep === 4">
+        <h3>✓ Promotion Complete!</h3>
+        <p class="success-message">{{ success }}</p>
+        <button (click)="reset()" class="btn btn-primary">Start New Promotion</button>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div class="modal-backdrop fade show" *ngIf="showConfirmModal" (click)="onCancelConfirm()"></div>
+    <div class="modal d-block" tabindex="-1" *ngIf="showConfirmModal">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content confirm-modal">
+                <div class="modal-body text-center py-4">
+                    <div class="confirm-icon text-danger mb-3"><i class="bi bi-exclamation-triangle-fill"></i></div>
+                    <h5 class="fw-bold">{{ confirmTitle }}</h5>
+                    <p class="text-muted mb-3">{{ confirmMessage }}</p>
+                    <div class="confirm-details mb-3" *ngIf="confirmDetails.length > 0">
+                        <div class="detail-list">
+                            <span class="badge bg-light text-dark border" *ngFor="let d of confirmDetails">{{ d
+                                }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-center border-0 pt-0 pb-4">
+                    <button class="btn btn-secondary px-4" (click)="onCancelConfirm()">Cancel</button>
+                    <button class="btn btn-danger px-4" (click)="onConfirm()">Confirm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

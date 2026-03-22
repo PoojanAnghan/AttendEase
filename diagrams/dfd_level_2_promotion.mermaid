@@ -1,0 +1,7 @@
+flowchart LR
+    A[Admin] -->|Source & Target| F1[Filtering Engine]
+    F1 -->|Bulk Fetch| DB_ST[(Students)]
+    F1 -->|Sequence Fetch| DB_C[(Counters)]
+    F1 -->|Processing| F2[ID Re-allocation]
+    F2 -->|Logging| DB_PL[(PromotionLog)]
+    F2 -->|Batch Update| DB_ST

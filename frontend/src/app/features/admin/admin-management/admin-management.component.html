@@ -1,0 +1,163 @@
+<div class="admin-management">
+    <div class="page-header">
+        <div>
+            <h2>Admin Management</h2>
+            <p class="subtitle">Create and manage administrators for your institute</p>
+        </div>
+        <div class="header-actions">
+            <div class="search-box">
+                <i class="bi bi-search"></i>
+                <input type="text" [(ngModel)]="searchTerm" placeholder="Search admins...">
+            </div>
+            <button class="btn btn-primary" (click)="openModal()">
+                <i class="bi bi-plus-circle me-1"></i> Add Admin
+            </button>
+        </div>
+    </div>
+
+    <!-- Alerts -->
+    <div class="alert alert-success" *ngIf="success">
+        <i class="bi bi-check-circle me-1"></i> {{ success }}
+    </div>
+    <div class="alert alert-danger" *ngIf="error && !showModal">
+        <i class="bi bi-exclamation-circle me-1"></i> {{ error }}
+    </div>
+
+    <!-- Loading -->
+    <div class="loading" *ngIf="loading">
+        <div class="spinner"></div>
+        <p>Loading admins...</p>
+    </div>
+
+    <!-- Empty State -->
+    <div class="empty-state" *ngIf="!loading && admins.length === 0">
+        <i class="bi bi-person-plus" style="font-size: 3rem; color: #94a3b8;"></i>
+        <h3>No Admins Yet</h3>
+        <p>Create your first admin to help manage the institute.</p>
+        <button class="btn btn-primary" (click)="openModal()">Add First Admin</button>
+    </div>
+
+    <!-- No Search Results State -->
+    <div class="empty-state" *ngIf="!loading && admins.length > 0 && filteredAdmins.length === 0">
+        <i class="bi bi-search" style="font-size: 3rem; color: #94a3b8;"></i>
+        <h3>No Admins Found</h3>
+        <p>No administrators matches for : "{{ searchTerm }}"</p>
+        <button class="btn btn-secondary" (click)="searchTerm = ''">Clear Search</button>
+    </div>
+
+    <!-- Admin Table -->
+    <div class="table-container" *ngIf="!loading && filteredAdmins.length > 0">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngFor="let admin of filteredAdmins">
+                    <td>
+                        <div class="user-info">
+                            <div class="avatar">{{ admin.name?.charAt(0)?.toUpperCase() }}</div>
+                            <span>{{ admin.name }}</span>
+                        </div>
+                    </td>
+                    <td>{{ admin.email }}</td>
+                    <td>{{ admin.phone || '—' }}</td>
+                    <td>
+                        <span class="badge" [class.active]="admin.isActive !== false"
+                            [class.inactive]="admin.isActive === false">
+                            {{ admin.isActive !== false ? 'Active' : 'Inactive' }}
+                        </span>
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary me-1" (click)="openEditModal(admin)">
+                            <i class="bi bi-pencil me-1"></i>Edit
+                        </button>
+                        <button class="btn btn-sm btn-danger me-1" (click)="deactivateAdmin(admin._id)"
+                            *ngIf="admin.isActive !== false">
+                            <i class="bi bi-person-x me-1"></i>Deactivate
+                        </button>
+                        <button class="btn btn-sm btn-success me-1" (click)="reactivateAdmin(admin._id)"
+                            *ngIf="admin.isActive === false">
+                            <i class="bi bi-person-check me-1"></i>Activate
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" (click)="deleteAdmin(admin._id)">
+                            <i class="bi bi-trash me-1"></i>Delete
+                        </button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Create Admin Modal -->
+    <div class="modal-overlay" *ngIf="showModal" (click)="closeModal()">
+        <div class="modal-content" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+                <h3>{{ isEditMode ? 'Edit Admin' : 'Create New Admin' }}</h3>
+                <button class="close-btn" (click)="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-danger" *ngIf="error">{{ error }}</div>
+
+                <div class="form-group">
+                    <label>Name *</label>
+                    <input type="text" [(ngModel)]="newAdmin.name" placeholder="Enter admin name" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>Email *</label>
+                    <input type="email" [(ngModel)]="newAdmin.email" placeholder="Enter email address"
+                        class="form-control" [readonly]="isEditMode">
+                </div>
+                <div class="form-group">
+                    <label>Password <small class="text-muted">{{ isEditMode ? '(Leave empty to keep current)' : ''
+                            }}</small></label>
+                    <div class="input-group">
+                        <input [type]="showAdminPassword ? 'text' : 'password'" [(ngModel)]="newAdmin.password"
+                            [placeholder]="isEditMode ? 'Enter new password to change' : 'Default: password123'"
+                            class="form-control" style="border-top-right-radius: 0; border-bottom-right-radius: 0;">
+                        <button class="btn btn-outline-secondary" type="button" (click)="toggleAdminPasswordVisibility()"
+                            style="border-top-left-radius: 0; border-bottom-left-radius: 0; border-color: #d1d3e2;">
+                            <i class="bi" [class.bi-eye]="!showAdminPassword" [class.bi-eye-slash]="showAdminPassword"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Phone</label>
+                    <input type="text" [(ngModel)]="newAdmin.phone" placeholder="Enter 10-digit phone number"
+                        class="form-control" maxlength="10" pattern="^[0-9]{10}$" #phoneInput="ngModel" name="phone">
+                    <small class="text-danger" *ngIf="phoneInput.invalid && phoneInput.touched && newAdmin.phone">
+                        Phone number must be exactly 10 digits
+                    </small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" (click)="closeModal()">Cancel</button>
+                <button class="btn btn-primary" (click)="createAdmin()">
+                    {{ isEditMode ? 'Update' : 'Create' }} Admin
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div class="modal-overlay" *ngIf="showConfirmModal" (click)="closeConfirmModal()">
+        <div class="modal-content" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+                <h3 class="text-danger"><i class="bi bi-exclamation-triangle me-2"></i>{{ confirmTitle }}</h3>
+                <button class="close-btn" (click)="closeConfirmModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>{{ confirmMessage }}</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" (click)="closeConfirmModal()">Cancel</button>
+                <button class="btn" [ngClass]="confirmButtonClass" (click)="executeConfirmAction()">{{ confirmButtonText }}</button>
+            </div>
+        </div>
+    </div>
+</div>

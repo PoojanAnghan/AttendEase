@@ -1,0 +1,52 @@
+<div class="pagination-container" *ngIf="pagination && pagination.totalPages > 1">
+  <div class="pagination-info">
+    Showing page {{ pagination.page }} of {{ pagination.totalPages }}
+  </div>
+  
+  <div class="pagination-controls">
+    <button 
+      class="pagination-btn first" 
+      [disabled]="!pagination.hasPrevPage"
+      (click)="onPageChange(1)"
+      title="First Page"
+    >
+      <i class="fas fa-angle-double-left"></i>
+    </button>
+    
+    <button 
+      class="pagination-btn prev" 
+      [disabled]="!pagination.hasPrevPage"
+      (click)="onPageChange(pagination.page - 1)"
+      title="Previous Page"
+    >
+      <i class="fas fa-angle-left"></i>
+    </button>
+
+    <button 
+      *ngFor="let p of getPages()" 
+      class="pagination-btn page-num" 
+      [class.active]="p === pagination.page"
+      (click)="onPageChange(p)"
+    >
+      {{ p }}
+    </button>
+
+    <button 
+      class="pagination-btn next" 
+      [disabled]="!pagination.hasNextPage"
+      (click)="onPageChange(pagination.page + 1)"
+      title="Next Page"
+    >
+      <i class="fas fa-angle-right"></i>
+    </button>
+    
+    <button 
+      class="pagination-btn last" 
+      [disabled]="!pagination.hasNextPage"
+      (click)="onPageChange(pagination.totalPages)"
+      title="Last Page"
+    >
+      <i class="fas fa-angle-double-right"></i>
+    </button>
+  </div>
+</div>

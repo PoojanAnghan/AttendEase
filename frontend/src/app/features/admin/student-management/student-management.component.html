@@ -1,0 +1,216 @@
+<div class="fade-in">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold">Student Management</h2>
+    <div>
+      <button class="btn btn-danger me-2" (click)="deleteSelected()" *ngIf="selectedStudents.size > 0">
+        <i class="bi bi-trash me-2"></i>Delete Selected ({{
+        selectedStudents.size
+        }})
+      </button>
+      <button class="btn btn-outline-secondary me-2" (click)="exportCsv()">
+        <i class="bi bi-download me-2"></i>Export CSV
+      </button>
+      <button class="btn btn-outline-success me-2" (click)="triggerImport()">
+        <i class="bi bi-upload me-2"></i>Import CSV
+      </button>
+      <button class="btn btn-primary" (click)="openAddModal()">
+        <i class="bi bi-plus-circle me-2"></i>Add Student
+      </button>
+      
+      <!-- Hidden File Input for CSV Import -->
+      <input type="file" #fileInput style="display: none" (change)="onFileSelected($event)" accept=".csv" />
+    </div>
+  </div>
+
+  <!-- Search and Filters -->
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label">Search</label>
+          <input type="text" class="form-control" [(ngModel)]="searchText" (ngModelChange)="onSearch()"
+            placeholder="Search by name, email, or roll number..." />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Department</label>
+          <select class="form-select" [(ngModel)]="filterDepartment" (ngModelChange)="onFilterChange('dept')">
+            <option value="">All</option>
+            <option *ngFor="let dept of allDepartments" [value]="dept._id">{{ dept.name }}</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Course</label>
+          <select class="form-select" [(ngModel)]="filterCourse" (ngModelChange)="onFilterChange('course')">
+            <option value="">All</option>
+            <option *ngFor="let course of filteredCoursesOptions" [value]="course._id">{{ course.name }}</option>
+          </select>
+        </div>
+        <div class="col-md-1">
+          <label class="form-label">Year</label>
+          <select class="form-select" [(ngModel)]="filterYear" (ngModelChange)="onFilterChange('year')">
+            <option value="">All</option>
+            <option value="none">None</option>
+            <option *ngFor="let y of filteredYearsOptions" [value]="y">
+              {{ y === 1 ? 'FY' : y === 2 ? 'SY' : y === 3 ? 'TY' : 'LY' }}
+            </option>
+          </select>
+        </div>
+        <div class="col-md-1">
+          <label class="form-label">Division</label>
+          <select class="form-select" [(ngModel)]="filterDivision" (ngModelChange)="onFilterChange('division')">
+            <option value="">All</option>
+            <option value="none">None</option>
+            <option *ngFor="let div of filteredDivisionsOptions" [value]="div">{{ div }}</option>
+          </select>
+        </div>
+        <div class="col-md-1">
+          <label class="form-label">Sem</label>
+          <select class="form-select" [(ngModel)]="filterSemester" (ngModelChange)="onFilterChange('semester')">
+            <option value="">All</option>
+            <option value="none">None</option>
+            <option *ngFor="let s of filteredSemestersOptions" [value]="s">{{ s }}</option>
+          </select>
+        </div>
+        <div class="col-md-1 d-flex align-items-end justify-content-center">
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" id="unassignedCheck" [(ngModel)]="filterUnassigned"
+              (ngModelChange)="applyFilters()">
+            <label class="form-check-label" for="unassignedCheck"> No Class </label>
+          </div>
+        </div>
+        <div class="col-md-1 d-flex align-items-end">
+          <button class="btn btn-secondary w-100" (click)="
+              searchText = '';
+              filterDepartment = '';
+              onFilterChange('dept')
+            ">
+            <i class="bi bi-x-circle me-1"></i>Clear
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary"></div>
+  </div>
+
+  <div *ngIf="!loading" class="card">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead>
+            <tr>
+              <th style="width: 40px;">
+                <input type="checkbox" class="form-check-input" [checked]="selectAll" (change)="toggleSelectAll()" />
+              </th>
+              <th>Roll No.</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Class</th>
+              <th>Yr/Sem</th>
+              <th>Division</th>
+              <th>Department</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let student of students" [class.table-primary]="isSelected(student._id)">
+              <td>
+                <input type="checkbox" class="form-check-input" [checked]="isSelected(student._id)"
+                  (change)="toggleSelection(student._id)" />
+              </td>
+              <td>
+                <strong>{{ student.rollNumber }}</strong>
+              </td>
+              <td>{{ student.userId?.name }}</td>
+              <td>{{ student.userId?.email }}</td>
+              <td>{{ student.class?.name || '-' }}</td>
+              <td>{{ student.year && student.semester ? student.year + '/' + student.semester : '-' }}</td>
+              <td>{{ student.division || '-' }}</td>
+              <td>{{ student.department?.name || student.department || '-' }}</td>
+              <td>
+                <a [routerLink]="['/admin/students', student._id, 'attendance']" [queryParams]="{ name: student.userId?.name }" 
+                   class="btn btn-sm btn-info me-1" title="View Attendance">
+                  <i class="bi bi-calendar-check"></i>
+                </a>
+                <button class="btn btn-sm btn-primary me-1" (click)="openEditModal(student)" title="Edit">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button class="btn btn-sm btn-danger" (click)="deleteStudent(student._id)" title="Delete">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="filteredStudents.length === 0">
+              <td colspan="10" class="text-center text-muted">
+                {{
+                searchText ||
+                filterCourse ||
+                filterDivision ||
+                filterDepartment ||
+                filterYear ||
+                filterSemester
+                ? "No students found matching criteria"
+                : "No students found"
+                }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <app-pagination 
+        [pagination]="pagination" 
+        (pageChange)="onPageChange($event)">
+      </app-pagination>
+    </div>
+  </div>
+
+  <app-student-form #studentFormModal (save)="loadData()"></app-student-form>
+
+  <!-- Confirm Delete Modal -->
+  <div class="modal fade" [class.show]="showConfirmModal" [style.display]="showConfirmModal ? 'block' : 'none'">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content confirm-modal">
+        <div class="modal-body text-center py-4">
+          <div class="confirm-icon mb-3">
+            <i class="bi bi-exclamation-triangle-fill text-danger"></i>
+          </div>
+          <h5 class="fw-bold">{{ confirmTitle }}</h5>
+          <p class="text-muted mb-3">{{ confirmMessage }}</p>
+          <div class="confirm-details" *ngIf="confirmDetails.length > 0">
+            <div class="detail-list">
+              <span class="badge bg-light text-dark border me-1 mb-1" *ngFor="let name of confirmDetails">
+                <i class="bi bi-person me-1"></i>{{ name }}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer justify-content-center border-0 pt-0">
+          <button type="button" class="btn btn-secondary px-4" (click)="onCancelConfirm()">Cancel</button>
+          <button type="button" class="btn btn-danger px-4" (click)="onConfirm()">
+            <i class="bi bi-trash me-1"></i>Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade" [class.show]="showConfirmModal" *ngIf="showConfirmModal"></div>
+
+  <!-- Toast Notification -->
+  <div class="custom-toast-wrapper" *ngIf="toastVisible">
+    <div class="custom-toast" [class.toast-success]="toastType === 'success'"
+      [class.toast-error]="toastType === 'error'">
+      <div class="toast-icon">
+        <i [class]="toastType === 'success' ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-triangle-fill'"></i>
+      </div>
+      <div class="toast-body">
+        <strong>{{ toastType === 'success' ? 'Success' : 'Error' }}</strong>
+        <p>{{ toastMessage }}</p>
+      </div>
+      <button class="toast-close" (click)="dismissToast()">&times;</button>
+    </div>
+  </div>
+
+</div>

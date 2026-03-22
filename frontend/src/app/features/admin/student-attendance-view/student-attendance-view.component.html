@@ -1,0 +1,127 @@
+<div class="fade-in">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold">Attendance Overview: {{ studentName }}</h2>
+    <a routerLink="/admin/students" class="btn btn-outline-secondary">
+      <i class="bi bi-arrow-left me-2"></i>Back to Students
+    </a>
+  </div>
+
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary"></div>
+  </div>
+
+  <div *ngIf="!loading && error" class="alert alert-danger">
+    {{ error }}
+  </div>
+
+  <div *ngIf="!loading && !error">
+ 
+    <!-- Overall Stats -->
+    <div class="row g-4 mb-4" *ngIf="stats">
+      <div class="col-md-3">
+        <div class="card h-100 border-0 shadow-sm">
+          <div class="card-body">
+            <h6 class="text-muted mb-2">Total Lectures</h6>
+            <h2 class="mb-0">{{ stats.total }}</h2>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card h-100 border-0 shadow-sm border-start border-success border-4">
+          <div class="card-body">
+            <h6 class="text-muted mb-2">Present</h6>
+            <h2 class="mb-0 text-success">{{ stats.present }}</h2>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card h-100 border-0 shadow-sm border-start border-danger border-4">
+          <div class="card-body">
+            <h6 class="text-muted mb-2">Absent</h6>
+            <h2 class="mb-0 text-danger">{{ stats.absent }}</h2>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card h-100 border-0 shadow-sm">
+          <div class="card-body">
+            <h6 class="text-muted mb-2">Overall Percentage</h6>
+            <h2 class="mb-0" [ngClass]="getAttendanceClass(stats.percentage)">
+              {{ stats.percentage }}%
+            </h2>
+          </div>
+        </div>
+      </div>
+    </div>
+
+       <!-- Filters -->
+    <div class="row mb-4 g-3 align-items-end">
+      <div class="col-md-4">
+        <label for="subjectFilter" class="form-label text-muted fw-semibold">Subject Filter</label>
+        <select id="subjectFilter" class="form-select form-select-lg border-0 shadow-sm" [(ngModel)]="selectedSubject" (change)="onFilterChange()">
+          <option value="">All Subjects</option>
+          <option *ngFor="let subject of availableSubjects" [value]="subject._id">
+            {{ subject.name }} ({{ subject.code }})
+          </option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label for="monthFilter" class="form-label text-muted fw-semibold">Month Filter</label>
+        <select id="monthFilter" class="form-select form-select-lg border-0 shadow-sm" [(ngModel)]="selectedMonth" (change)="onFilterChange()">
+          <option value="">All Months</option>
+          <option *ngFor="let month of availableMonths" [value]="month.year + '-' + month.month">
+            {{ month.label }}
+          </option>
+        </select>
+      </div>
+      <!-- add button to clear filters -->
+      <div class="col-md-4">
+        <button class="btn btn-outline-secondary" (click)="clearFilters()">
+          Clear Filters
+        </button>
+      </div>
+    </div>
+
+    <!-- Subject Wise Breakdown -->
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-white py-3">
+        <h5 class="card-title mb-0 fw-bold">Subject-wise Breakdown</h5>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0 align-middle">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-4">Subject Name</th>
+                <th>Subject Code</th>
+                <th class="text-center">Total</th>
+                <th class="text-center">Present</th>
+                <th class="text-center">Absent</th>
+                <th class="text-center">Percentage</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let subject of subjectStats">
+                <td class="ps-4 fw-medium">{{ subject.name }}</td>
+                <td>{{ subject.code }}</td>
+                <td class="text-center">{{ subject.total }}</td>
+                <td class="text-center text-success fw-medium">{{ subject.present }}</td>
+                <td class="text-center text-danger fw-medium">{{ subject.absent + subject.late }}</td>
+                <td class="text-center">
+                  <span class="badge" [ngClass]="getBadgeClass(subject.percentage)">
+                    {{ subject.percentage }}%
+                  </span>
+                </td>
+              </tr>
+              <tr *ngIf="subjectStats.length === 0">
+                <td colspan="6" class="text-center text-muted py-4">
+                  No attendance records found for this student.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

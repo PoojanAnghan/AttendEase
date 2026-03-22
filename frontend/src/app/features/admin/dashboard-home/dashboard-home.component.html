@@ -1,0 +1,159 @@
+<div class="fade-in">
+  <!-- Greeting -->
+  <div class="greeting-section">
+    <div>
+      <h2 class="fw-bold mb-1">{{ greeting }}, {{ userName }}! 👋</h2>
+      <p class="text-muted mb-0">Here's an overview of your institution today.</p>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  </div>
+
+  <div *ngIf="!loading">
+    <!-- Stats Row 1 -->
+    <div class="row g-3 mb-3">
+      <div class="col-xl-3 col-md-6">
+        <div class="stat-card students">
+          <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+          <div class="stat-info">
+            <span class="stat-label">Total Students</span>
+            <span class="stat-value">{{ stats.totalStudents }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-xl-3 col-md-6">
+        <div class="stat-card teachers">
+          <div class="stat-icon"><i class="bi bi-person-badge-fill"></i></div>
+          <div class="stat-info">
+            <span class="stat-label">Total Teachers</span>
+            <span class="stat-value">{{ stats.totalTeachers }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-xl-3 col-md-6">
+        <div class="stat-card classes">
+          <div class="stat-icon"><i class="bi bi-building-fill"></i></div>
+          <div class="stat-info">
+            <span class="stat-label">Total Classes</span>
+            <span class="stat-value">{{ stats.totalClasses }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-xl-3 col-md-6">
+        <div class="stat-card subjects">
+          <div class="stat-icon"><i class="bi bi-book-fill"></i></div>
+          <div class="stat-info">
+            <span class="stat-label">Total Subjects</span>
+            <span class="stat-value">{{ stats.totalSubjects }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats Row 2 -->
+    <div class="row g-3 mb-4">
+      <div class="col-xl-4 col-md-6">
+        <div class="stat-card departments">
+          <div class="stat-icon"><i class="bi bi-building-gear"></i></div>
+          <div class="stat-info">
+            <span class="stat-label">Departments</span>
+            <span class="stat-value">{{ stats.totalDepartments }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-xl-4 col-md-6">
+        <div class="stat-card courses">
+          <div class="stat-icon"><i class="bi bi-journal-check"></i></div>
+          <div class="stat-info">
+            <span class="stat-label">Courses</span>
+            <span class="stat-value">{{ stats.totalCourses }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-xl-4 col-md-12">
+        <div class="stat-card attendance">
+          <div class="stat-icon"><i class="bi bi-graph-up"></i></div>
+          <div class="stat-info">
+            <span class="stat-label">Attendance Rate</span>
+            <span class="stat-value">{{ stats.attendancePercentage }}%</span>
+          </div>
+          <div class="attendance-bar-mini">
+            <div class="attendance-fill" [style.width.%]="stats.attendancePercentage"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <!-- Department Breakdown -->
+      <div class="col-lg-7">
+        <div class="card detail-card">
+          <div class="card-header bg-white">
+            <h5 class="mb-0 fw-bold"><i class="bi bi-bar-chart-fill me-2 text-primary"></i>Students by Department</h5>
+          </div>
+          <div class="card-body">
+            <div *ngIf="departmentBreakdown.length === 0" class="text-center py-4 text-muted">
+              <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+              No department data available
+            </div>
+            <div *ngFor="let dept of departmentBreakdown" class="dept-row">
+              <div class="dept-info">
+                <span class="dept-name">{{ dept.name }}</span>
+                <span class="dept-count">{{ dept.count }} students</span>
+              </div>
+              <div class="dept-bar-bg">
+                <div class="dept-bar-fill" [style.width.%]="dept.percentage"></div>
+              </div>
+              <span class="dept-pct">{{ dept.percentage }}%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="col-lg-5">
+        <div class="card detail-card">
+          <div class="card-header bg-white">
+            <h5 class="mb-0 fw-bold"><i class="bi bi-lightning-fill me-2 text-warning"></i>Quick Actions</h5>
+          </div>
+          <div class="card-body d-flex flex-column gap-2">
+            <button class="quick-action-btn students" (click)="openAddStudentModal()">
+              <i class="bi bi-person-plus-fill"></i>
+              <span>Add Student</span>
+              <i class="bi bi-arrow-right ms-auto"></i>
+            </button>
+            <button class="quick-action-btn teachers" (click)="openAddTeacherModal()">
+              <i class="bi bi-person-badge"></i>
+              <span>Add Teacher</span>
+              <i class="bi bi-arrow-right ms-auto"></i>
+            </button>
+            <button class="quick-action-btn classes" (click)="openAddClassModal()">
+              <i class="bi bi-building"></i>
+              <span>Add Class</span>
+              <i class="bi bi-arrow-right ms-auto"></i>
+            </button>
+            <button class="quick-action-btn subjects" (click)="openAddSubjectModal()">
+              <i class="bi bi-book"></i>
+              <span>Add Subject</span>
+              <i class="bi bi-arrow-right ms-auto"></i>
+            </button>
+            <a class="quick-action-btn promotion" routerLink="/admin/promotion">
+              <i class="bi bi-arrow-up-circle"></i>
+              <span>Student Promotion</span>
+              <i class="bi bi-arrow-right ms-auto"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <app-student-form #studentFormModal></app-student-form>
+  <app-teacher-form #teacherFormModal></app-teacher-form>
+  <app-class-form #classFormModal></app-class-form>
+  <app-subject-form #subjectFormModal></app-subject-form>
+</div>

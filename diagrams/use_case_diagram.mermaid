@@ -1,0 +1,46 @@
+graph TD
+    %% Use Case Diagram using Flowchart for better spacing
+    subgraph Actors
+        sa[Superadmin]
+        ia[Institute Admin]
+        t[Teacher]
+        s[Student]
+    end
+
+    subgraph "Access Control"
+        UC1(Login/Logout)
+        UC2(Manage Permissions)
+    end
+
+    subgraph "Core Academic"
+        UC3(Manage Dept/Course/Class)
+        UC4(Assign Subjects)
+    end
+
+    subgraph "Daily Operations"
+        UC5(Schedule Lectures)
+        UC6(Take Attendance)
+        UC7(Modify Records)
+    end
+
+    subgraph "Reporting"
+        UC8(Download XLS)
+        UC9(View Analytics)
+    end
+
+    %% Connections
+    sa --- UC1
+    sa --- UC2
+    
+    ia --- UC1
+    ia --- UC3
+    ia --- UC4
+    ia --- UC8
+
+    t --- UC1
+    t --- UC5
+    t --- UC6
+    t --- UC9
+
+    s --- UC1
+    s --- UC9

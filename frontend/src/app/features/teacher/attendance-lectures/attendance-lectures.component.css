@@ -1,0 +1,112 @@
+.lecture-card {
+    transition: box-shadow 0.15s ease, transform 0.12s ease;
+    cursor: pointer;
+    border-radius: 10px;
+}
+
+.lecture-card:hover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.10);
+    transform: translateY(-2px);
+}
+
+.lecture-card.pending {
+    border-left: 4px solid #f59e0b;
+}
+
+.lecture-card.partial {
+    border-left: 4px solid #3b82f6;
+}
+
+.lecture-card.completed {
+    border-left: 4px solid #22c55e;
+}
+
+.lecture-card.upcoming {
+    border-left: 4px solid #6c757d;
+}
+
+.status-chip {
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 3px 12px;
+    border-radius: 20px;
+    text-transform: uppercase;
+}
+
+.status-chip.pending {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.status-chip.partial {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.status-chip.completed {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.status-chip.upcoming {
+    background: #e9ecef;
+    color: #495057;
+}
+
+.filter-btn {
+    border-radius: 20px;
+    padding: 4px 16px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    border: 2px solid #dee2e6;
+    background: white;
+    color: #6c757d;
+    cursor: pointer;
+    transition: all 0.13s;
+}
+
+.filter-btn:hover {
+    border-color: #6366f1;
+    color: #6366f1;
+}
+
+.filter-btn.active {
+    background: #6366f1;
+    border-color: #6366f1;
+    color: white;
+}
+
+.stat-card {
+    border-radius: 12px;
+    padding: 14px 18px;
+}
+
+.stat-card.upcoming-card {
+    background: #f8f9fa;
+}
+
+.stat-card.pending-card {
+    background: #fef3c7;
+}
+
+.stat-card.partial-card {
+    background: #dbeafe;
+}
+
+.stat-card.completed-card {
+    background: #dcfce7;
+}
+
+.progress-mini {
+    height: 6px;
+    background: #e5e7eb;
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 4px;
+}
+
+.progress-mini-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: #22c55e;
+}

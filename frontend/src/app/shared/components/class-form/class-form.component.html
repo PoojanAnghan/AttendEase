@@ -1,0 +1,183 @@
+<!-- Add/Edit Class Modal -->
+<div class="modal fade" [class.show]="showModal" [style.display]="showModal ? 'block' : 'none'">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">{{ isEdit ? 'Edit' : 'Add' }} Class</h5>
+                <button type="button" class="btn-close" (click)="close()"></button>
+            </div>
+            <div class="modal-body">
+                <form>
+                    <!-- Select Department -->
+                    <div class="mb-3">
+                        <label class="form-label">Select Department</label>
+                        <select class="form-select" [(ngModel)]="classForm.department" (change)="onDepartmentChange()"
+                            name="department" required>
+                            <option value="">Select Department</option>
+                            <option *ngFor="let dept of departments" [value]="dept._id">{{ dept.name }}</option>
+                        </select>
+                    </div>
+
+                    <!-- Select Course -->
+                    <div class="mb-3">
+                        <label class="form-label">Select Course</label>
+                        <select class="form-select" [(ngModel)]="classForm.course" (change)="onCourseChange()"
+                            name="course" [disabled]="!classForm.department" required>
+                            <option value="" disabled selected *ngIf="courses.length === 0">No courses available</option>
+                            <option value="" disabled selected *ngIf="courses.length > 0 && classForm.department && filteredCourses.length === 0">No courses available for selected department</option>
+                            <option value="" *ngIf="courses.length > 0 && (!classForm.department || filteredCourses.length > 0)">Select Course</option>
+                            <option *ngFor="let course of filteredCourses" [value]="course._id">{{ course.name }} ({{
+                                course.code }})</option>
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <!-- Select Year -->
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Select Year</label>
+                            <select class="form-select" [(ngModel)]="classForm.year"
+                                (change)="onYearChange(classForm.year)" name="year" [disabled]="!classForm.course"
+                                required>
+                                <option [value]="0">Select Year</option>
+                                <option *ngFor="let yr of allowedYears" [value]="yr">{{ yr }}</option>
+                            </select>
+                        </div>
+                        <!-- Select Semester -->
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Select Semester</label>
+                            <select class="form-select" [(ngModel)]="classForm.semester" (change)="onSemesterChange()"
+                                name="semester" [disabled]="!classForm.year || classForm.year === 0" required>
+                                <option [value]="0">Select Semester</option>
+                                <option *ngFor="let sem of allowedSemesters" [value]="sem">{{ sem }}</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Division Name -->
+                    <div class="mb-3">
+                        <label class="form-label">Division Name</label>
+                        <input type="text" class="form-control" [(ngModel)]="classForm.division"
+                            (input)="updateClassName()" name="division" placeholder="e.g. A" required>
+                    </div>
+
+                    <!-- Academic Year -->
+                    <div class="mb-3">
+                        <label class="form-label">Academic Year</label>
+                        <select class="form-select" [(ngModel)]="classForm.academicYear" name="academicYear"
+                            (change)="updateClassName()" required #academicYearModel="ngModel">
+                            <option value="">Select Academic Year</option>
+                            <option *ngFor="let year of academicYears" [value]="year">{{ year }}</option>
+                        </select>
+                        <div class="text-danger small mt-1" *ngIf="academicYearModel.invalid && academicYearModel.touched">
+                            Academic Year is required.
+                        </div>
+                    </div>
+
+                    <!-- Select Subjects (Multi-select chip dropdown) -->
+                    <div class="mb-3">
+                        <label class="form-label">Subjects <small class="text-muted">(Optional)</small></label>
+
+                        <div class="position-relative">
+                            <!-- Input-like container -->
+                            <div class="form-control d-flex flex-wrap gap-1 align-items-center"
+                                [class.bg-light]="!classForm.course || !classForm.semester || classForm.semester === 0"
+                                [style.cursor]="(!classForm.course || !classForm.semester || classForm.semester === 0) ? 'not-allowed' : 'pointer'"
+                                (click)="toggleSubjectDropdown($event)" style="min-height: 38px;">
+
+                                <span *ngFor="let sub of getSelectedSubjects()"
+                                    class="badge bg-light text-dark border d-flex align-items-center">
+                                    {{ sub.name }} ({{ sub.code }})
+                                    <i class="bi bi-x ms-2" style="cursor: pointer;"
+                                        (click)="removeSubject(sub._id); $event.stopPropagation()"></i>
+                                </span>
+
+                                <span *ngIf="!classForm.course || !classForm.semester || classForm.semester === 0"
+                                    class="text-muted small">
+                                    Select Course &amp; Semester First
+                                </span>
+                                <span
+                                    *ngIf="classForm.course && classForm.semester && classForm.semester !== 0 && selectedSubjectIds.length === 0"
+                                    class="text-muted small">
+                                    Select Subjects...
+                                </span>
+                            </div>
+
+                            <!-- Dropdown Menu -->
+                            <div *ngIf="showSubjectDropdown && classForm.course && classForm.semester && classForm.semester !== 0"
+                                class="card position-absolute w-100 shadow-sm mt-1"
+                                style="z-index: 1000; max-height: 200px;" (click)="$event.stopPropagation()">
+
+                                <div class="card-header py-1 px-2 bg-white">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="selectAllSubjects"
+                                            [checked]="selectedSubjectIds.length === availableSubjects.length && availableSubjects.length > 0"
+                                            (change)="selectAllSubjects()">
+                                        <label class="form-check-label small" for="selectAllSubjects">
+                                            Select All
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="card-body p-0" style="overflow-y: auto;">
+                                    <div class="list-group list-group-flush">
+                                        <div *ngFor="let sub of availableSubjects"
+                                            class="list-group-item py-1 px-2 border-0">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" [id]="'sub_' + sub._id"
+                                                    [checked]="isSubjectSelected(sub._id)"
+                                                    (change)="toggleSubject(sub._id)">
+                                                <label class="form-check-label w-100" [for]="'sub_' + sub._id"
+                                                    style="cursor: pointer;">
+                                                    {{ sub.name }} ({{ sub.code }})
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div *ngIf="availableSubjects.length === 0"
+                                            class="text-center py-2 text-muted small">
+                                            No subjects available for this course/semester
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Class Name (Auto-generated) -->
+                    <div class="mb-3">
+                        <label class="form-label">Class Name (Auto-generated)</label>
+                        <input type="text" class="form-control" [value]="classForm.name" name="className" readonly
+                            placeholder="Auto-generated name">
+                        <small class="text-muted">Format: course_code – year/semester – division</small>
+                    </div>
+
+                    <div *ngIf="classValidationError" class="alert alert-danger py-2 small mb-3">
+                        {{ classValidationError }}
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
+                <button type="button" class="btn btn-primary" (click)="saveClass()"
+                    [disabled]="!classForm.course || !classForm.year || !classForm.semester || !classForm.division || !!classValidationError">
+                    {{ isEdit ? 'Update' : 'Save' }} Class
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal-backdrop fade" [class.show]="showModal" *ngIf="showModal"></div>
+
+<!-- Toast Notification -->
+<div class="custom-toast-wrapper" *ngIf="toastVisible">
+    <div class="custom-toast" [class.toast-success]="toastType === 'success'"
+        [class.toast-error]="toastType === 'error'">
+        <div class="toast-icon">
+            <i [class]="toastType === 'success' ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-triangle-fill'"></i>
+        </div>
+        <div class="toast-body">
+            <strong>{{ toastType === 'success' ? 'Success' : 'Error' }}</strong>
+            <p>{{ toastMessage }}</p>
+        </div>
+        <button class="toast-close" (click)="dismissToast()">&times;</button>
+    </div>
+</div>

@@ -1,0 +1,85 @@
+<!-- Add/Edit Subject Modal -->
+<div class="modal fade" [class.show]="showModal" [style.display]="showModal ? 'block' : 'none'">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">{{ isEdit ? 'Edit' : 'Add' }} Subject</h5>
+                <button type="button" class="btn-close" (click)="close()"></button>
+            </div>
+            <div class="modal-body">
+                <form>
+                    <div class="mb-3">
+                        <label class="form-label">Subject Code</label>
+                        <input type="text" class="form-control" [(ngModel)]="subjectForm.code" name="code"
+                            #subjectCode="ngModel" required pattern="^[A-Za-z0-9_-]+$" placeholder="e.g. CS101" />
+
+                        <div class="text-danger mt-1" *ngIf="subjectCode.invalid && subjectCode.touched">
+                            Only letters, numbers, underscore (_) and hyphen (-) are allowed.
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Subject Name</label>
+                        <input type="text" class="form-control" [(ngModel)]="subjectForm.name" name="name"
+                            placeholder="e.g. Introduction to Programming">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Course</label>
+                        <select class="form-select" [(ngModel)]="subjectForm.course" name="course"
+                            (change)="onCourseChange()" required>
+                            <option value="" disabled selected *ngIf="courses.length === 0">No courses available</option>
+                            <option value="" *ngIf="courses.length > 0">Select Course</option>
+                            <option *ngFor="let course of courses" [value]="course._id">
+                                {{ course.name }} ({{ course.code }})
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3" *ngIf="subjectForm.course">
+                        <label class="form-label">Semester</label>
+                        <select class="form-select" [(ngModel)]="subjectForm.semester" name="semester" required>
+                            <option value="">Select Semester</option>
+                            <option *ngFor="let sem of getSemesterOptions()" [value]="sem">
+                                Semester {{ sem }}
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Department</label>
+                        <input type="text" class="form-control" [value]="getDepartmentName()" disabled readonly
+                            placeholder="Auto-selected based on Course">
+                        <small class="text-muted" *ngIf="!subjectForm.department">Select a course to set
+                            department</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Credits</label>
+                        <input type="number" class="form-control" [(ngModel)]="subjectForm.credits" name="credits">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
+                <button type="button" class="btn btn-primary" (click)="saveSubject()" [disabled]="!subjectCode.valid">
+                    {{ isEdit ? 'Update' : 'Save' }} Subject
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal-backdrop fade" [class.show]="showModal" *ngIf="showModal"></div>
+
+<!-- Toast Notification -->
+<div class="custom-toast-wrapper" *ngIf="toastVisible">
+    <div class="custom-toast" [class.toast-success]="toastType === 'success'"
+        [class.toast-error]="toastType === 'error'">
+        <div class="toast-icon">
+            <i [class]="toastType === 'success' ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-triangle-fill'"></i>
+        </div>
+        <div class="toast-body">
+            <strong>{{ toastType === 'success' ? 'Success' : 'Error' }}</strong>
+            <p>{{ toastMessage }}</p>
+        </div>
+        <button class="toast-close" (click)="dismissToast()">&times;</button>
+    </div>
+</div>

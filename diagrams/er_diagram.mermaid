@@ -1,0 +1,12 @@
+erDiagram
+    INSTITUTE ||--o{ USER : manages
+    INSTITUTE ||--o{ DEPARTMENT : has
+    DEPARTMENT ||--o{ COURSE : offers
+    COURSE ||--o{ ACADEMIC_CLASS : instances
+    ACADEMIC_CLASS ||--o{ STUDENT : enrolls
+    USER ||--o| STUDENT : details
+    USER ||--o| TEACHER : details
+    TEACHER ||--o{ ASSIGNMENT : teaches
+    ASSIGNMENT ||--|| SUBJECT : covers
+    STUDENT ||--o{ ATTENDANCE : records
+    SUBJECT ||--o{ ATTENDANCE : linked

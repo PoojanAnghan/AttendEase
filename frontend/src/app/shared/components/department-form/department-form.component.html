@@ -1,0 +1,82 @@
+<div class="modal fade" [class.show]="showModal" [style.display]="showModal ? 'block' : 'none'">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-building me-2"></i>
+                    {{ isEdit ? 'Edit Department' : 'Add New Department' }}
+                </h5>
+                <button type="button" class="btn-close" (click)="close()"></button>
+            </div>
+            <div class="modal-body">
+                <form>
+                    <!-- Name -->
+                    <div class="mb-3">
+                        <label class="form-label">
+                            Department Name <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" class="form-control" [(ngModel)]="departmentForm.name" name="name"
+                            placeholder="e.g., Computer Science" required />
+                        <small class="text-muted">Full name of the department</small>
+                    </div>
+
+                    <!-- Code -->
+                    <div class="mb-3">
+                        <label class="form-label">
+                            Department Code <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" class="form-control" [(ngModel)]="departmentForm.code" name="code"
+                            placeholder="e.g., CS or COMP_SCI" required [disabled]="!canEditCode" />
+                        <small class="text-muted">
+                            {{ !canEditCode ? 'Code can only be changed if the department name changes' : 'Unique code for the department (will be auto-uppercased)' }}
+                        </small>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" [(ngModel)]="departmentForm.description" name="description"
+                            rows="3" placeholder="Brief description of the department..."></textarea>
+                    </div>
+
+                    <!-- Active Status -->
+                    <div class="mb-3">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" [(ngModel)]="departmentForm.isActive"
+                                name="isActive" id="isActive" />
+                            <label class="form-check-label" for="isActive">
+                                Active Department
+                            </label>
+                        </div>
+                        <small class="text-muted">Inactive departments won't be available for selection</small>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" (click)="close()">
+                    <i class="bi bi-x-circle me-1"></i>Cancel
+                </button>
+                <button type="button" class="btn btn-primary" (click)="saveDepartment()">
+                    <i class="bi bi-check-circle me-1"></i>
+                    {{ isEdit ? 'Update' : 'Create' }} Department
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal-backdrop fade" [class.show]="showModal" *ngIf="showModal"></div>
+
+<!-- Toast Notification -->
+<div class="custom-toast-wrapper" *ngIf="toastVisible">
+    <div class="custom-toast" [class.toast-success]="toastType === 'success'"
+        [class.toast-error]="toastType === 'error'">
+        <div class="toast-icon">
+            <i [class]="toastType === 'success' ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-triangle-fill'"></i>
+        </div>
+        <div class="toast-body">
+            <strong>{{ toastType === 'success' ? 'Success' : 'Error' }}</strong>
+            <p>{{ toastMessage }}</p>
+        </div>
+        <button class="toast-close" (click)="dismissToast()">&times;</button>
+    </div>
+</div>

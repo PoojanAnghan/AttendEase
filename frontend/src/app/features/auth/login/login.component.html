@@ -1,0 +1,60 @@
+<div class="login-container">
+  <div class="login-card">
+    <div class="text-center mb-5">
+      <div class="mb-3">
+        <i class="bi bi-clipboard-check" style="font-size: 4.5rem"></i>
+      </div>
+      <h1 class="brand-title fw-bold">AttendEase</h1>
+      <p class="text-muted">Student Attendance Management System</p>
+    </div>
+
+    <form (ngSubmit)="onSubmit()" #loginForm="ngForm">
+      <div class="mb-4">
+        <label for="email" class="form-label">Email Address</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-envelope-fill"></i></span>
+          <input type="email" class="form-control" id="email" name="email" [(ngModel)]="email" required email
+            placeholder="name@example.com" />
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <div class="d-flex justify-content-between align-items-center">
+          <label for="password" class="form-label">Password</label>
+        </div>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+          <input [type]="showPassword ? 'text' : 'password'" class="form-control" id="password" name="password"
+            [(ngModel)]="password" required minlength="6" placeholder="Enter your password" />
+          <span class="input-group-text password-toggle" (click)="togglePasswordVisibility()">
+            <i class="bi" [ngClass]="showPassword ? 'bi-eye-slash-fill' : 'bi-eye-fill'"></i>
+          </span>
+        </div>
+      </div>
+
+      <div *ngIf="error" class="alert alert-danger d-flex align-items-center mb-4" role="alert">
+        <i class="bi bi-exclamation-circle-fill me-2 fs-5"></i>
+        <div>{{ error }}</div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-login w-100 py-3 mb-4"
+        [disabled]="!loginForm.form.valid || loading">
+        <span *ngIf="loading" class="spinner-border spinner-border-sm me-2"></span>
+        {{ loading ? "Authenticating..." : "Sign In" }}
+      </button>
+    </form>
+
+    <div class="info-section p-3 rounded mb-2">
+      <div class="d-flex">
+        <i class="bi bi-info-circle-fill me-2 fs-5"></i>
+        <div>
+          <h6 class="mb-1 fw-bold text-dark" style="font-size: 0.9rem;">Sign In Information</h6>
+          <p class="mb-0 text-muted" style="line-height: 1.4;">
+            Use the credentials provided by your institution.
+          </p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

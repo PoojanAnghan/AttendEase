@@ -1,0 +1,9 @@
+flowchart TD
+    T[Teacher] -->|Select Context| P1[Context Validation]
+    P1 -->|Fetch Students| DB_S[(Student Collection)]
+    DB_S -->|Render List| P2[Checklist UI]
+    P2 -->|User Input| P3[Conflict Engine]
+    P3 -->|Check Time Slot| DB_A[(Attendance Collection)]
+    P3 -->|Valid| P4[Atomic Write]
+    P4 -->|Update Counts| DB_STATS[(Daily Stats)]
+    P4 -->|Success ACK| T

@@ -1,0 +1,376 @@
+<div class="fade-in">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold">Teacher Management</h2>
+    <div>
+      <button class="btn btn-danger me-2" (click)="deleteSelected()" *ngIf="selectedTeachers.size > 0">
+        <i class="bi bi-trash me-2"></i>Delete Selected ({{
+        selectedTeachers.size
+        }})
+      </button>
+      <button class="btn btn-outline-secondary me-2" (click)="exportCsv()">
+        <i class="bi bi-download me-2"></i>Export CSV
+      </button>
+      <button class="btn btn-outline-success me-2" (click)="triggerImport()">
+        <i class="bi bi-upload me-2"></i>Import CSV
+      </button>
+      <button class="btn btn-success" (click)="openAddModal()">
+        <i class="bi bi-plus-circle me-2"></i>Add Teacher
+      </button>
+
+      <!-- Hidden File Input for CSV Import -->
+      <input type="file" #fileInput style="display: none" (change)="onFileSelected($event)" accept=".csv" />
+    </div>
+  </div>
+
+  <!-- Search and Filter -->
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label">Search</label>
+          <input type="text" class="form-control" [(ngModel)]="searchText" (ngModelChange)="applyFilters()"
+            placeholder="Name, email, or employee ID..." />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Filter by Department</label>
+          <select class="form-select" [(ngModel)]="filterDepartment" (ngModelChange)="onDepartmentChange()">
+            <option value="">All Departments</option>
+            <option *ngFor="let dept of allDepartments" [value]="dept._id">
+              {{ dept.name }}
+            </option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Filter by Course</label>
+          <select class="form-select" [(ngModel)]="filterCourse" (ngModelChange)="applyFilters()">
+            <option value="">All Courses</option>
+            <option *ngFor="let course of filteredCoursesByDept" [value]="course._id">
+              {{ course.name }}
+            </option>
+          </select>
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+          <button class="btn btn-secondary w-100"
+            (click)="searchText = ''; filterDepartment = ''; filterCourse = ''; applyFilters()">
+            <i class="bi bi-x-circle me-1"></i>Clear
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary"></div>
+  </div>
+
+  <div *ngIf="!loading" class="card">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead>
+            <tr>
+              <th style="width: 40px">
+                <input type="checkbox" [(ngModel)]="selectAll" (change)="toggleSelectAll()" />
+              </th>
+              <th>Employee ID</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Department</th>
+              <th>Course</th>
+              <th>Qualification</th>
+              <th>Assignments</th>
+              <th>Lectures</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let teacher of teachers">
+              <td>
+                <input type="checkbox" [checked]="selectedTeachers.has(teacher._id)"
+                  (change)="toggleSelection(teacher._id)" />
+              </td>
+              <td>
+                <strong>{{ teacher.employeeId }}</strong>
+              </td>
+              <td>{{ teacher.userId?.name }}</td>
+              <td>{{ teacher.userId?.email }}</td>
+              <td>
+                <span *ngFor="let d of getTeacherDepartments(teacher); let last = last">
+                  {{ d.name }}{{ !last ? ', ' : '' }}
+                </span>
+              </td>
+              <td>
+                <span *ngFor="let c of getTeacherCourses(teacher); let last = last">
+                  {{ c.code }}{{ !last ? ', ' : '' }}
+                </span>
+                <span *ngIf="getTeacherCourses(teacher).length === 0">-</span>
+              </td>
+              <td>{{ teacher.qualification }}</td>
+              <td>
+                <button class="btn btn-sm btn-outline-info" (click)="openAssignmentModal(teacher)">
+                  <i class="bi bi-info-circle me-1"></i>
+                  View / Assign
+                </button>
+              </td>
+              <td>
+                <button class="btn btn-sm btn-outline-secondary" (click)="openLecturesModal(teacher)" title="View Schedule">
+                  <i class="bi bi-calendar-week me-1"></i>Schedule
+                </button>
+              </td>
+              <td>
+                <button class="btn btn-sm btn-primary me-1" (click)="openEditModal(teacher)">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button class="btn btn-sm btn-danger" (click)="deleteTeacher(teacher._id)">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="teachers.length === 0">
+              <td colspan="10" class="text-center text-muted">
+                {{
+                searchText || filterDepartment
+                ? "No teachers found matching criteria"
+                : "No teachers found"
+                }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <app-pagination [pagination]="pagination" (pageChange)="onPageChange($event)">
+      </app-pagination>
+    </div>
+  </div>
+
+  <app-teacher-form #teacherFormModal (save)="loadTeachers()"></app-teacher-form>
+
+  <!-- Assignment Modal -->
+  <div class="modal fade" [class.show]="showAssignmentModal" [style.display]="showAssignmentModal ? 'block' : 'none'">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">
+            Assign Subject to {{ currentTeacher?.userId?.name }}
+          </h5>
+          <button type="button" class="btn-close" (click)="showAssignmentModal = false"></button>
+        </div>
+        <div class="modal-body">
+          <!-- Existing Assignments -->
+          <div class="mb-4" *ngIf="currentTeacher">
+            <h6>Current Assignments:</h6>
+            <!-- Loading state -->
+            <div *ngIf="assignmentsLoading" class="text-muted mb-2">
+              <span class="spinner-border spinner-border-sm me-2"></span>Loading assignments...
+            </div>
+            <div *ngIf="!assignmentsLoading && getTeacherAssignments(currentTeacher._id).length === 0"
+              class="text-muted mb-2">
+              No assignments yet.
+            </div>
+            <div class="table-responsive" *ngIf="getTeacherAssignments(currentTeacher._id).length > 0">
+              <table class="table table-sm table-hover table-bordered mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Department</th>
+                    <th>Course</th>
+                    <th>Year / Sem</th>
+                    <th>Division</th>
+                    <th>Subject</th>
+                    <th class="text-center">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let assign of getTeacherAssignments(currentTeacher._id)">
+                    <td>{{ assign.classId?.department?.name || '-' }}</td>
+                    <td>{{ assign.classId?.course?.name || '-' }}</td>
+                    <td>Y{{ assign.classId?.year }} / S{{ assign.classId?.semester }}</td>
+                    <td>{{ assign.classId?.division || '-' }}</td>
+                    <td><strong>{{ assign.subjectId?.name || '-' }}</strong></td>
+                    <td class="text-center">
+                      <button class="btn btn-sm btn-outline-danger" (click)="deleteAssignment(assign._id)"
+                        title="Remove Assignment">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <hr />
+
+          <!-- Add New Assignment Form -->
+          <h6>Assign New Subject:</h6>
+          <form>
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label class="form-label">Course <span class="text-danger">*</span></label>
+                <select class="form-select" [(ngModel)]="assignmentForm.courseId" name="courseId"
+                  (ngModelChange)="onAssignCourseChange()" required>
+                  <option value="">Select Course</option>
+                  <option *ngFor="let course of assignCoursesFiltered" [value]="course._id">
+                    {{ course.name }} ({{ course.code }})
+                  </option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Semester <span class="text-danger">*</span></label>
+                <select class="form-select" [(ngModel)]="assignmentForm.semester" name="semester"
+                  (ngModelChange)="onAssignSemesterChange()" [disabled]="!assignmentForm.courseId" required>
+                  <option value="">{{ assignmentForm.courseId ? 'Select Semester' : 'Select Course First' }}</option>
+                  <option *ngFor="let sem of assignSemestersFiltered" [value]="sem">
+                    Semester {{ sem }}
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label class="form-label">Class <span class="text-danger">*</span></label>
+                <select class="form-select" [(ngModel)]="assignmentForm.classId" name="classId"
+                  (ngModelChange)="onAssignClassChange()" [disabled]="!assignmentForm.semester" required>
+                  <option value="">{{ assignmentForm.semester ? 'Select Class' : 'Select Semester First' }}</option>
+                  <option *ngFor="let cls of assignClassesFiltered" [value]="cls._id">
+                    {{ cls.className || cls.name }} (Div {{ cls.division || '-' }})
+                  </option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Subject <span class="text-danger">*</span></label>
+                <select class="form-select" [(ngModel)]="assignmentForm.subjectId" name="subjectId"
+                  [disabled]="!assignmentForm.classId" required>
+                  <option value="">{{ assignmentForm.classId ? 'Select Subject' : 'Select Class First' }}</option>
+                  <option *ngFor="let subject of assignSubjectsFiltered" [value]="subject._id">
+                    {{ subject.name }} ({{ subject.code }})
+                  </option>
+                </select>
+                <small class="form-text text-danger"
+                  *ngIf="assignmentForm.classId && assignSubjectsFiltered.length === 0">
+                  No subjects available for this class.
+                </small>
+              </div>
+            </div>
+          </form>
+
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="showAssignmentModal = false; resetAssignmentForm()">
+            Close
+          </button>
+          <button type="button" class="btn btn-success" (click)="saveAssignment()">
+            <i class="bi bi-plus-circle me-1"></i> Add Assignment
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade" [class.show]="showAssignmentModal" *ngIf="showAssignmentModal"></div>
+
+  <!-- Lectures Modal -->
+  <div class="modal fade" [class.show]="showLecturesModal" [style.display]="showLecturesModal ? 'block' : 'none'">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="bi bi-calendar-week me-2"></i>Scheduled Lectures for {{ lecturesTeacher?.userId?.name }}
+          </h5>
+          <button type="button" class="btn-close" (click)="showLecturesModal = false"></button>
+        </div>
+        <div class="modal-body">
+          <div *ngIf="loading" class="text-center py-5">
+            <div class="spinner-border text-primary mb-2"></div>
+            <p class="text-muted">Fetching teacher schedule...</p>
+          </div>
+
+          <div *ngIf="!loading">
+            <p class="text-muted" *ngIf="lecturesForTeacher.length === 0">No lectures scheduled yet.</p>
+            <div class="table-responsive" *ngIf="lecturesForTeacher.length > 0">
+              <table class="table table-sm table-hover table-bordered mb-0 align-middle">
+                <thead class="table-light">
+                  <tr>
+                    <th>Date</th>
+                    <th>Time Slot</th>
+                    <th>Subject</th>
+                    <th>Class</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let lecture of lecturesForTeacher">
+                    <td class="fw-medium">{{ lecture.date | date:'mediumDate' }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ lecture.timeSlot }}</span></td>
+                    <td>
+                      <div class="fw-bold">{{ lecture.subjectId?.name || '-' }}</div>
+                      <small class="text-muted">{{ lecture.subjectId?.code }}</small>
+                    </td>
+                    <td>
+                      <div>{{ lecture.classId?.name || lecture.classId?.className || '-' }}</div>
+                      <small class="text-muted">Sem {{ lecture.classId?.semester }}</small>
+                    </td>
+                    <td>
+                      <span class="badge w-100" [ngClass]="getLectureStatusClass(getLectureStatus(lecture))">
+                        {{ getLectureStatus(lecture) }}
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="showLecturesModal = false">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade" [class.show]="showLecturesModal" *ngIf="showLecturesModal"></div>
+
+  <!-- Confirm Delete Modal -->
+  <div class="modal fade" [class.show]="showConfirmModal" [style.display]="showConfirmModal ? 'block' : 'none'">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content confirm-modal">
+        <div class="modal-body text-center py-4">
+          <div class="confirm-icon mb-3">
+            <i class="bi bi-exclamation-triangle-fill text-danger"></i>
+          </div>
+          <h5 class="fw-bold">{{ confirmTitle }}</h5>
+          <p class="text-muted mb-3">{{ confirmMessage }}</p>
+          <div class="confirm-details" *ngIf="confirmDetails.length > 0">
+            <div class="detail-list">
+              <span class="badge bg-light text-dark border me-1 mb-1" *ngFor="let name of confirmDetails">
+                <i class="bi bi-person me-1"></i>{{ name }}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer justify-content-center border-0 pt-0">
+          <button type="button" class="btn btn-secondary px-4" (click)="onCancelConfirm()">Cancel</button>
+          <button type="button" class="btn btn-danger px-4" (click)="onConfirm()">
+            <i class="bi bi-trash me-1"></i>Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade" [class.show]="showConfirmModal" *ngIf="showConfirmModal"></div>
+
+  <!-- Toast Notification -->
+  <div class="custom-toast-wrapper" *ngIf="toastVisible">
+    <div class="custom-toast" [class.toast-success]="toastType === 'success'"
+      [class.toast-error]="toastType === 'error'">
+      <div class="toast-icon">
+        <i [class]="toastType === 'success' ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-triangle-fill'"></i>
+      </div>
+      <div class="toast-body">
+        <strong>{{ toastType === 'success' ? 'Success' : 'Error' }}</strong>
+        <p>{{ toastMessage }}</p>
+      </div>
+      <button class="toast-close" (click)="dismissToast()">&times;</button>
+    </div>
+  </div>
+
+</div>

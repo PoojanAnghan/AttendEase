@@ -1,0 +1,21 @@
+flowchart TD
+    SA[Superadmin]
+    IO[Institute Owner]
+    T[Teacher]
+    ST[Student]
+    S((AttendEase System))
+
+    SA -- "Platform Management" --> S
+    S -- "System Analytics" --> SA
+
+    IO -- "Inst. Configuration" --> S
+    S -- "Institutional Reports" --> IO
+
+    T -- "Attendance & Logs" --> S
+    S -- "Class Schedules" --> T
+
+    ST -- "Self-Monitoring" --> S
+    S -- "Personal Dashboard" --> ST
+
+    %% Styling to increase spacing if needed
+    style S fill:#f9f,stroke:#333,stroke-width:4px

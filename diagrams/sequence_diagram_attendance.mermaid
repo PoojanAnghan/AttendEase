@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant T as Faculty UI
+    participant F as Angular Client
+    participant B as Express Server
+    participant D as MongoDB
+
+    T->>F: Selects Subject & Class
+    F->>B: GET /api/teacher/students
+    B->>D: Find Students in Class
+    D-->>B: Array[Students]
+    B-->>F: JSON List
+    F-->>T: Show Attendance Grid
+    T->>F: Toggles Absentees & Submits
+    F->>B: POST /api/attendance/bulk
+    B->>D: InsertMany(Records)
+    D-->>B: Success Response
+    B-->>F: HTTP 201 Created
+    F-->>T: Update Dashboard Percentages

@@ -1,0 +1,237 @@
+<!-- Add/Edit Teacher Modal -->
+<div class="modal fade" [class.show]="showModal" [style.display]="showModal ? 'block' : 'none'">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">{{ isEdit ? 'Edit' : 'Add' }} Teacher</h5>
+                <button type="button" class="btn-close" (click)="close()"></button>
+            </div>
+            <div class="modal-body">
+                <form #teacherNgForm="ngForm">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Name</label>
+                            <input type="text" class="form-control" name="name" [(ngModel)]="teacherForm.name" required
+                                pattern="^[A-Za-z ]+$" #name="ngModel" />
+
+                            <div class="text-danger small" *ngIf="name.invalid && name.touched">
+                                <div *ngIf="name.errors?.['required']">Name is required</div>
+                                <div *ngIf="name.errors?.['pattern']">
+                                    Only alphabets and spaces are allowed
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" name="email" [(ngModel)]="teacherForm.email"
+                                required email #email="ngModel" />
+
+                            <div class="text-danger small" *ngIf="email.invalid && email.touched">
+                                <div *ngIf="email.errors?.['required']">Email is required</div>
+                                <div *ngIf="email.errors?.['email']">Enter a valid email address</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Password <small class="text-muted">(Optional{{ isEdit ? '' : '/Auto-generated' }})</small></label>
+                            <input type="text" class="form-control" name="password" [(ngModel)]="teacherForm.password"
+                                placeholder="Edit: Enter new password" minlength="6" #password="ngModel" />
+
+                            <div class="text-danger small" *ngIf="password.invalid && password.touched">
+                                <div *ngIf="password.errors?.['minlength']">
+                                    Password must be at least 6 characters
+                                </div>
+                            </div>
+                            <small class="form-text text-muted">{{ isEdit ? 'Leave empty to keep current password' : 'Leave empty
+                                to auto-generate (default: password123)' }}</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Phone</label>
+                            <input type="text" class="form-control" name="phone" [(ngModel)]="teacherForm.phone"
+                                required pattern="^[0-9]{10}$" maxlength="10" #phone="ngModel" />
+
+                            <div class="text-danger small" *ngIf="phone.invalid && phone.touched">
+                                <div *ngIf="phone.errors?.['required']">Phone number is required</div>
+                                <div *ngIf="phone.errors?.['pattern']">
+                                    Phone number must be exactly 10 digits
+                                </div>
+                            </div>
+
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Employee ID <small class="text-muted">(Auto-generated if
+                                    empty)</small></label>
+                            <input type="text" class="form-control" name="employeeId"
+                                [(ngModel)]="teacherForm.employeeId" pattern="^[A-Z0-9_-]+$" [readonly]="isEdit"
+                                #employeeId="ngModel" />
+
+                            <div class="text-danger small" *ngIf="employeeId.invalid && employeeId.touched">
+                                Employee ID must contain only capital letters, numbers, underscores, and hyphens
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Department</label>
+
+                            <!-- Custom Chip Dropdown -->
+                            <div class="position-relative">
+                                <!-- Input-like container -->
+                                <div class="form-control d-flex flex-wrap gap-1 align-items-center"
+                                    (click)="toggleDepartmentDropdown($event)"
+                                    style="min-height: 38px; cursor: pointer;">
+
+                                    <span *ngFor="let dept of getSelectedDepartments()"
+                                        class="badge bg-light text-dark border d-flex align-items-center">
+                                        {{ dept.name }}
+                                        <i class="bi bi-x ms-2" style="cursor: pointer;"
+                                            (click)="removeDepartment(dept._id); $event.stopPropagation()"></i>
+                                    </span>
+
+                                    <span *ngIf="teacherForm.department.length === 0" class="text-muted small">
+                                        Select Department...
+                                    </span>
+                                </div>
+
+                                <!-- Dropdown Menu -->
+                                <div *ngIf="showDepartmentDropdown" class="card position-absolute w-100 shadow-sm mt-1"
+                                    style="z-index: 1000; max-height: 200px;" (click)="$event.stopPropagation()">
+
+                                    <div class="card-header py-1 px-2 bg-white">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="selectAllDepts"
+                                                [checked]="teacherForm.department.length === departments.length"
+                                                (change)="selectAllDepartments()">
+                                            <label class="form-check-label small" for="selectAllDepts">
+                                                Select All
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <div class="card-body p-0" style="overflow-y: auto;">
+                                        <div class="list-group list-group-flush">
+                                            <div *ngFor="let dept of departments"
+                                                class="list-group-item py-1 px-2 border-0">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox"
+                                                        [id]="'dept_' + dept._id"
+                                                        [checked]="isDepartmentSelected(dept._id)"
+                                                        (change)="toggleDepartment(dept._id)">
+                                                    <label class="form-check-label w-100" [for]="'dept_' + dept._id"
+                                                        style="cursor: pointer;">
+                                                        {{ dept.name }}
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <small class="text-danger"
+                                *ngIf="teacherForm.department.length === 0 && teacherNgForm.submitted">
+                                At least one department is required
+                            </small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Course <small class="text-muted">(Optional)</small></label>
+
+                            <!-- Custom Chip Dropdown -->
+                            <div class="position-relative">
+                                <!-- Input-like container -->
+                                <div class="form-control d-flex flex-wrap gap-1 align-items-center"
+                                    [class.bg-light]="teacherForm.department.length === 0"
+                                    [style.cursor]="teacherForm.department.length === 0 ? 'not-allowed' : 'pointer'"
+                                    (click)="toggleCourseDropdown($event)" style="min-height: 38px;">
+
+                                    <span *ngFor="let course of getSelectedCourses()"
+                                        class="badge bg-light text-dark border d-flex align-items-center">
+                                        {{ course.name }} ({{ course.code }})
+                                        <i class="bi bi-x ms-2" style="cursor: pointer;"
+                                            (click)="removeCourse(course._id); $event.stopPropagation()"></i>
+                                    </span>
+
+                                    <span *ngIf="teacherForm.department.length === 0" class="text-muted small">
+                                        Select Department First
+                                    </span>
+                                    <span *ngIf="teacherForm.department.length > 0 && teacherForm.course.length === 0"
+                                        class="text-muted small">
+                                        Select Course...
+                                    </span>
+                                </div>
+
+                                <!-- Dropdown Menu -->
+                                <div *ngIf="showCourseDropdown && teacherForm.department.length > 0"
+                                    class="card position-absolute w-100 shadow-sm mt-1"
+                                    style="z-index: 1000; max-height: 200px;" (click)="$event.stopPropagation()">
+
+                                    <div class="card-header py-1 px-2 bg-white">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="selectAllCourses"
+                                                [checked]="teacherForm.course.length === availableCourses.length && availableCourses.length > 0"
+                                                (change)="selectAllCourses()">
+                                            <label class="form-check-label small" for="selectAllCourses">
+                                                Select All
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <div class="card-body p-0" style="overflow-y: auto;">
+                                        <div class="list-group list-group-flush">
+                                            <div *ngFor="let course of availableCourses"
+                                                class="list-group-item py-1 px-2 border-0">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox"
+                                                        [id]="'course_' + course._id"
+                                                        [checked]="isCourseSelected(course._id)"
+                                                        (change)="toggleCourse(course._id)">
+                                                    <label class="form-check-label w-100" [for]="'course_' + course._id"
+                                                        style="cursor: pointer;">
+                                                        {{ course.name }} ({{ course.code }})
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div *ngIf="availableCourses.length === 0"
+                                                class="text-center py-2 text-muted small">
+                                                No courses available for selected department(s)
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Qualification</label>
+                            <input type="text" class="form-control" [(ngModel)]="teacherForm.qualification"
+                                name="qualification" placeholder="e.g. M.Tech, Ph.D">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Specialization</label>
+                            <input type="text" class="form-control" [(ngModel)]="teacherForm.specialization" required
+                                name="specialization" placeholder="e.g. AI/ML, Web Dev...">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" (click)="close()">Cancel</button>
+                <button type="button" class="btn btn-primary" (click)="saveTeacher()">
+                    {{ isEdit ? 'Update' : 'Save' }} Teacher
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal-backdrop fade" [class.show]="showModal" *ngIf="showModal"></div>
+
+<!-- Toast Notification -->
+<div class="custom-toast-wrapper" *ngIf="toastVisible">
+    <div class="custom-toast" [class.toast-success]="toastType === 'success'"
+        [class.toast-error]="toastType === 'error'">
+        <div class="toast-icon">
+            <i [class]="toastType === 'success' ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-triangle-fill'"></i>
+        </div>
+        <div class="toast-body">
+            <strong>{{ toastType === 'success' ? 'Success' : 'Error' }}</strong>
+            <p>{{ toastMessage }}</p>
+        </div>
+        <button class="toast-close" (click)="dismissToast()">&times;</button>
+    </div>
+</div>

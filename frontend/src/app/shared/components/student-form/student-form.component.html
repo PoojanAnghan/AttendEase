@@ -1,0 +1,166 @@
+<!-- Add Student Modal -->
+<div class="modal fade" [class.show]="showModal" [style.display]="showModal ? 'block' : 'none'">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">{{ isEdit ? "Edit" : "Add" }} Student</h5>
+                <button type="button" class="btn-close" (click)="close()"></button>
+            </div>
+            <div class="modal-body">
+                <form #studentNgForm="ngForm">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Name *</label>
+                            <input type="text" class="form-control" [(ngModel)]="studentForm.name" name="name" required
+                                #studentName="ngModel" />
+                            <div class="text-danger small mt-1"
+                                *ngIf="studentName.invalid && (studentName.dirty || studentName.touched)">
+                                Name is required.
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Email *</label>
+                            <input type="email" class="form-control" [(ngModel)]="studentForm.email" name="email"
+                                required pattern="[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}"
+                                #studentEmail="ngModel" />
+                            <div class="text-danger small mt-1"
+                                *ngIf="studentEmail.invalid && (studentEmail.dirty || studentEmail.touched)">
+                                <div *ngIf="studentEmail.errors?.['required']">Email is required.</div>
+                                <div *ngIf="studentEmail.errors?.['pattern']">Please enter a valid email.</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Password
+                                <small class="text-muted">(Optional{{ isEdit ? '' : '/Auto-generated' }})</small></label>
+                            <input type="text" class="form-control" [(ngModel)]="studentForm.password" name="password"
+                                placeholder="Edit: Enter new password" />
+                            <small class="form-text text-muted">{{
+                                isEdit
+                                ? "Leave empty to keep current password"
+                                : "Leave empty to auto-generate (default: password123)"
+                                }}</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Phone *</label>
+                            <input type="number" class="form-control" [(ngModel)]="studentForm.phone" name="phone"
+                                required pattern="^\d{10}$" maxlength="10" #studentPhone="ngModel" />
+                            <div class="text-danger small mt-1"
+                                *ngIf="studentPhone.invalid && (studentPhone.dirty || studentPhone.touched)">
+                                <div *ngIf="studentPhone.errors?.['required']">Phone is required.</div>
+                                <div *ngIf="studentPhone.errors?.['pattern']">Please enter exactly 10 digits.</div>
+                            </div>
+                        </div>
+                        <!-- Course (First in Hierarchy) -->
+                        <div class="col-md-6">
+                            <label class="form-label">Course</label>
+                            <select class="form-select" name="course" [(ngModel)]="studentForm.course"
+                                (change)="onCourseChange()" required #course="ngModel">
+                                <option value="" disabled selected *ngIf="courses.length === 0">No courses available</option>
+                                <option value="" *ngIf="courses.length > 0">Select Course</option>
+                                <option *ngFor="let c of courses" [value]="c._id">
+                                    {{ c.name }} ({{ c.code }})
+                                </option>
+                            </select>
+                            <div class="text-danger small" *ngIf="course.invalid && course.touched">
+                                Course is required
+                            </div>
+                        </div>
+
+                        <!-- Department (Auto-populated) -->
+                        <div class="col-md-6">
+                            <label class="form-label">Department</label>
+                            <select class="form-select bg-light" name="department" [(ngModel)]="studentForm.department"
+                                disabled required #department="ngModel">
+                                <option value="">Select Department</option>
+                                <option *ngFor="let dept of departments" [value]="dept._id">
+                                    {{ dept.name }}
+                                </option>
+                            </select>
+                            <div class="text-muted small">Auto-populated based on course</div>
+                        </div>
+
+                        <!-- Year (Dependent on Course) -->
+                        <div class="col-md-6">
+                            <label class="form-label">Year</label>
+                            <select class="form-select" name="year" [(ngModel)]="studentForm.year"
+                                (change)="onYearChange()" [disabled]="!studentForm.course" #year="ngModel">
+                                <option [ngValue]="null">Select Year (Optional)</option>
+                                <option *ngFor="let y of availableYears" [ngValue]="y">
+                                    {{ y }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <!-- Semester (Dependent on Year) -->
+                        <div class="col-md-6">
+                            <label class="form-label">Semester</label>
+                            <select class="form-select" name="semester" [(ngModel)]="studentForm.semester"
+                                (change)="onSemesterChange()" [disabled]="studentForm.year === null"
+                                #semester="ngModel">
+                                <option [ngValue]="null">Select Semester (Optional)</option>
+                                <option *ngFor="let sem of availableSemesters" [ngValue]="sem">
+                                    Semester {{ sem }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <!-- Division (Dependent on Semester) -->
+                        <div class="col-md-6">
+                            <label class="form-label">Division</label>
+                            <select class="form-select" name="division" [(ngModel)]="studentForm.division"
+                                (change)="onDivisionChange()" [disabled]="studentForm.semester === null"
+                                #division="ngModel">
+                                <option value="">Select Division (Optional)</option>
+                                <option *ngFor="let div of availableDivisions" [value]="div.division"
+                                    [class.text-danger]="!div.isActive">
+                                    {{ div.division }}{{ !div.isActive ? ' (Inactive)' : '' }}
+                                </option>
+                            </select>
+                            <!-- Inactive division warning -->
+                            <div class="text-danger small mt-1"
+                                *ngIf="selectedClass && selectedClass.isActive === false">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                This division is <strong>inactive</strong>. You cannot assign a student to it.
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Roll Number
+                                <small class="text-muted">(Auto-generated)</small></label>
+                            <input type="text" class="form-control bg-light" [(ngModel)]="studentForm.rollNumber"
+                                name="rollNumber" placeholder="Auto: BCA_1_1_A_001..." readonly />
+                            <small class="form-text text-muted">
+                                Generated based on Course, Year, Semester, and Division.
+                            </small>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" (click)="close()">
+                    Cancel
+                </button>
+                <button type="button" class="btn btn-primary" (click)="saveStudent()"
+                    [disabled]="studentNgForm.invalid || (selectedClass && selectedClass.isActive === false)">
+                    {{ isEdit ? "Update" : "Save" }} Student
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal-backdrop fade" [class.show]="showModal" *ngIf="showModal"></div>
+
+<!-- Toast Notification -->
+<div class="custom-toast-wrapper" *ngIf="toastVisible">
+    <div class="custom-toast" [class.toast-success]="toastType === 'success'"
+        [class.toast-error]="toastType === 'error'">
+        <div class="toast-icon">
+            <i [class]="toastType === 'success' ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-triangle-fill'"></i>
+        </div>
+        <div class="toast-body">
+            <strong>{{ toastType === 'success' ? 'Success' : 'Error' }}</strong>
+            <p>{{ toastMessage }}</p>
+        </div>
+        <button class="toast-close" (click)="dismissToast()">&times;</button>
+    </div>
+</div>

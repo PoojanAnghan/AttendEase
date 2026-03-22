@@ -1,0 +1,266 @@
+<div class="fade-in">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold">Subject Management</h2>
+    <div>
+      <button class="btn btn-warning me-2" (click)="openBulkUpdateModal()" *ngIf="selectedSubjects.size > 0">
+        <i class="bi bi-pencil-square me-2"></i>Update Selected ({{
+        selectedSubjects.size
+        }})
+      </button>
+      <button class="btn btn-danger me-2" (click)="deleteSelected()" *ngIf="selectedSubjects.size > 0">
+        <i class="bi bi-trash me-2"></i>Delete Selected ({{
+        selectedSubjects.size
+        }})
+      </button>
+      <button class="btn btn-info text-white" (click)="openAddModal()">
+        <i class="bi bi-plus-circle me-2"></i>Add Subject
+      </button>
+    </div>
+  </div>
+
+  <!-- Search and Filter -->
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Search</label>
+          <input type="text" class="form-control" [(ngModel)]="searchText" (ngModelChange)="applyFilters()"
+            placeholder="Search by name or code..." />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Filter by Department</label>
+          <select class="form-select" [(ngModel)]="filterDepartment" (ngModelChange)="applyFilters()">
+            <option value="">All Departments</option>
+            <option *ngFor="let dept of getDepartments()" [value]="dept">
+              {{ dept }}
+            </option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Filter by Course</label>
+          <select class="form-select" [(ngModel)]="filterCourse" (ngModelChange)="applyFilters()">
+            <option value="">All Courses</option>
+            <option *ngFor="let course of getCourses()" [value]="course">
+              {{ course }}
+            </option>
+          </select>
+        </div>
+        <div class="col-md-1">
+          <label class="form-label">Semester</label>
+          <select class="form-select" [(ngModel)]="filterSemester" (ngModelChange)="applyFilters()">
+            <option value="">All</option>
+            <option *ngFor="let sem of [1,2,3,4,5,6,7,8,9,10]" [value]="sem">
+              {{ sem }}
+            </option>
+          </select>
+        </div>
+        <div class="col-md-1 d-flex align-items-end">
+          <button class="btn btn-secondary w-100"
+            (click)="searchText = ''; filterDepartment = ''; filterCourse = ''; filterSemester = ''; applyFilters()">
+            <i class="bi bi-x-circle me-1"></i>Clear
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary"></div>
+  </div>
+
+  <div *ngIf="!loading" class="card">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead>
+            <tr>
+              <th style="width: 40px">
+                <input type="checkbox" [(ngModel)]="selectAll" (change)="toggleSelectAll()" />
+              </th>
+              <th>Code</th>
+              <th>Name</th>
+              <th>Department</th>
+              <th>Course</th>
+
+              <th>Semester</th>
+              <th>Credits</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let subject of filteredSubjects">
+              <td>
+                <input type="checkbox" [checked]="selectedSubjects.has(subject._id)"
+                  (change)="toggleSelection(subject._id)" />
+              </td>
+              <td>
+                <strong>{{ subject.code }}</strong>
+              </td>
+              <td>{{ subject.name }}</td>
+              <td>{{ subject.department?.name }}</td>
+              <td>{{ subject.course?.name || '-' }}</td>
+              <td>{{ subject.semester || '-' }}</td>
+              <td>{{ subject.credits }}</td>
+              <td>
+                <button class="btn btn-sm btn-primary me-1" (click)="openEditModal(subject)">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button class="btn btn-sm btn-danger" (click)="deleteSubject(subject._id)">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="filteredSubjects.length === 0">
+              <td colspan="7" class="text-center text-muted">
+                {{
+                searchText || filterDepartment || filterCourse
+                ? "No subjects found matching criteria"
+                : "No subjects found"
+                }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <app-pagination [pagination]="pagination" (pageChange)="onPageChange($event)">
+      </app-pagination>
+    </div>
+  </div>
+
+  <app-subject-form #subjectFormModal (save)="loadData()"></app-subject-form>
+
+  <!-- Bulk Update Modal -->
+  <div class="modal fade" [class.show]="showBulkUpdateModal" [style.display]="showBulkUpdateModal ? 'block' : 'none'">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">
+            Bulk Update {{ selectedSubjects.size }} Subject(s)
+          </h5>
+          <button type="button" class="btn-close" (click)="showBulkUpdateModal = false"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-muted">
+            Fill only the fields you want to update. Empty fields will be ignored.
+          </p>
+          <form>
+            <!-- Department Dropdown -->
+            <div class="mb-3">
+              <label class="form-label">Department</label>
+              <select class="form-select" [(ngModel)]="bulkUpdateForm.department" name="bulkDepartment"
+                (change)="onBulkDepartmentChange()">
+                <option value="">Select Department</option>
+                <option *ngFor="let dept of getDepartments()" [value]="dept">
+                  {{ dept }}
+                </option>
+              </select>
+            </div>
+
+            <!-- Classes Multi-Select -->
+            <div class="mb-3">
+              <label class="form-label">Classes</label>
+              <div class="dropdown w-100">
+                <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start" type="button"
+                  (click)="showBulkClassDropdown = !showBulkClassDropdown">
+                  {{ getSelectedClassNames(true) }}
+                </button>
+                <div class="dropdown-menu w-100 p-2" [class.show]="showBulkClassDropdown"
+                  style="max-height: 250px; overflow-y: auto">
+                  <div *ngFor="let cls of filteredBulkClasses" class="form-check dropdown-item">
+                    <input class="form-check-input" type="checkbox" [id]="'bulk-class-' + cls._id"
+                      [checked]="isClassSelected(cls._id, true)"
+                      (change)="toggleBulkClassSelection(cls._id, cls.department?.name)">
+                    <label class="form-check-label w-100" [for]="'bulk-class-' + cls._id">
+                      {{ cls.className || cls.name }} ({{ cls.department?.name }})
+                    </label>
+                  </div>
+                  <div *ngIf="filteredBulkClasses.length === 0" class="text-muted text-center p-2">
+                    No classes available
+                  </div>
+                </div>
+              </div>
+              <small class="form-text text-muted">
+                Leave empty to keep current classes. {{ bulkUpdateForm.classes.length }} class(es) selected.
+              </small>
+            </div>
+
+            <!-- Credits -->
+            <div class="mb-3">
+              <label class="form-label">Credits</label>
+              <input type="number" class="form-control" [(ngModel)]="bulkUpdateForm.credits" name="bulkCredits"
+                placeholder="Leave empty to keep current" min="1" max="10" />
+            </div>
+
+            <!-- Semester -->
+            <div class="mb-3">
+              <label class="form-label">Semester</label>
+              <select class="form-select" [(ngModel)]="bulkUpdateForm.semester" name="bulkSemester">
+                <option value="">Select Semester (Leave empty to keep current)</option>
+                <option *ngFor="let sem of [1,2,3,4,5,6,7,8,9,10]" [value]="sem">
+                  {{ sem }}
+                </option>
+              </select>
+            </div>
+          </form>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="showBulkUpdateModal = false">
+            Cancel
+          </button>
+          <button type="button" class="btn btn-warning" (click)="bulkUpdateSubjects()">
+            <i class="bi bi-pencil-square me-1"></i> Update All Selected
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop fade" [class.show]="showBulkUpdateModal" *ngIf="showBulkUpdateModal"></div>
+
+  <!-- Confirm Modal -->
+  <div class="modal fade" [class.show]="showConfirmModal" [style.display]="showConfirmModal ? 'block' : 'none'">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content confirm-modal">
+        <div class="modal-body text-center py-4">
+          <div class="confirm-icon mb-3">
+            <i class="bi bi-exclamation-triangle-fill text-danger"></i>
+          </div>
+          <h5 class="fw-bold">{{ confirmTitle }}</h5>
+          <p class="text-muted mb-3">{{ confirmMessage }}</p>
+          <div class="confirm-details" *ngIf="confirmDetails.length > 0">
+            <div class="detail-list">
+              <span class="badge bg-light text-dark border me-1 mb-1" *ngFor="let name of confirmDetails">
+                <i class="bi bi-journal-text me-1"></i>{{ name }}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer justify-content-center border-0 pt-0">
+          <button type="button" class="btn btn-secondary px-4" (click)="onCancelConfirm()">Cancel</button>
+          <button type="button" class="btn btn-danger px-4" (click)="onConfirm()">
+            <i class="bi bi-check-circle me-1"></i>Confirm
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade" [class.show]="showConfirmModal" *ngIf="showConfirmModal"></div>
+
+  <!-- Toast Notification -->
+  <div class="custom-toast-wrapper" *ngIf="toastVisible">
+    <div class="custom-toast" [class.toast-success]="toastType === 'success'"
+      [class.toast-error]="toastType === 'error'">
+      <div class="toast-icon">
+        <i [class]="toastType === 'success' ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-triangle-fill'"></i>
+      </div>
+      <div class="toast-body">
+        <strong>{{ toastType === 'success' ? 'Success' : 'Error' }}</strong>
+        <p>{{ toastMessage }}</p>
+      </div>
+      <button class="toast-close" (click)="dismissToast()">&times;</button>
+    </div>
+  </div>
+
+</div>
