@@ -1,4 +1,4 @@
 export const environment = {
   production: true,
-  apiUrl: 'http://localhost:5001/api'
+  apiUrl: 'https://attend-ease-backend-9xrdssb8w-poojananghans-projects.vercel.app/api'
 };
