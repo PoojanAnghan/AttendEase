@@ -69,6 +69,10 @@ exports.login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
+    console.log(`Debug Login - Email: ${email}`);
+    const checkUser = await User.findOne({ email });
+    console.log(`Debug Login - User Found in DB: ${!!checkUser}`);
+
     // Validate email & password
     if (!email || !password) {
       return res.status(400).json({
